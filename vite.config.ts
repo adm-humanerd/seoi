@@ -19,5 +19,11 @@ export default defineConfig(({ mode }) => {
           '@': path.resolve(__dirname, '.'),
         }
       }
+      ,
+      build: {
+        rollupOptions: {
+          external: ["@google/genai"]
+        }
+      }
     };
 });
