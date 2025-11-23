@@ -14,6 +14,7 @@ interface ContentGeneratorProps {
 const CHAR_LIMITS: Partial<Record<ContentType, number>> = {
   [ContentType.INSTAGRAM]: 2200,
   [ContentType.LINKEDIN]: 3000,
+  [ContentType.SOCIAL_MEDIA_POST]: 280,
 };
 
 export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent }) => {
@@ -160,6 +161,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
     { id: ContentType.BLOG, label: '블로그', icon: '📝' },
     { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸' },
     { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼' },
+    { id: ContentType.SOCIAL_MEDIA_POST, label: 'SNS 게시물', icon: '📱' },
+    { id: ContentType.PRESS_RELEASE, label: '보도자료', icon: '📰' },
     { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬' },
     { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️' },
     { id: ContentType.EMAIL, label: '메일', icon: '📧' },
