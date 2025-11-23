@@ -1,0 +1,5 @@
+{
+  "name": "SEO-i",
+  "description": "사용자의 기존 콘텐츠를 학습하여 문체와 스타일을 복제(Digital Twin)하고, 블로그, SNS, 영상 스크립트 등 새로운 콘텐츠를 생성하는 AI 도구입니다.",
+  "requestFramePermissions": []
+}

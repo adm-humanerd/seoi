@@ -1,0 +1,28 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+export const PublicNavbar: React.FC = () => {
+  return (
+    <nav className="w-full max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+      <Link to="/" className="text-2xl font-extrabold tracking-tighter text-brand-black">
+        SEO-i
+      </Link>
+      
+      <div className="hidden md:flex items-center gap-8">
+        <Link to="/" className="text-sm font-medium text-slate-600 hover:text-brand-black">기능 소개</Link>
+        <Link to="/pricing" className="text-sm font-medium text-slate-600 hover:text-brand-black">가격</Link>
+        <Link to="/blog" className="text-sm font-medium text-slate-600 hover:text-brand-black">블로그</Link>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <Link to="/login" className="text-sm font-medium text-slate-600 hover:text-brand-black">로그인</Link>
+        <Link 
+          to="/login" 
+          className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
+        >
+          무료로 시작하기
+        </Link>
+      </div>
+    </nav>
+  );
+};

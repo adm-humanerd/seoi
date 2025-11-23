@@ -1,0 +1,56 @@
+export enum ContentType {
+  BLOG = 'BLOG',
+  INSTAGRAM = 'INSTAGRAM',
+  LINKEDIN = 'LINKEDIN',
+  YOUTUBE_SCRIPT = 'YOUTUBE_SCRIPT',
+  PODCAST_SCRIPT = 'PODCAST_SCRIPT',
+  EMAIL = 'EMAIL',
+  SUMMARY = 'SUMMARY'
+}
+
+export type SourceCategory = 'STYLE' | 'KNOWLEDGE';
+
+export interface SourceMaterial {
+  id: string;
+  title: string;
+  content: string;
+  type: 'text' | 'file' | 'url';
+  category: SourceCategory;
+  dateAdded: number;
+  lastModified?: number;
+  metadata?: {
+    url?: string;
+    links?: string[]; // Grounding citations
+    [key: string]: any;
+  };
+}
+
+export interface DigitalTwinProfile {
+  id?: string;
+  name?: string;
+  tone: string[];
+  keywords: string[];
+  sentenceStructure: string;
+  targetAudience: string;
+  analysisRaw: string;
+  analyzedAt?: number;
+}
+
+export interface GeneratedContent {
+  id: string;
+  originalTopic: string;
+  contentType: ContentType;
+  content: string;
+  createdAt: number;
+}
+
+export type PlanTier = 'FREE' | 'PRO' | 'TEAM';
+
+export interface UserSubscription {
+  tier: PlanTier;
+  trialStartDate: number; 
+  usageCount: number;
+  usageLimit: number;
+  maxProfiles: number;
+  lastReset?: number;
+}
