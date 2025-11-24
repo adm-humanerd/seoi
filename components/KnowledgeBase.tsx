@@ -18,12 +18,9 @@ interface ErrorBoundaryState {
   hasError: boolean;
 }
 
-// Fix: Extend Component explicitly to resolve 'state', 'setState', 'props' access issues
+// Fix: Extend React.Component explicitly to resolve 'state', 'setState', 'props' access issues
 class FileUploadErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false };
-  }
+  state: ErrorBoundaryState = { hasError: false };
 
   static getDerivedStateFromError(_: Error): ErrorBoundaryState {
     return { hasError: true };
