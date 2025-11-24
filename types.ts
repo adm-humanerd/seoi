@@ -56,3 +56,13 @@ export interface UserSubscription {
   maxProfiles: number;
   lastReset?: number;
 }
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  content: string;
+  excerpt?: string;
+  created_at: string;
+  updated_at?: string;
+  author_id?: string;
+}

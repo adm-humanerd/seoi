@@ -12,6 +12,8 @@ import { LoginPage } from './components/LoginPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
 import { PublicPricingPage } from './pages/PublicPricingPage.tsx';
 import { BlogPage } from './pages/BlogPage.tsx';
+import { BlogPostPage } from './pages/BlogPostPage.tsx';
+import { BlogEditorPage } from './pages/BlogEditorPage.tsx';
 import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
@@ -229,7 +231,27 @@ const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/pricing" element={<PublicPricingPage />} />
+            
+            {/* Blog Routes */}
             <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/:id" element={<BlogPostPage />} />
+            <Route 
+              path="/blog/new" 
+              element={
+                <ProtectedRoute>
+                  <BlogEditorPage />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/blog/edit/:id" 
+              element={
+                <ProtectedRoute>
+                  <BlogEditorPage />
+                </ProtectedRoute>
+              } 
+            />
+
             <Route path="/login" element={<LoginPage />} />
             <Route 
               path="/app" 
