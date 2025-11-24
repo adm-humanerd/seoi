@@ -15,7 +15,10 @@ interface SubscriptionContextType {
 
 const PRO_LIMIT = 50;
 const FREE_LIMIT = 5;
-const ADMIN_UID = '3034a553-d016-4f0a-96ce-1af20e6b9ca5';
+const ADMIN_UIDS = [
+  '3034a553-d016-4f0a-96ce-1af20e6b9ca5', // Original Admin
+  'e9e6462a-3dc9-4bd5-9ffe-c6550512c561'  // New Admin
+];
 
 const defaultSubscription: UserSubscription = {
   tier: 'FREE',
@@ -36,7 +39,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   useEffect(() => {
     if (user) {
       // Super Admin Check
-      if (user.id === ADMIN_UID) {
+      if (ADMIN_UIDS.includes(user.id)) {
         const adminSub: UserSubscription = {
           tier: 'ADMIN',
           trialStartDate: Date.now(), // Always valid
@@ -82,7 +85,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const saveSubscription = (sub: UserSubscription) => {
     setSubscription(sub);
     // Don't save for admin to avoid polluting local storage with admin rights if ID changes
-    if (user && user.id !== ADMIN_UID) {
+    if (user && !ADMIN_UIDS.includes(user.id)) {
       localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
     }
   };
