@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
@@ -67,11 +68,28 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                 style={{ width: `${subscription.tier === 'ADMIN' ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
               ></div>
             </div>
-            {subscription.tier === 'FREE' && (
-              <button onClick={() => upgradeToPlan('PRO')} className="mt-3 w-full py-2 bg-brand-black text-white text-xs font-bold rounded hover:bg-slate-800">
-                PRO로 업그레이드
-              </button>
-            )}
+            
+            <div className="flex flex-col gap-2 mt-3">
+               {subscription.tier === 'FREE' && (
+                  <button 
+                    onClick={() => {
+                      onClose(); // Close modal first
+                      upgradeToPlan('PRO');
+                    }}
+                    className="w-full py-2 bg-brand-black text-white text-xs font-bold rounded hover:bg-slate-800 shadow-sm"
+                  >
+                    PRO로 업그레이드
+                  </button>
+               )}
+               <Link 
+                 to="/pricing" 
+                 onClick={onClose}
+                 className="w-full py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded text-center hover:bg-slate-50"
+               >
+                 전체 요금제 보기
+               </Link>
+            </div>
+
             {subscription.tier === 'ADMIN' && (
               <p className="mt-3 text-xs text-purple-600 font-bold text-center">
                 ✨ 슈퍼 관리자 권한이 활성화되었습니다.

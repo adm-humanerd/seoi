@@ -59,10 +59,14 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleDeleteSource = (id: string) => {
-    const s = sources.find(i => i.id === id);
-    setSources(prev => prev.filter(item => item.id !== id));
-    if (s?.category === 'STYLE') setLastStyleUpdate(Date.now());
+  const handleDeleteSources = (ids: string[]) => {
+    const deletedSources = sources.filter(i => ids.includes(i.id));
+    setSources(prev => prev.filter(item => !ids.includes(item.id)));
+    
+    // If any deleted source was a STYLE source, trigger update indication
+    if (deletedSources.some(s => s.category === 'STYLE')) {
+      setLastStyleUpdate(Date.now());
+    }
   };
 
   const handleAnalyzeStyle = async () => {
@@ -138,6 +142,14 @@ const Dashboard: React.FC = () => {
         </div>
         
         <div className="flex items-center gap-4">
+           {/* Pricing Link */}
+           <Link 
+             to="/pricing"
+             className="text-sm font-bold text-slate-500 hover:text-brand-black transition-colors px-3 py-2 rounded-md hover:bg-brand-light"
+           >
+             요금제
+           </Link>
+
            {/* Avatar Button */}
            <button 
              onClick={() => setShowProfile(true)}
@@ -158,7 +170,7 @@ const Dashboard: React.FC = () => {
               sources={sources} 
               onAddSource={handleAddSource} 
               onUpdateSource={handleUpdateSource}
-              onDeleteSource={handleDeleteSource}
+              onDeleteSources={handleDeleteSources}
             />
           </div>
           <div id="style-panel" className="flex-[45] min-h-0 overflow-hidden">

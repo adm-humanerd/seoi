@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { Component, useState, useRef, useMemo, ReactNode, ErrorInfo } from 'react';
 import { SourceMaterial, SourceCategory } from '../types.ts';
 import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
 
@@ -6,13 +6,68 @@ interface KnowledgeBaseProps {
   sources: SourceMaterial[];
   onAddSource: (source: SourceMaterial) => void;
   onUpdateSource: (source: SourceMaterial) => void;
-  onDeleteSource: (id: string) => void;
+  onDeleteSources: (ids: string[]) => void;
 }
 
-export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSource, onUpdateSource, onDeleteSource }) => {
+// Fix: Define explicit types for ErrorBoundary props and state
+interface ErrorBoundaryProps {
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+// Fix: Extend Component with explicit types to resolve 'state', 'setState', 'props' access issues
+class FileUploadErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(_: Error): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("File upload component error:", error, errorInfo);
+  }
+
+  handleRetry = () => {
+    this.setState({ hasError: false });
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-red-200 bg-red-50 rounded-lg min-h-[160px]">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-500 mb-3">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <p className="text-brand-red font-bold mb-1">오류가 발생했습니다</p>
+          <p className="text-sm text-slate-600 mb-4">파일 업로드 영역을 불러오는 데 실패했습니다.</p>
+          <button 
+            onClick={this.handleRetry}
+            className="px-4 py-2 bg-white border border-red-200 text-brand-red rounded-md text-sm font-bold hover:bg-red-50 transition-colors"
+          >
+            다시 시도하기
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSource, onUpdateSource, onDeleteSources }) => {
   const [tab, setTab] = useState<'text' | 'file' | 'url'>('text');
   const [category, setCategory] = useState<SourceCategory>('STYLE');
   const [listFilter, setListFilter] = useState<'ALL' | SourceCategory>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const [textInput, setTextInput] = useState('');
@@ -26,14 +81,28 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
   // Drag and Drop State
   const [isDragging, setIsDragging] = useState(false);
 
+  // Selection State
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
   // Delete Confirmation State
-  const [itemToDelete, setItemToDelete] = useState<string | null>(null);
+  const [itemsToDelete, setItemsToDelete] = useState<string[] | null>(null);
 
   const inputFormRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isProcessing = processingStatus !== null;
+
+  // Filter Logic
+  const filteredSources = useMemo(() => {
+    return sources.filter(source => {
+      const matchesCategory = listFilter === 'ALL' || source.category === listFilter;
+      const matchesSearch = !searchQuery || 
+        source.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+        source.content.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+  }, [sources, listFilter, searchQuery]);
 
   const clearError = () => {
     setErrorMessage(null);
@@ -71,23 +140,55 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     }, 100);
   };
 
+  // Selection Handlers
+  const toggleSelect = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredSources.length && filteredSources.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      const allIds = filteredSources.map(s => s.id);
+      setSelectedIds(new Set(allIds));
+    }
+  };
+
+  // Delete Handlers
   const handleDeleteClick = (id: string) => {
-    setItemToDelete(id);
+    setItemsToDelete([id]);
+  };
+
+  const handleBatchDeleteClick = () => {
+    if (selectedIds.size > 0) {
+      setItemsToDelete(Array.from(selectedIds));
+    }
   };
 
   const confirmDelete = () => {
-    if (itemToDelete) {
-      onDeleteSource(itemToDelete);
-      // If we are currently editing the item being deleted, cancel edit mode
-      if (editingId === itemToDelete) {
+    if (itemsToDelete && itemsToDelete.length > 0) {
+      onDeleteSources(itemsToDelete);
+      // If we are currently editing one of the items being deleted, cancel edit mode
+      if (editingId && itemsToDelete.includes(editingId)) {
         handleCancelEdit();
       }
-      setItemToDelete(null);
+      // Clear selection if selected items were deleted
+      const newSelected = new Set(selectedIds);
+      itemsToDelete.forEach(id => newSelected.delete(id));
+      setSelectedIds(newSelected);
+      
+      setItemsToDelete(null);
     }
   };
 
   const cancelDelete = () => {
-    setItemToDelete(null);
+    setItemsToDelete(null);
   };
 
   const handleSaveText = () => {
@@ -178,36 +279,53 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     }
   };
 
-  // Common file processing logic
-  const processFile = async (file: File) => {
-    setProcessingStatus("파일 처리 중...");
-    setErrorMessage(null);
+  // Common file processing logic for multiple files
+  const processFiles = async (files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
 
-    try {
-      const { title, content } = await processUploadedFile(file);
-      onAddSource({
-        id: Date.now().toString(),
-        title: title,
-        content: content,
-        type: 'file',
-        category: category,
-        dateAdded: Date.now(),
-      });
-    } catch (error) {
-      setErrorMessage("파일 처리에 실패했습니다.");
-    } finally {
-      setProcessingStatus(null);
-      // Ensure input is cleared so the same file can be selected again if needed
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+    setErrorMessage(null);
+    let failedFiles: string[] = [];
+
+    for (let i = 0; i < fileArray.length; i++) {
+      const file = fileArray[i];
+      setProcessingStatus(`파일 처리 중 (${i + 1}/${fileArray.length})...`);
+      
+      try {
+        const { title, content } = await processUploadedFile(file);
+        // Add random string to ID to prevent collision during fast batch processing
+        const uniqueId = Date.now().toString() + Math.random().toString(36).substring(2, 9);
+        
+        onAddSource({
+          id: uniqueId,
+          title: title,
+          content: content,
+          type: 'file',
+          category: category,
+          dateAdded: Date.now(),
+        });
+      } catch (error) {
+        console.error(`Failed to process ${file.name}`, error);
+        failedFiles.push(file.name);
       }
+    }
+
+    setProcessingStatus(null);
+    
+    // Cleanup input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
+    if (failedFiles.length > 0) {
+      setErrorMessage(`${failedFiles.length}개 파일 처리 실패: ${failedFiles.join(', ')}`);
     }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await processFile(file);
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    await processFiles(files);
   };
 
   // Drag and Drop Handlers
@@ -218,7 +336,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
-    // Check if we are really leaving the container area
     if (e.currentTarget.contains(e.relatedTarget as Node)) return;
     setIsDragging(false);
   };
@@ -227,13 +344,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     e.preventDefault();
     setIsDragging(false);
     
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      await processFile(file);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      await processFiles(files);
     }
   };
-
-  const filteredSources = listFilter === 'ALL' ? sources : sources.filter(s => s.category === listFilter);
 
   return (
     <>
@@ -293,39 +408,42 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
           )}
 
           {tab === 'file' && (
-            <div 
-              className={`relative border-2 border-dashed rounded-lg p-8 transition-all text-center flex flex-col items-center justify-center min-h-[160px]
-                ${isDragging 
-                  ? 'border-brand-sage bg-brand-sage/10 scale-[1.02] shadow-md' 
-                  : 'border-slate-300 hover:bg-brand-light'
-                }`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              <input 
-                ref={fileInputRef}
-                type="file" 
-                onChange={handleFileUpload} 
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
-                disabled={isProcessing} 
-              />
-              
-              <div className={`transition-transform duration-200 pointer-events-none ${isDragging ? 'scale-110' : 'scale-100'}`}>
-                {isDragging ? (
-                  <div className="text-brand-sage">
-                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                     <p className="font-bold text-lg">여기에 파일을 놓으세요</p>
-                  </div>
-                ) : (
-                  <div className="text-slate-400">
-                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                     <p className="text-sm font-medium text-slate-600">클릭 또는 파일을 드래그하여 업로드</p>
-                     <p className="text-xs text-slate-400 mt-1">PDF, DOCX, PPTX, 이미지 지원</p>
-                  </div>
-                )}
+            <FileUploadErrorBoundary>
+              <div 
+                className={`relative border-2 border-dashed rounded-lg p-8 transition-all text-center flex flex-col items-center justify-center min-h-[160px]
+                  ${isDragging 
+                    ? 'border-brand-sage bg-brand-sage/10 scale-[1.02] shadow-md' 
+                    : 'border-slate-300 hover:bg-brand-light'
+                  }`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+              >
+                <input 
+                  ref={fileInputRef}
+                  type="file" 
+                  multiple
+                  onChange={handleFileUpload} 
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                  disabled={isProcessing} 
+                />
+                
+                <div className={`transition-transform duration-200 pointer-events-none ${isDragging ? 'scale-110' : 'scale-100'}`}>
+                  {isDragging ? (
+                    <div className="text-brand-sage">
+                       <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                       <p className="font-bold text-lg">여기에 파일을 놓으세요</p>
+                    </div>
+                  ) : (
+                    <div className="text-slate-400">
+                       <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                       <p className="text-sm font-medium text-slate-600">클릭 또는 여러 파일을 드래그하여 업로드</p>
+                       <p className="text-xs text-slate-400 mt-1">PDF, DOCX, PPTX, 이미지 지원</p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </FileUploadErrorBoundary>
           )}
 
           {tab === 'url' && (
@@ -338,49 +456,118 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
           )}
         </div>
 
+        {/* List Controls (Search + Filter + Batch Action) */}
+        <div className="flex flex-col gap-3 mb-3">
+          <div className="flex items-center gap-2">
+             <div className="relative flex-1">
+               <input 
+                 type="text" 
+                 placeholder="소스 검색..." 
+                 value={searchQuery}
+                 onChange={(e) => setSearchQuery(e.target.value)}
+                 className="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-md text-sm focus:ring-1 focus:ring-brand-sage outline-none"
+               />
+               <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+             </div>
+             <select 
+               value={listFilter} 
+               onChange={(e) => setListFilter(e.target.value as 'ALL' | SourceCategory)}
+               className="px-2 py-1.5 border border-slate-300 rounded-md text-sm bg-white focus:ring-1 focus:ring-brand-sage outline-none"
+             >
+               <option value="ALL">전체 보기</option>
+               <option value="STYLE">말투 (Style)</option>
+               <option value="KNOWLEDGE">지식 (Facts)</option>
+             </select>
+          </div>
+
+          {/* Batch Selection Toolbar */}
+          <div className="flex items-center justify-between px-1 h-8">
+             <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
+               <input 
+                 type="checkbox" 
+                 checked={filteredSources.length > 0 && selectedIds.size === filteredSources.length}
+                 onChange={toggleSelectAll}
+                 className="w-4 h-4 rounded border-slate-300 text-brand-sage focus:ring-brand-sage cursor-pointer"
+                 disabled={filteredSources.length === 0}
+               />
+               <span className="text-xs font-medium">{selectedIds.size > 0 ? `${selectedIds.size}개 선택됨` : '전체 선택'}</span>
+             </label>
+             
+             {selectedIds.size > 0 && (
+               <button 
+                 onClick={handleBatchDeleteClick}
+                 className="text-xs font-bold text-brand-red flex items-center gap-1 bg-red-50 px-2 py-1 rounded hover:bg-red-100 transition-colors"
+               >
+                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                 삭제 ({selectedIds.size})
+               </button>
+             )}
+          </div>
+        </div>
+
+        {/* List */}
         <div className="flex-1 overflow-y-auto">
           <ul className="space-y-2">
-              {filteredSources.map((source) => (
-                <li key={source.id} className={`p-3 bg-white rounded-md border transition-all ${editingId === source.id ? 'border-brand-sage bg-brand-light ring-1 ring-brand-sage/30' : 'border-slate-100 hover:border-brand-sage/50'}`}>
-                  <div className="flex justify-between items-start mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${source.category === 'STYLE' ? 'bg-brand-sage/20 border-brand-sage/30' : 'bg-slate-100 border-slate-200'}`}>{source.category}</span>
-                      <p 
-                        className="text-sm font-medium truncate max-w-[180px] cursor-pointer hover:text-brand-sage transition-colors"
-                        onClick={() => handleEditClick(source)}
-                        title="클릭하여 수정"
-                      >
-                        {source.title}
-                      </p>
+              {filteredSources.map((source) => {
+                const isSelected = selectedIds.has(source.id);
+                return (
+                  <li key={source.id} className={`p-3 bg-white rounded-md border transition-all ${editingId === source.id ? 'border-brand-sage bg-brand-light ring-1 ring-brand-sage/30' : (isSelected ? 'border-brand-sage/60 bg-brand-sage/5' : 'border-slate-100 hover:border-brand-sage/50')}`}>
+                    <div className="flex items-start gap-3">
+                      {/* Checkbox */}
+                      <div className="pt-1">
+                        <input 
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(source.id)}
+                          className="w-4 h-4 rounded border-slate-300 text-brand-sage focus:ring-brand-sage cursor-pointer"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-start mb-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border flex-shrink-0 ${source.category === 'STYLE' ? 'bg-brand-sage/20 border-brand-sage/30' : 'bg-slate-100 border-slate-200'}`}>{source.category}</span>
+                            <p 
+                              className="text-sm font-medium truncate max-w-[160px] cursor-pointer hover:text-brand-sage transition-colors"
+                              onClick={() => handleEditClick(source)}
+                              title="클릭하여 수정"
+                            >
+                              {source.title}
+                            </p>
+                          </div>
+                          <div className="flex gap-1 flex-shrink-0 ml-2">
+                            <button onClick={() => handleEditClick(source)} className="p-1 text-slate-400 hover:text-brand-sage"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                            <button onClick={() => handleDeleteClick(source.id)} className="p-1 text-slate-400 hover:text-brand-red"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+                          </div>
+                        </div>
+                        
+                        {/* Citations / Links Display */}
+                        {source.metadata?.links && source.metadata.links.length > 0 && (
+                          <div className="mb-2 flex flex-wrap gap-1">
+                            {source.metadata.links.slice(0, 3).map((link, i) => (
+                              <a key={i} href={link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-brand-sage bg-brand-sage/10 px-1.5 py-0.5 rounded hover:underline truncate max-w-[150px]">
+                                🔗 {new URL(link).hostname}
+                              </a>
+                            ))}
+                            {source.metadata.links.length > 3 && <span className="text-[10px] text-slate-400">+{source.metadata.links.length - 3}</span>}
+                          </div>
+                        )}
+                        
+                        <p className="text-xs text-slate-500 truncate">{source.content.substring(0, 60)}...</p>
+                      </div>
                     </div>
-                    <div className="flex gap-1">
-                      <button onClick={() => handleEditClick(source)} className="p-1 text-slate-400 hover:text-brand-sage"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                      <button onClick={() => handleDeleteClick(source.id)} className="p-1 text-slate-400 hover:text-brand-red"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
-                    </div>
-                  </div>
-                  
-                  {/* Citations / Links Display */}
-                  {source.metadata?.links && source.metadata.links.length > 0 && (
-                    <div className="mb-2 flex flex-wrap gap-1">
-                      {source.metadata.links.slice(0, 3).map((link, i) => (
-                        <a key={i} href={link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-brand-sage bg-brand-sage/10 px-1.5 py-0.5 rounded hover:underline truncate max-w-[150px]">
-                          🔗 {new URL(link).hostname}
-                        </a>
-                      ))}
-                      {source.metadata.links.length > 3 && <span className="text-[10px] text-slate-400">+{source.metadata.links.length - 3}</span>}
-                    </div>
-                  )}
-                  
-                  <p className="text-xs text-slate-500 truncate">{source.content.substring(0, 60)}...</p>
-                </li>
-              ))}
-              {filteredSources.length === 0 && <li className="text-center py-8 text-slate-400 text-sm">등록된 소스가 없습니다.</li>}
+                  </li>
+                );
+              })}
+              {filteredSources.length === 0 && <li className="text-center py-8 text-slate-400 text-sm">
+                {searchQuery ? '검색 결과가 없습니다.' : '등록된 소스가 없습니다.'}
+              </li>}
           </ul>
         </div>
       </div>
 
       {/* Delete Confirmation Modal */}
-      {itemToDelete && (
+      {itemsToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={cancelDelete}></div>
           <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-md w-full p-6 animate-[slideIn_0.2s_ease-out]">
@@ -391,7 +578,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
               <div>
                 <h3 className="text-lg font-bold text-brand-black">소스 삭제</h3>
                 <p className="text-sm text-slate-600 mt-1">
-                  정말로 이 소스를 삭제하시겠습니까? 삭제된 데이터는 복구할 수 없습니다.
+                  {itemsToDelete.length > 1 
+                    ? `선택한 ${itemsToDelete.length}개의 소스를 삭제하시겠습니까?`
+                    : "정말로 이 소스를 삭제하시겠습니까?"}
+                  <br/>삭제된 데이터는 복구할 수 없습니다.
                 </p>
               </div>
             </div>
