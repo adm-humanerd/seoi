@@ -23,11 +23,15 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<{title?: string; text?: string; url?: string;}>({});
   
+  // Drag and Drop State
+  const [isDragging, setIsDragging] = useState(false);
+
   // Delete Confirmation State
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
   const inputFormRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isProcessing = processingStatus !== null;
 
@@ -174,10 +178,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  // Common file processing logic
+  const processFile = async (file: File) => {
     setProcessingStatus("파일 처리 중...");
     setErrorMessage(null);
 
@@ -195,7 +197,39 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
       setErrorMessage("파일 처리에 실패했습니다.");
     } finally {
       setProcessingStatus(null);
-      e.target.value = '';
+      // Ensure input is cleared so the same file can be selected again if needed
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processFile(file);
+  };
+
+  // Drag and Drop Handlers
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    // Check if we are really leaving the container area
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await processFile(file);
     }
   };
 
@@ -259,9 +293,38 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
           )}
 
           {tab === 'file' && (
-            <div className="relative border-2 border-dashed border-slate-300 rounded-lg p-8 hover:bg-brand-light transition-colors text-center">
-              <input type="file" onChange={handleFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" disabled={isProcessing} />
-              <p className="text-sm text-slate-500 font-medium">클릭하여 파일 업로드 (PDF, DOCX, 이미지 등)</p>
+            <div 
+              className={`relative border-2 border-dashed rounded-lg p-8 transition-all text-center flex flex-col items-center justify-center min-h-[160px]
+                ${isDragging 
+                  ? 'border-brand-sage bg-brand-sage/10 scale-[1.02] shadow-md' 
+                  : 'border-slate-300 hover:bg-brand-light'
+                }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              <input 
+                ref={fileInputRef}
+                type="file" 
+                onChange={handleFileUpload} 
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" 
+                disabled={isProcessing} 
+              />
+              
+              <div className={`transition-transform duration-200 pointer-events-none ${isDragging ? 'scale-110' : 'scale-100'}`}>
+                {isDragging ? (
+                  <div className="text-brand-sage">
+                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                     <p className="font-bold text-lg">여기에 파일을 놓으세요</p>
+                  </div>
+                ) : (
+                  <div className="text-slate-400">
+                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                     <p className="text-sm font-medium text-slate-600">클릭 또는 파일을 드래그하여 업로드</p>
+                     <p className="text-xs text-slate-400 mt-1">PDF, DOCX, PPTX, 이미지 지원</p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -282,7 +345,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
                   <div className="flex justify-between items-start mb-1">
                     <div className="flex items-center gap-2">
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${source.category === 'STYLE' ? 'bg-brand-sage/20 border-brand-sage/30' : 'bg-slate-100 border-slate-200'}`}>{source.category}</span>
-                      <p className="text-sm font-medium truncate max-w-[180px]">{source.title}</p>
+                      <p 
+                        className="text-sm font-medium truncate max-w-[180px] cursor-pointer hover:text-brand-sage transition-colors"
+                        onClick={() => handleEditClick(source)}
+                        title="클릭하여 수정"
+                      >
+                        {source.title}
+                      </p>
                     </div>
                     <div className="flex gap-1">
                       <button onClick={() => handleEditClick(source)} className="p-1 text-slate-400 hover:text-brand-sage"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>

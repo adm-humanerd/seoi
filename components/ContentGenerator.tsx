@@ -176,7 +176,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   const isExceeded = limit ? topic.length > limit : false;
 
   // Usage Limit Logic
-  const isUnlimited = subscription.tier === 'TEAM';
+  const isUnlimited = subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
   const remainingGenerations = Math.max(0, subscription.usageLimit - subscription.usageCount);
   const isLimitReached = remainingGenerations === 0 && !isUnlimited;
   
