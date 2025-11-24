@@ -253,6 +253,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
             
             <div className="relative">
               <textarea
+                id="tutorial-gen-input"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="작성할 주제를 입력하세요..."
@@ -287,6 +288,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
               )}
 
               <button
+                id="tutorial-gen-submit"
                 onClick={handleSubmit}
                 disabled={isGenerating || !topic.trim()}
                 className={`absolute bottom-3 right-3 px-4 py-2 bg-brand-black text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-md flex items-center gap-2 ${remainingGenerations === 0 && !isUnlimited ? 'bg-brand-red hover:bg-red-700' : ''}`}

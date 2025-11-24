@@ -11,7 +11,7 @@ interface StyleAnalysisProps {
 
 export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({ profile, isAnalyzing, onAnalyze, hasSources, isOutdated }) => {
   return (
-    <div className="bg-brand-black rounded-xl shadow-lg text-white p-6 h-full flex flex-col relative overflow-hidden">
+    <div id="tutorial-style-panel" className="bg-brand-black rounded-xl shadow-lg text-white p-6 h-full flex flex-col relative overflow-hidden">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-brand-sage rounded-full opacity-10 blur-3xl"></div>
       <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-brand-red rounded-full opacity-5 blur-3xl"></div>
@@ -29,6 +29,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({ profile, isAnalyzi
              </span>
           )}
           <button
+            id="tutorial-style-btn"
             onClick={onAnalyze}
             disabled={isAnalyzing || !hasSources}
             className={`px-3 py-1.5 text-xs font-semibold rounded-full flex items-center gap-2 transition-all ${

@@ -195,7 +195,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
       )}
 
       {/* Input Form */}
-      <div ref={inputFormRef} className={`mb-8 p-4 bg-brand-light/50 rounded-lg border relative transition-all ${editingId ? 'border-brand-sage ring-2 ring-brand-sage/20' : 'border-slate-200'}`}>
+      <div 
+        ref={inputFormRef} 
+        id="tutorial-kb-input-area"
+        className={`mb-8 p-4 bg-brand-light/50 rounded-lg border relative transition-all ${editingId ? 'border-brand-sage ring-2 ring-brand-sage/20' : 'border-slate-200'}`}
+      >
         
         {editingId && <div className="absolute -top-3 left-4 bg-brand-black text-white px-3 py-0.5 rounded-full text-xs font-bold shadow-sm">편집 모드</div>}
         {processingStatus && (
@@ -205,7 +209,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
           </div>
         )}
         
-        <div className="mb-4 grid grid-cols-2 gap-2">
+        <div id="tutorial-kb-type-selector" className="mb-4 grid grid-cols-2 gap-2">
            <button onClick={() => setCategory('STYLE')} className={`p-2 rounded-md border text-sm font-medium transition-all ${category === 'STYLE' ? 'bg-brand-sage/10 border-brand-sage text-brand-black ring-1 ring-brand-sage' : 'bg-white hover:bg-slate-50'}`}>
               🎭 말투 학습용 (Style)
            </button>
