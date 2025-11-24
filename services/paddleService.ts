@@ -35,9 +35,11 @@ export const initializePaddle = () => {
       // Determine environment based on token prefix
       const isSandbox = PADDLE_CLIENT_TOKEN.startsWith('test_');
       
+      // FIX: Paddle V2 infers environment from the token prefix. 
+      // Passing 'environment' explicitly throws an "Unknown option parameter" error in recent versions.
       window.Paddle.Initialize({ 
         token: PADDLE_CLIENT_TOKEN,
-        environment: isSandbox ? 'sandbox' : 'production', 
+        // environment: isSandbox ? 'sandbox' : 'production', // Removed to prevent error
         eventCallback: (data: any) => {
           // Listen for checkout completion events
           if (data.name === 'checkout.completed') {
@@ -53,7 +55,7 @@ export const initializePaddle = () => {
       });
 
       isInitialized = true;
-      console.log(`💳 Paddle V2 Initialized in ${isSandbox ? 'SANDBOX' : 'PRODUCTION'} mode.`);
+      console.log(`💳 Paddle V2 Initialized. Token prefix indicates: ${isSandbox ? 'SANDBOX' : 'PRODUCTION'}`);
       
       if (isSandbox) {
         console.log("ℹ️ Sandbox Mode: Use test cards (e.g., 4242...) for payment.");
