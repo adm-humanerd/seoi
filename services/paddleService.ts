@@ -19,8 +19,11 @@ export const PADDLE_PRODUCT_IDS = {
 
 // Store the callback to be executed upon successful payment
 let activeSuccessCallback: (() => void) | null = null;
+let isInitialized = false;
 
 export const initializePaddle = () => {
+  if (isInitialized) return;
+
   if (window.Paddle) {
     // Initialize Paddle V2
     try {
@@ -41,20 +44,27 @@ export const initializePaddle = () => {
           }
         }
       });
+      isInitialized = true;
       console.log(`Paddle V2 Initialized successfully (${isSandbox ? 'Sandbox' : 'Production'}).`);
     } catch (e) {
       console.error("Failed to initialize Paddle:", e);
     }
   } else {
-    console.warn("Paddle script is not loaded on window.");
+    // Script might not be loaded yet, will retry lazily on checkout open
+    console.warn("Paddle script is not loaded on window yet. Initialization deferred.");
   }
 };
 
 export const openPaddleCheckout = (priceId: string, userEmail: string, successCallback: () => void) => {
-  if (!window.Paddle) {
-    console.error("Paddle is not initialized");
-    alert("결제 시스템(Paddle)을 불러오지 못했습니다. 광고 차단 기능을 끄고 다시 시도해주세요.");
-    return;
+  // Lazy Initialization: Ensure Paddle is initialized before opening checkout
+  if (!isInitialized || !window.Paddle) {
+    initializePaddle();
+    
+    if (!window.Paddle) {
+      console.error("Paddle is not initialized");
+      alert("결제 시스템(Paddle)을 불러오지 못했습니다. 페이지를 새로고침하거나 광고 차단 기능을 끄고 다시 시도해주세요.");
+      return;
+    }
   }
 
   // Register the callback
@@ -74,12 +84,12 @@ export const openPaddleCheckout = (priceId: string, userEmail: string, successCa
 
     // Add customer email only if valid (not empty string)
     if (userEmail && userEmail.trim() !== '') {
-      checkoutOptions.customer = { email: userEmail };
+      checkoutOptions.customer = { email: userEmail.trim() };
     }
 
     window.Paddle.Checkout.open(checkoutOptions);
   } catch (e) {
     console.error("Error opening Paddle checkout:", e);
-    alert("결제창을 여는 중 오류가 발생했습니다.");
+    alert("결제창을 여는 중 오류가 발생했습니다. (Error: 403 Forbidden이 발생하면 Price ID와 Token이 일치하는지 확인하세요)");
   }
 };
