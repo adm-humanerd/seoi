@@ -9,11 +9,13 @@ declare global {
 
 // Client-side Token for Paddle Billing (V2)
 // [중요] Paddle Sandbox 대시보드 > Developer Tools > Authentication > Client-side tokens에서 복사한 값을 넣으세요.
-// 올바른 형식은 'test_' 또는 'pdl_sdbx_' 등으로 시작하는 문자열입니다.
+// 올바른 형식은 'test_' (Sandbox) 또는 'live_' (Production)로 시작하는 문자열입니다.
+// 아래 값은 테스트용 예시입니다. 반드시 본인의 Sandbox 계정에서 발급받은 토큰으로 교체하세요.
 const PADDLE_CLIENT_TOKEN = 'test_82c407f0f622915802271815147'; 
 
 export const PADDLE_PRODUCT_IDS = {
   // Paddle Dashboard > Catalog > Products에서 생성한 Price ID를 입력하세요.
+  // 아래 값들은 예시 ID입니다. 본인의 상품 ID로 교체해야 결제창이 열립니다.
   PRO_MONTHLY: 'pri_01kat5k16eykyt2aqhbfhr87sj',
   TEAM_MONTHLY: 'pri_01kat5m9t8q5ybchk52njphc2v'
 };
@@ -44,7 +46,7 @@ export const initializePaddle = () => {
 export const openPaddleCheckout = (priceId: string, userEmail: string, successCallback: () => void) => {
   if (!window.Paddle) {
     console.error("Paddle is not initialized");
-    alert("결제 시스템을 불러오는데 실패했습니다. 페이지를 새로고침 해주세요.");
+    alert("결제 시스템을 불러오는데 실패했습니다. 잠시 후 다시 시도해주세요.");
     return;
   }
 
