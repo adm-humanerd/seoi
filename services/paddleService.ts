@@ -8,14 +8,19 @@ declare global {
 }
 
 // ==============================================================================
-// [설정 가이드] Paddle Sandbox (테스트 환경) 연동을 위해 아래 값을 본인의 것으로 교체하세요.
+// [설정 가이드] Paddle Sandbox (테스트 환경) 연동
+// .env 파일에 PADDLE_CLIENT_TOKEN 값을 설정해야 합니다.
 // 1. Paddle Sandbox 접속: https://sandbox-vendors.paddle.com/
 // 2. Client Token: Developer Tools > Authentication > Client-side tokens (test_... 로 시작)
 // 3. Price ID: Catalog > Products > [상품] > Prices > API ID (pri_... 로 시작)
 // ==============================================================================
 
-// [TODO] 여기에 본인의 Paddle Sandbox Client Token을 입력하세요.
-const PADDLE_CLIENT_TOKEN = 'test_c29b4a037a426301b8eea34fb14'; 
+// @ts-ignore
+const PADDLE_CLIENT_TOKEN = process.env.PADDLE_CLIENT_TOKEN || '';
+
+if (!PADDLE_CLIENT_TOKEN) {
+  console.warn("⚠️ PADDLE_CLIENT_TOKEN is missing. Payment features will not work.");
+}
 
 export const PADDLE_PRODUCT_IDS = {
   // [TODO] 여기에 본인의 Paddle Sandbox Price ID를 입력하세요.
@@ -27,72 +32,93 @@ export const PADDLE_PRODUCT_IDS = {
 let activeSuccessCallback: (() => void) | null = null;
 let isInitialized = false;
 
+// Internal function to run the actual initialization logic
+const performPaddleSetup = () => {
+  if (isInitialized) return;
+
+  // Add explicit check inside setup
+  if (!PADDLE_CLIENT_TOKEN) {
+    console.warn("⚠️ Skipping Paddle initialization: PADDLE_CLIENT_TOKEN is missing.");
+    return;
+  }
+
+  try {
+    const isSandbox = PADDLE_CLIENT_TOKEN.startsWith('test_');
+    
+    if (isSandbox) {
+      window.Paddle.Environment.set("sandbox");
+      console.log("🔧 Paddle Environment set to 'sandbox'");
+    }
+
+    window.Paddle.Initialize({ 
+      token: PADDLE_CLIENT_TOKEN,
+      eventCallback: (data: any) => {
+        // Only log important events to avoid console clutter
+        if (data.name === 'checkout.completed' || data.name === 'checkout.warning') {
+           console.log('[Paddle Event]', data);
+        }
+
+        if (data.name === 'checkout.completed') {
+          console.log('✅ Payment Successful Event Received:', data);
+          
+          // 1. Close the checkout overlay explicitly
+          window.Paddle.Checkout.close();
+
+          // 2. Execute the success callback
+          if (activeSuccessCallback) {
+            activeSuccessCallback();
+            activeSuccessCallback = null; 
+          }
+        }
+      }
+    });
+
+    isInitialized = true;
+    console.log(`💳 Paddle V2 Initialized.`);
+    
+    if (isSandbox) {
+      console.log("ℹ️ Sandbox Mode: Use test cards (e.g., 4242...) for payment.");
+    }
+
+  } catch (e) {
+    console.error("❌ Failed to initialize Paddle:", e);
+  }
+};
+
 export const initializePaddle = () => {
   if (isInitialized) return;
 
+  // If script is already loaded, run setup immediately
   if (window.Paddle) {
-    try {
-      // Determine environment based on token prefix
-      const isSandbox = PADDLE_CLIENT_TOKEN.startsWith('test_');
-      
-      // [FIX] Tutorial Step: Set environment explicitly BEFORE initializing
-      if (isSandbox) {
-        window.Paddle.Environment.set("sandbox");
-        console.log("🔧 Paddle Environment set to 'sandbox'");
-      }
-
-      // Tutorial Step: Initialize with token and event callback
-      window.Paddle.Initialize({ 
-        token: PADDLE_CLIENT_TOKEN,
-        eventCallback: (data: any) => {
-          // Log all events for debugging as per tutorial
-          console.log('[Paddle Event]', data);
-
-          if (data.name === 'checkout.completed') {
-            console.log('✅ Payment Successful Event Received:', data);
-            
-            // 1. Close the checkout overlay explicitly
-            // This ensures the overlay doesn't persist when we navigate to the success page
-            window.Paddle.Checkout.close();
-
-            // 2. Execute the success callback (Provisioning & Navigation)
-            if (activeSuccessCallback) {
-              activeSuccessCallback();
-              activeSuccessCallback = null; // Clear after execution
-            }
-          } else if (data.name === 'checkout.warning') {
-             console.warn('⚠️ Paddle Checkout Warning:', data);
-          } else if (data.name === 'checkout.closed') {
-             console.log('Checkout closed');
-          }
-        }
-      });
-
-      isInitialized = true;
-      console.log(`💳 Paddle V2 Initialized.`);
-      
-      if (isSandbox) {
-        console.log("ℹ️ Sandbox Mode: Use test cards (e.g., 4242...) for payment.");
-      }
-
-    } catch (e) {
-      console.error("❌ Failed to initialize Paddle:", e);
-    }
+    performPaddleSetup();
   } else {
-    // Script might not be loaded yet
-    console.warn("⚠️ Paddle script is not loaded on window yet. Waiting for script...");
+    // Poll for the script every 500ms
+    const checkInterval = setInterval(() => {
+      if (window.Paddle) {
+        clearInterval(checkInterval);
+        performPaddleSetup();
+      }
+    }, 500);
+
+    // Safety timeout: Stop checking after 10 seconds
+    setTimeout(() => {
+      if (!isInitialized && !window.Paddle) {
+        clearInterval(checkInterval);
+        console.error("❌ Failed to load Paddle script after 10 seconds. Please check your connection or ad blocker.");
+      }
+    }, 10000);
   }
 };
 
 export const openPaddleCheckout = (priceId: string, userEmail: string, successCallback: () => void) => {
-  // Lazy Initialization: Ensure Paddle is initialized before opening checkout
-  if (!isInitialized || !window.Paddle) {
-    initializePaddle();
-    
-    if (!window.Paddle) {
-      console.error("❌ Paddle script missing.");
-      alert("결제 시스템을 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
-      return;
+  // Ensure initialization before opening (handles late calls)
+  if (!isInitialized) {
+    if (window.Paddle) {
+       performPaddleSetup();
+    } else {
+       console.error("❌ Paddle script missing or failed to initialize.");
+       alert("결제 시스템 연결에 실패했습니다. 페이지를 새로고침 해주세요.");
+       return;
     }
   }
 
@@ -101,25 +127,19 @@ export const openPaddleCheckout = (priceId: string, userEmail: string, successCa
     console.warn("⚠️ Warning: Using Sandbox Token with potential Production Price ID?");
   }
 
-  // Register the callback to be called by the event listener
   activeSuccessCallback = successCallback;
 
-  // Open Checkout Overlay (V2 Style)
   try {
-    // Checkout options structure based on Paddle Overlay Checkout Guide
     const checkoutOptions: any = {
       items: [{ priceId: priceId, quantity: 1 }],
       settings: {
         displayMode: 'overlay',
         theme: 'light',
         locale: 'ko',
-        // NOTE: successUrl is removed to prevent full page reload.
-        // We rely on 'checkout.completed' event for smooth SPA navigation.
         frameTarget: 'self' 
       }
     };
 
-    // Prefill customer information (Optional but recommended)
     if (userEmail && userEmail.trim() !== '') {
       checkoutOptions.customer = { email: userEmail.trim() };
     }
@@ -129,6 +149,6 @@ export const openPaddleCheckout = (priceId: string, userEmail: string, successCa
     
   } catch (e) {
     console.error("❌ Error opening Paddle checkout:", e);
-    alert("결제창을 여는 중 오류가 발생했습니다.\n(콘솔을 확인하여 오류 내용을 체크하세요)");
+    alert("결제창을 여는 중 오류가 발생했습니다.");
   }
 };

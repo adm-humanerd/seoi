@@ -10,12 +10,14 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     define: {
-      // 기존 코드가 process.env.API_KEY를 사용하므로 이를 빌드 시점에 치환합니다.
-      'process.env': {
+      // 'process.env' 전체를 객체로 치환하되, 내부 값은 반드시 JSON.stringify로 감싸야 
+      // 코드 내에서 변수가 아닌 문자열 값으로 인식됩니다.
+      'process.env': JSON.stringify({
         API_KEY: env.API_KEY,
         SUPABASE_URL: env.SUPABASE_URL,
-        SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY
-      }
+        SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY,
+        PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN
+      })
     },
     build: {
       outDir: 'dist',
