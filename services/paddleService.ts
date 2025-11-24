@@ -35,19 +35,33 @@ export const initializePaddle = () => {
       // Determine environment based on token prefix
       const isSandbox = PADDLE_CLIENT_TOKEN.startsWith('test_');
       
-      // FIX: Paddle V2 infers environment from the token prefix. 
-      // Passing 'environment' explicitly throws an "Unknown option parameter" error in recent versions.
+      // [FIX] Tutorial Step: Set environment explicitly BEFORE initializing
+      if (isSandbox) {
+        window.Paddle.Environment.set("sandbox");
+        console.log("🔧 Paddle Environment set to 'sandbox'");
+      }
+
+      // Tutorial Step: Initialize with token and event callback
       window.Paddle.Initialize({ 
         token: PADDLE_CLIENT_TOKEN,
-        // environment: isSandbox ? 'sandbox' : 'production', // Removed to prevent error
         eventCallback: (data: any) => {
-          // Listen for checkout completion events
+          // Log all events for debugging as per tutorial
+          console.log('[Paddle Event]', data);
+
           if (data.name === 'checkout.completed') {
             console.log('✅ Payment Successful Event Received:', data);
+            
+            // 1. Close the checkout overlay explicitly
+            // This ensures the overlay doesn't persist when we navigate to the success page
+            window.Paddle.Checkout.close();
+
+            // 2. Execute the success callback (Provisioning & Navigation)
             if (activeSuccessCallback) {
               activeSuccessCallback();
               activeSuccessCallback = null; // Clear after execution
             }
+          } else if (data.name === 'checkout.warning') {
+             console.warn('⚠️ Paddle Checkout Warning:', data);
           } else if (data.name === 'checkout.closed') {
              console.log('Checkout closed');
           }
@@ -55,7 +69,7 @@ export const initializePaddle = () => {
       });
 
       isInitialized = true;
-      console.log(`💳 Paddle V2 Initialized. Token prefix indicates: ${isSandbox ? 'SANDBOX' : 'PRODUCTION'}`);
+      console.log(`💳 Paddle V2 Initialized.`);
       
       if (isSandbox) {
         console.log("ℹ️ Sandbox Mode: Use test cards (e.g., 4242...) for payment.");
@@ -87,23 +101,25 @@ export const openPaddleCheckout = (priceId: string, userEmail: string, successCa
     console.warn("⚠️ Warning: Using Sandbox Token with potential Production Price ID?");
   }
 
-  // Register the callback
+  // Register the callback to be called by the event listener
   activeSuccessCallback = successCallback;
 
   // Open Checkout Overlay (V2 Style)
   try {
+    // Checkout options structure based on Paddle Overlay Checkout Guide
     const checkoutOptions: any = {
       items: [{ priceId: priceId, quantity: 1 }],
       settings: {
         displayMode: 'overlay',
         theme: 'light',
         locale: 'ko',
-        successUrl: window.location.origin + '/upgrade-success', // Fallback URL
-        frameTarget: 'self' // Prevents some iframe issues
+        // NOTE: successUrl is removed to prevent full page reload.
+        // We rely on 'checkout.completed' event for smooth SPA navigation.
+        frameTarget: 'self' 
       }
     };
 
-    // Add customer email only if valid (not empty string)
+    // Prefill customer information (Optional but recommended)
     if (userEmail && userEmail.trim() !== '') {
       checkoutOptions.customer = { email: userEmail.trim() };
     }
@@ -113,6 +129,6 @@ export const openPaddleCheckout = (priceId: string, userEmail: string, successCa
     
   } catch (e) {
     console.error("❌ Error opening Paddle checkout:", e);
-    alert("결제창을 여는 중 오류가 발생했습니다.\n(콘솔의 403 에러는 Token과 Price ID가 같은 계정인지 확인하세요)");
+    alert("결제창을 여는 중 오류가 발생했습니다.\n(콘솔을 확인하여 오류 내용을 체크하세요)");
   }
 };
