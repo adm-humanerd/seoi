@@ -1,3 +1,4 @@
+
 // Paddle Service for Payment Integration (V2 Billing)
 
 declare global {
@@ -7,10 +8,12 @@ declare global {
 }
 
 // Client-side Token for Paddle Billing (V2)
-// NOTE: Ensure this matches your Paddle Sandbox Client Token
-const PADDLE_CLIENT_TOKEN = 'pdl_sdbx_apikey_01ka1k3tcaapepfycta5zn7sj4_SPsqcdnxfVq82qXX732V8N_A6c'; 
+// [중요] Paddle Sandbox 대시보드 > Developer Tools > Authentication > Client-side tokens에서 복사한 값을 넣으세요.
+// 올바른 형식은 'test_' 또는 'pdl_sdbx_' 등으로 시작하는 문자열입니다.
+const PADDLE_CLIENT_TOKEN = 'test_82c407f0f622915802271815147'; 
 
 export const PADDLE_PRODUCT_IDS = {
+  // Paddle Dashboard > Catalog > Products에서 생성한 Price ID를 입력하세요.
   PRO_MONTHLY: 'pri_01kat5k16eykyt2aqhbfhr87sj',
   TEAM_MONTHLY: 'pri_01kat5m9t8q5ybchk52njphc2v'
 };
@@ -21,9 +24,9 @@ let activeSuccessCallback: (() => void) | null = null;
 export const initializePaddle = () => {
   if (window.Paddle) {
     // Initialize Paddle V2
+    // environment 옵션은 V2 Initialize에서 사용하지 않습니다. 토큰(test_...)에 따라 자동 결정됩니다.
     window.Paddle.Initialize({ 
       token: PADDLE_CLIENT_TOKEN,
-      environment: 'sandbox', // Explicitly set to sandbox for testing
       eventCallback: (data: any) => {
         // Listen for checkout completion events
         if (data.name === 'checkout.completed') {
@@ -56,7 +59,6 @@ export const openPaddleCheckout = (priceId: string, userEmail: string, successCa
       displayMode: 'overlay',
       theme: 'light',
       locale: 'ko',
-      // Optional: successUrl can be used for redirect, but we use callback for SPA flow
     }
   });
 };
