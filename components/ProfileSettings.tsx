@@ -20,6 +20,15 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
 
   if (!isOpen) return null;
 
+  const getPlanBadgeColor = (tier: string) => {
+    switch (tier) {
+      case 'ADMIN': return 'bg-purple-600 text-white border-purple-400';
+      case 'TEAM': return 'bg-blue-600 text-white border-blue-400';
+      case 'PRO': return 'bg-brand-red text-white border-red-400';
+      default: return 'bg-slate-600 text-white border-slate-500';
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
@@ -34,7 +43,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
             <div>
               <h2 className="font-bold text-lg">{user?.email}</h2>
               <div className="flex items-center gap-2 mt-1">
-                 <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${subscription.tier === 'FREE' ? 'bg-slate-600 text-white' : 'bg-brand-red text-white'}`}>
+                 <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase border ${getPlanBadgeColor(subscription.tier)}`}>
                     {subscription.tier} Plan
                  </span>
               </div>
@@ -50,18 +59,23 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
           <div>
             <div className="flex justify-between text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">
               <span>Monthly Usage</span>
-              <span>{subscription.usageCount} / {subscription.usageLimit === 9999 ? '∞' : subscription.usageLimit}</span>
+              <span>{subscription.usageCount} / {subscription.tier === 'ADMIN' ? '∞' : (subscription.usageLimit === 9999 ? '∞' : subscription.usageLimit)}</span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
               <div 
-                className={`h-full rounded-full ${subscription.usageCount >= subscription.usageLimit ? 'bg-brand-red' : 'bg-brand-sage'}`} 
-                style={{ width: `${Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
+                className={`h-full rounded-full ${subscription.usageCount >= subscription.usageLimit && subscription.tier !== 'ADMIN' ? 'bg-brand-red' : 'bg-brand-sage'}`} 
+                style={{ width: `${subscription.tier === 'ADMIN' ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
               ></div>
             </div>
             {subscription.tier === 'FREE' && (
               <button onClick={() => upgradeToPlan('PRO')} className="mt-3 w-full py-2 bg-brand-black text-white text-xs font-bold rounded hover:bg-slate-800">
                 PRO로 업그레이드
               </button>
+            )}
+            {subscription.tier === 'ADMIN' && (
+              <p className="mt-3 text-xs text-purple-600 font-bold text-center">
+                ✨ 슈퍼 관리자 권한이 활성화되었습니다.
+              </p>
             )}
           </div>
 

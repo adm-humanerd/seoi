@@ -46,7 +46,7 @@ export interface GeneratedContent {
   createdAt: number;
 }
 
-export type PlanTier = 'FREE' | 'PRO' | 'TEAM';
+export type PlanTier = 'FREE' | 'PRO' | 'TEAM' | 'ADMIN';
 
 export interface UserSubscription {
   tier: PlanTier;

@@ -15,6 +15,7 @@ interface SubscriptionContextType {
 
 const PRO_LIMIT = 50;
 const FREE_LIMIT = 5;
+const ADMIN_UID = '3034a553-d016-4f0a-96ce-1af20e6b9ca5';
 
 const defaultSubscription: UserSubscription = {
   tier: 'FREE',
@@ -34,6 +35,22 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   useEffect(() => {
     if (user) {
+      // Super Admin Check
+      if (user.id === ADMIN_UID) {
+        const adminSub: UserSubscription = {
+          tier: 'ADMIN',
+          trialStartDate: Date.now(), // Always valid
+          usageCount: 0, // Counts don't matter for admin, but we reset for cleanliness
+          usageLimit: 999999, // Effectively infinite
+          maxProfiles: 999,
+          lastReset: Date.now(),
+        };
+        setSubscription(adminSub);
+        // We don't save admin state to local storage to prevent it from persisting if they log out and another user logs in on the same machine (edge case), 
+        // or rather, we rely on the UID check every time.
+        return;
+      }
+
       const savedSubStr = localStorage.getItem(`seo-i_sub_${user.id}`);
       let sub: UserSubscription;
 
@@ -64,11 +81,15 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const saveSubscription = (sub: UserSubscription) => {
     setSubscription(sub);
-    if (user) localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
+    // Don't save for admin to avoid polluting local storage with admin rights if ID changes
+    if (user && user.id !== ADMIN_UID) {
+      localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
+    }
   };
 
   const upgradeToPlan = (tier: PlanTier) => {
     if (!user) return; 
+    if (subscription.tier === 'ADMIN') return; // Admins don't need to upgrade
 
     const handleSuccess = () => {
       let newSub = { ...subscription, tier };
@@ -92,6 +113,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const incrementUsage = () => {
+    // Admins don't track usage limits, but we can increment the counter locally if we want, 
+    // or just ignore it. Let's increment for visual feedback but it won't block.
     const newSub = { ...subscription, usageCount: subscription.usageCount + 1 };
     saveSubscription(newSub);
   };
@@ -102,8 +125,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const isUsageLimitReached = subscription.usageCount >= subscription.usageLimit;
-  const canGenerate = !isUsageLimitReached || subscription.tier === 'TEAM';
-  const canAddProfile = subscription.tier === 'TEAM';
+  const canGenerate = !isUsageLimitReached || subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
+  const canAddProfile = subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
 
   return (
     <SubscriptionContext.Provider value={{
