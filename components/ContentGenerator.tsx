@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
@@ -19,6 +20,7 @@ const CHAR_LIMITS: Partial<Record<ContentType, number>> = {
 
 export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent }) => {
   const { subscription, canGenerate } = useSubscription();
+  const navigate = useNavigate();
   
   const [topic, setTopic] = useState('');
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
@@ -176,9 +178,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   // Usage Limit Logic
   const isUnlimited = subscription.tier === 'TEAM';
   const remainingGenerations = Math.max(0, subscription.usageLimit - subscription.usageCount);
+  const isLimitReached = remainingGenerations === 0 && !isUnlimited;
+  
   // Show warning when low (<=2) and not unlimited
   const showUsageWarning = !isUnlimited && remainingGenerations <= 2;
   const usageRatio = Math.min(100, (subscription.usageCount / subscription.usageLimit) * 100);
+
+  const handleActionClick = () => {
+    if (isLimitReached) {
+      navigate('/pricing');
+    } else {
+      handleSubmit();
+    }
+  };
 
   return (
     <>
@@ -289,8 +301,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
               <button
                 id="tutorial-gen-submit"
-                onClick={handleSubmit}
-                disabled={isGenerating || !topic.trim()}
+                onClick={handleActionClick}
+                disabled={isGenerating || (!topic.trim() && !isLimitReached)}
                 className={`absolute bottom-3 right-3 px-4 py-2 bg-brand-black text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-md flex items-center gap-2 ${remainingGenerations === 0 && !isUnlimited ? 'bg-brand-red hover:bg-red-700' : ''}`}
               >
                 {isGenerating ? '생성 중...' : (remainingGenerations === 0 && !isUnlimited ? '업그레이드' : '작성하기')}

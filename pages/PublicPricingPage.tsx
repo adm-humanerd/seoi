@@ -1,10 +1,68 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
+import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
 export const PublicPricingPage: React.FC = () => {
-  const { upgradeToPlan } = useSubscription(); 
+  const { user } = useAuth();
+  const { subscription, upgradeToPlan } = useSubscription(); 
+
+  const currentTier = user ? subscription.tier : null;
+
+  const renderButton = (tier: 'FREE' | 'PRO' | 'TEAM', label: string, onClick?: () => void, isPrimary: boolean = false) => {
+    // Logged Out State
+    if (!user) {
+      if (tier === 'FREE') {
+        return (
+          <Link to="/login" className="block w-full py-3 rounded-lg border border-brand-black text-brand-black font-bold text-center hover:bg-slate-50 transition-colors">
+            {label}
+          </Link>
+        );
+      }
+      return (
+        <Link to="/login" className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}>
+          {label}
+        </Link>
+      );
+    }
+
+    // Logged In State
+    const isActive = currentTier === tier || (currentTier === 'ADMIN');
+    
+    // For Free Tier when Logged In
+    if (tier === 'FREE') {
+       return (
+        <button 
+          disabled 
+          className="block w-full py-3 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 font-bold text-center cursor-not-allowed"
+        >
+          {isActive ? '현재 이용 중' : '기본 플랜'}
+        </button>
+       );
+    }
+
+    // For Paid Tiers when Logged In
+    if (isActive) {
+      return (
+        <button 
+          disabled
+          className="block w-full py-3 rounded-lg bg-slate-100 text-slate-500 font-bold text-center cursor-not-allowed"
+        >
+          현재 이용 중
+        </button>
+      );
+    }
+
+    return (
+      <button 
+        onClick={onClick}
+        className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}
+      >
+        업그레이드
+      </button>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -24,9 +82,9 @@ export const PublicPricingPage: React.FC = () => {
             <h3 className="text-xl font-bold text-slate-800 mb-2">Free Plan</h3>
             <div className="text-4xl font-extrabold text-brand-black mb-6">₩0 <span className="text-base font-normal text-slate-500">/ 월</span></div>
             <p className="text-sm text-slate-600 mb-8 h-10">SEO-i의 핵심 기능을 평생 무료로 체험하세요.</p>
-            <Link to="/login" className="block w-full py-3 rounded-lg border border-brand-black text-brand-black font-bold text-center hover:bg-slate-50 transition-colors">
-              무료로 시작하기
-            </Link>
+            
+            {renderButton('FREE', '무료로 시작하기')}
+
             <ul className="mt-8 space-y-3 text-sm text-slate-700">
               <li className="flex gap-2">✓ <b>월 5회</b> 콘텐츠 생성</li>
               <li className="flex gap-2">✓ 스타일 분석 무제한</li>
@@ -40,9 +98,9 @@ export const PublicPricingPage: React.FC = () => {
             <h3 className="text-xl font-bold text-brand-black mb-2">Pro</h3>
             <div className="text-4xl font-extrabold text-brand-black mb-6">₩39,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
             <p className="text-sm text-slate-600 mb-8 h-10">개인 크리에이터와 프리랜서를 위한 최적의 플랜입니다.</p>
-            <Link to="/login" className="block w-full py-3 rounded-lg bg-brand-black text-white font-bold text-center hover:bg-slate-800 transition-colors shadow-lg">
-              지금 시작하기
-            </Link>
+            
+            {renderButton('PRO', '지금 시작하기', () => upgradeToPlan('PRO'), true)}
+
             <ul className="mt-8 space-y-3 text-sm text-slate-700">
               <li className="flex gap-2">✓ <b>월 50회</b> 콘텐츠 생성</li>
               <li className="flex gap-2">✓ 스타일 분석 무제한</li>
@@ -56,9 +114,9 @@ export const PublicPricingPage: React.FC = () => {
             <h3 className="text-xl font-bold text-brand-black mb-2">Team</h3>
             <div className="text-4xl font-extrabold text-brand-black mb-6">₩99,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
             <p className="text-sm text-slate-600 mb-8 h-10">여러 페르소나를 관리해야 하는 에이전시 및 팀.</p>
-            <Link to="/login" className="block w-full py-3 rounded-lg border border-brand-black text-brand-black font-bold text-center hover:bg-slate-50 transition-colors">
-              팀 계정 생성
-            </Link>
+            
+            {renderButton('TEAM', '팀 계정 생성', () => upgradeToPlan('TEAM'))}
+
             <ul className="mt-8 space-y-3 text-sm text-slate-700">
               <li className="flex gap-2">✓ <b>무제한</b> 콘텐츠 생성</li>
               <li className="flex gap-2">✓ <b>최대 10개</b>의 멀티 프로필</li>

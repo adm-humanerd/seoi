@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
 import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
@@ -21,6 +21,7 @@ import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { canGenerate, incrementUsage, upgradeToPlan } = useSubscription();
+  const navigate = useNavigate();
 
   // --- State ---
   const [sources, setSources] = useState<SourceMaterial[]>([]);
@@ -90,7 +91,7 @@ const Dashboard: React.FC = () => {
 
     if (!canGenerate) {
       if (confirm("사용 한도를 초과했거나 체험 기간이 만료되었습니다. 업그레이드 페이지로 이동하시겠습니까?")) {
-         upgradeToPlan('PRO'); // Or redirect to pricing
+         navigate('/pricing');
       }
       return;
     }
