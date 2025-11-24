@@ -1,15 +1,15 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { ContentType, DigitalTwinProfile, SourceMaterial } from "../types";
+import { ContentType, DigitalTwinProfile, SourceMaterial } from "../types.ts";
 // @ts-ignore
 import mammoth from "mammoth";
 // @ts-ignore
 import JSZip from "jszip";
 
-// Initialize Gemini Client checking localStorage first, then process.env
+// Initialize Gemini Client using process.env.API_KEY exclusively
 export const getGenAI = () => {
-  const apiKey = (typeof localStorage !== 'undefined' ? localStorage.getItem('gemini_api_key') : null) || process.env.API_KEY;
+  const apiKey = process.env.API_KEY;
   if (!apiKey) {
-    console.error("API Key not found. Please set it in settings or environment.");
+    console.error("API Key not found. Please ensure process.env.API_KEY is configured.");
   }
   return new GoogleGenAI({ apiKey: apiKey || "" });
 };

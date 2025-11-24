@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types';
-import { useSubscription } from '../contexts/SubscriptionContext';
+import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
+import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
 interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
@@ -174,8 +174,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   const isExceeded = limit ? topic.length > limit : false;
 
   // Usage Limit Logic
-  const hasCustomKey = !!localStorage.getItem('gemini_api_key');
-  const isUnlimited = subscription.tier === 'TEAM' || hasCustomKey;
+  const isUnlimited = subscription.tier === 'TEAM';
   const remainingGenerations = Math.max(0, subscription.usageLimit - subscription.usageCount);
   // Show warning when low (<=2) and not unlimited
   const showUsageWarning = !isUnlimited && remainingGenerations <= 2;

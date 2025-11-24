@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PublicNavbar } from '../components/PublicNavbar';
-import { useSubscription } from '../contexts/SubscriptionContext';
+import { PublicNavbar } from '../components/PublicNavbar.tsx';
+import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
 export const PublicPricingPage: React.FC = () => {
   const { upgradeToPlan } = useSubscription(); 

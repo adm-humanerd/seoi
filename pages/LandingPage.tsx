@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PublicNavbar } from '../components/PublicNavbar';
+import { PublicNavbar } from '../components/PublicNavbar.tsx';
 
 export const LandingPage: React.FC = () => {
   return (

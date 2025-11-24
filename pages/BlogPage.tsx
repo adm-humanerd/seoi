@@ -1,5 +1,5 @@
 import React from 'react';
-import { PublicNavbar } from '../components/PublicNavbar';
+import { PublicNavbar } from '../components/PublicNavbar.tsx';
 
 export const BlogPage: React.FC = () => {
   const posts = [

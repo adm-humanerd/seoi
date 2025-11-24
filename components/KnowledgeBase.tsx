@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { SourceMaterial, SourceCategory } from '../types';
-import { extractContentFromUrl, processUploadedFile } from '../services/geminiService';
+import { SourceMaterial, SourceCategory } from '../types.ts';
+import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
 
 interface KnowledgeBaseProps {
   sources: SourceMaterial[];

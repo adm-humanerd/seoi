@@ -1,5 +1,5 @@
 import React from 'react';
-import { DigitalTwinProfile } from '../types';
+import { DigitalTwinProfile } from '../types.ts';
 
 interface StyleAnalysisProps {
   profile: DigitalTwinProfile | null;

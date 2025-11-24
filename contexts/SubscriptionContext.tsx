@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { PlanTier, UserSubscription } from '../types';
-import { PADDLE_PRODUCT_IDS, openPaddleCheckout } from '../services/paddleService';
-import { useAuth } from './AuthContext';
+import { PlanTier, UserSubscription } from '../types.ts';
+import { PADDLE_PRODUCT_IDS, openPaddleCheckout } from '../services/paddleService.ts';
+import { useAuth } from './AuthContext.tsx';
 
 interface SubscriptionContextType {
   subscription: UserSubscription;

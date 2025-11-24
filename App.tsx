@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
-import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types';
-import { KnowledgeBase } from './components/KnowledgeBase';
-import { StyleAnalysis } from './components/StyleAnalysis';
-import { ContentGenerator } from './components/ContentGenerator';
-import { analyzeStyle, generateContent } from './services/geminiService';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext';
-import { initializePaddle as initPaddleService } from './services/paddleService';
-import { LoginPage } from './components/LoginPage';
-import { LandingPage } from './pages/LandingPage';
-import { PublicPricingPage } from './pages/PublicPricingPage';
-import { BlogPage } from './pages/BlogPage';
-import { ProfileSettings } from './components/ProfileSettings';
-import { TutorialOverlay } from './components/TutorialOverlay';
+import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
+import { KnowledgeBase } from './components/KnowledgeBase.tsx';
+import { StyleAnalysis } from './components/StyleAnalysis.tsx';
+import { ContentGenerator } from './components/ContentGenerator.tsx';
+import { analyzeStyle, generateContent } from './services/geminiService.ts';
+import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
+import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
+import { initializePaddle as initPaddleService } from './services/paddleService.ts';
+import { LoginPage } from './components/LoginPage.tsx';
+import { LandingPage } from './pages/LandingPage.tsx';
+import { PublicPricingPage } from './pages/PublicPricingPage.tsx';
+import { BlogPage } from './pages/BlogPage.tsx';
+import { ProfileSettings } from './components/ProfileSettings.tsx';
+import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
