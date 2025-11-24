@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.ts';
+import { useAuth } from '../contexts/AuthContext.tsx';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -8,13 +10,20 @@ export const LoginPage: React.FC = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [message, setMessage] = useState<{ type: 'error' | 'success', text: string } | null>(null);
 
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // 이미 로그인되어 있다면 대시보드로 이동
+  useEffect(() => {
+    if (user) {
+      navigate('/app');
+    }
+  }, [user, navigate]);
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
-
-    // [삭제됨] process.env.SUPABASE_URL 체크 로직 제거
-    // 이제 supabaseClient.ts에 설정된 값을 신뢰하고 바로 인증을 시도합니다.
 
     try {
       if (isSignUp) {
@@ -30,6 +39,8 @@ export const LoginPage: React.FC = () => {
           password,
         });
         if (error) throw error;
+        // 로그인 성공 시 즉시 이동
+        navigate('/app');
       }
     } catch (error: any) {
       setMessage({ type: 'error', text: error.message });

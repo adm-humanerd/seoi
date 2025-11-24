@@ -14,6 +14,7 @@ import { PublicPricingPage } from './pages/PublicPricingPage.tsx';
 import { BlogPage } from './pages/BlogPage.tsx';
 import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
@@ -224,6 +225,8 @@ const App: React.FC = () => {
                 </ProtectedRoute>
               } 
             />
+            {/* Catch-all for 404 */}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </SubscriptionProvider>
       </AuthProvider>

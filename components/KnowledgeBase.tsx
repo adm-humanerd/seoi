@@ -102,8 +102,22 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
   };
 
   const handleUrlAdd = async () => {
-    if (!urlInput.trim()) {
+    const url = urlInput.trim();
+    
+    if (!url) {
       setValidationErrors({ url: "URL을 입력해주세요." });
+      return;
+    }
+    
+    // URL Validation
+    try {
+      const parsedUrl = new URL(url);
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        setValidationErrors({ url: "http:// 또는 https:// 로 시작하는 올바른 URL을 입력해주세요." });
+        return;
+      }
+    } catch (e) {
+      setValidationErrors({ url: "유효하지 않은 URL 형식입니다. (예: https://example.com)" });
       return;
     }
     
@@ -112,16 +126,16 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     setErrorMessage(null);
 
     try {
-      const { title, content, links } = await extractContentFromUrl(urlInput);
+      const { title, content, links } = await extractContentFromUrl(url);
       
       onAddSource({
         id: Date.now().toString(),
-        title: title || urlInput,
+        title: title || url,
         content: content,
         type: 'url',
         category: category,
         dateAdded: Date.now(),
-        metadata: { url: urlInput, links }
+        metadata: { url: url, links }
       });
       setUrlInput('');
     } catch (error: any) {
@@ -228,6 +242,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
           <div className="space-y-3">
              <div className="bg-brand-light p-2 rounded text-xs border border-brand-sage/20 text-brand-black/80">Google Search를 사용하여 URL의 최신 내용을 가져옵니다.</div>
              <input type="text" placeholder="https://..." value={urlInput} onChange={(e) => setUrlInput(e.target.value)} className={`w-full px-3 py-2 border rounded-md text-sm ${validationErrors.url ? 'border-brand-red' : 'border-slate-300'}`} disabled={isProcessing} />
+             {validationErrors.url && <p className="text-xs text-brand-red mt-1">{validationErrors.url}</p>}
              <button onClick={handleUrlAdd} disabled={isProcessing} className="w-full px-4 py-2 bg-brand-red text-white rounded-md text-sm font-medium hover:bg-red-700 transition-colors">URL 추출하기</button>
           </div>
         )}
