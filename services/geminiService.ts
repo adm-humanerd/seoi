@@ -7,6 +7,7 @@ import JSZip from "jszip";
 
 // Initialize Gemini Client using process.env.API_KEY exclusively
 export const getGenAI = () => {
+  // @ts-ignore
   const apiKey = process.env.API_KEY;
   if (!apiKey) {
     console.error("API Key not found. Please ensure process.env.API_KEY is configured.");
@@ -99,13 +100,17 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
 
       const parser = new DOMParser();
       for (const slidePath of slideFiles) {
-        const slideXml = await zip.file(slidePath).async("string");
+        // Fix for TS error: Object is possibly 'null'
+        const zipFile = zip.file(slidePath);
+        if (!zipFile) continue;
+
+        const slideXml = await zipFile.async("string");
         const xmlDoc = parser.parseFromString(slideXml, "text/xml");
         const textNodes = xmlDoc.getElementsByTagName("a:t");
         let slideContent = "";
         for (let i = 0; i < textNodes.length; i++) slideContent += textNodes[i].textContent + " ";
         if (slideContent.trim()) {
-           const slideNum = slidePath.match(/slide(\d+)\.xml/)?.[1];
+           const slideNum = slidePath.match(/slide(\d+)\.xml/)?.[1] || "?";
            slidesText.push(`[Slide ${slideNum}]\n${slideContent.trim()}`);
         }
       }
