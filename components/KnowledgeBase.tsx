@@ -22,6 +22,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<{title?: string; text?: string; url?: string;}>({});
+  
+  // Delete Confirmation State
+  const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
   const inputFormRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -62,6 +65,25 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
       inputFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       titleInputRef.current?.focus();
     }, 100);
+  };
+
+  const handleDeleteClick = (id: string) => {
+    setItemToDelete(id);
+  };
+
+  const confirmDelete = () => {
+    if (itemToDelete) {
+      onDeleteSource(itemToDelete);
+      // If we are currently editing the item being deleted, cancel edit mode
+      if (editingId === itemToDelete) {
+        handleCancelEdit();
+      }
+      setItemToDelete(null);
+    }
+  };
+
+  const cancelDelete = () => {
+    setItemToDelete(null);
   };
 
   const handleSaveText = () => {
@@ -180,111 +202,147 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
   const filteredSources = listFilter === 'ALL' ? sources : sources.filter(s => s.category === listFilter);
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 h-full flex flex-col">
-      <h2 className="text-xl font-bold text-brand-black mb-2 flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-        소스 관리 (Knowledge)
-      </h2>
-      <p className="text-sm text-slate-500 mb-6">학습할 말투(Style) 및 지식(Facts) 소스를 관리합니다.</p>
+    <>
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 h-full flex flex-col">
+        <h2 className="text-xl font-bold text-brand-black mb-2 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          소스 관리 (Knowledge)
+        </h2>
+        <p className="text-sm text-slate-500 mb-6">학습할 말투(Style) 및 지식(Facts) 소스를 관리합니다.</p>
 
-      {errorMessage && (
-        <div className="mb-4 p-3 bg-red-50 text-brand-red text-sm rounded-md border border-red-100 flex items-center justify-between animate-pulse">
-           <span>⚠️ {errorMessage}</span>
-           <button onClick={clearError}>✕</button>
-        </div>
-      )}
-
-      {/* Input Form */}
-      <div 
-        ref={inputFormRef} 
-        id="tutorial-kb-input-area"
-        className={`mb-8 p-4 bg-brand-light/50 rounded-lg border relative transition-all ${editingId ? 'border-brand-sage ring-2 ring-brand-sage/20' : 'border-slate-200'}`}
-      >
-        
-        {editingId && <div className="absolute -top-3 left-4 bg-brand-black text-white px-3 py-0.5 rounded-full text-xs font-bold shadow-sm">편집 모드</div>}
-        {processingStatus && (
-          <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center rounded-lg">
-             <svg className="animate-spin h-8 w-8 text-brand-sage mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-             <p className="text-sm font-semibold animate-pulse">{processingStatus}</p>
+        {errorMessage && (
+          <div className="mb-4 p-3 bg-red-50 text-brand-red text-sm rounded-md border border-red-100 flex items-center justify-between animate-pulse">
+             <span>⚠️ {errorMessage}</span>
+             <button onClick={clearError}>✕</button>
           </div>
         )}
-        
-        <div id="tutorial-kb-type-selector" className="mb-4 grid grid-cols-2 gap-2">
-           <button onClick={() => setCategory('STYLE')} className={`p-2 rounded-md border text-sm font-medium transition-all ${category === 'STYLE' ? 'bg-brand-sage/10 border-brand-sage text-brand-black ring-1 ring-brand-sage' : 'bg-white hover:bg-slate-50'}`}>
-              🎭 말투 학습용 (Style)
-           </button>
-           <button onClick={() => setCategory('KNOWLEDGE')} className={`p-2 rounded-md border text-sm font-medium transition-all ${category === 'KNOWLEDGE' ? 'bg-slate-200 border-brand-black text-brand-black ring-1 ring-brand-black/20' : 'bg-white hover:bg-slate-50'}`}>
-              🧠 지식 정보용 (Facts)
-           </button>
+
+        {/* Input Form */}
+        <div 
+          ref={inputFormRef} 
+          id="tutorial-kb-input-area"
+          className={`mb-8 p-4 bg-brand-light/50 rounded-lg border relative transition-all ${editingId ? 'border-brand-sage ring-2 ring-brand-sage/20' : 'border-slate-200'}`}
+        >
+          
+          {editingId && <div className="absolute -top-3 left-4 bg-brand-black text-white px-3 py-0.5 rounded-full text-xs font-bold shadow-sm">편집 모드</div>}
+          {processingStatus && (
+            <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center rounded-lg">
+               <svg className="animate-spin h-8 w-8 text-brand-sage mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+               <p className="text-sm font-semibold animate-pulse">{processingStatus}</p>
+            </div>
+          )}
+          
+          <div id="tutorial-kb-type-selector" className="mb-4 grid grid-cols-2 gap-2">
+             <button onClick={() => setCategory('STYLE')} className={`p-2 rounded-md border text-sm font-medium transition-all ${category === 'STYLE' ? 'bg-brand-sage/10 border-brand-sage text-brand-black ring-1 ring-brand-sage' : 'bg-white hover:bg-slate-50'}`}>
+                🎭 말투 학습용 (Style)
+             </button>
+             <button onClick={() => setCategory('KNOWLEDGE')} className={`p-2 rounded-md border text-sm font-medium transition-all ${category === 'KNOWLEDGE' ? 'bg-slate-200 border-brand-black text-brand-black ring-1 ring-brand-black/20' : 'bg-white hover:bg-slate-50'}`}>
+                🧠 지식 정보용 (Facts)
+             </button>
+          </div>
+
+          <div className="flex gap-4 mb-4 border-b border-slate-200 pb-2">
+            <button onClick={() => handleTabChange('text')} className={`text-sm font-medium pb-1 ${tab === 'text' ? 'text-brand-black border-b-2 border-brand-black' : 'text-slate-500'}`}>직접 입력</button>
+            <button onClick={() => handleTabChange('file')} disabled={!!editingId} className={`text-sm font-medium pb-1 ${tab === 'file' ? 'text-brand-black border-b-2 border-brand-black' : 'text-slate-500'} ${editingId && 'opacity-50'}`}>파일</button>
+            <button onClick={() => handleTabChange('url')} disabled={!!editingId} className={`text-sm font-medium pb-1 ${tab === 'url' ? 'text-brand-black border-b-2 border-brand-black' : 'text-slate-500'} ${editingId && 'opacity-50'}`}>URL</button>
+          </div>
+
+          {tab === 'text' && (
+            <div className="space-y-3">
+              <input type="text" placeholder="제목" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} ref={titleInputRef} className={`w-full px-3 py-2 border rounded-md text-sm ${validationErrors.title ? 'border-brand-red bg-red-50' : 'border-slate-300'}`} disabled={isProcessing} />
+              <textarea placeholder="내용 입력..." value={textInput} onChange={(e) => setTextInput(e.target.value)} className={`w-full px-3 py-2 border rounded-md text-sm resize-none ${editingId ? 'h-64' : 'h-32'} ${validationErrors.text ? 'border-brand-red bg-red-50' : 'border-slate-300'}`} disabled={isProcessing} />
+              <div className="flex gap-2">
+                <button onClick={handleSaveText} disabled={isProcessing} className="flex-1 px-4 py-2 bg-brand-black text-white rounded-md text-sm font-bold hover:bg-slate-800 transition-colors">{editingId ? '수정사항 저장' : '추가하기'}</button>
+                {editingId && <button onClick={handleCancelEdit} className="flex-1 px-4 py-2 border border-slate-300 rounded-md text-sm font-medium hover:bg-slate-50">취소</button>}
+              </div>
+            </div>
+          )}
+
+          {tab === 'file' && (
+            <div className="relative border-2 border-dashed border-slate-300 rounded-lg p-8 hover:bg-brand-light transition-colors text-center">
+              <input type="file" onChange={handleFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" disabled={isProcessing} />
+              <p className="text-sm text-slate-500 font-medium">클릭하여 파일 업로드 (PDF, DOCX, 이미지 등)</p>
+            </div>
+          )}
+
+          {tab === 'url' && (
+            <div className="space-y-3">
+               <div className="bg-brand-light p-2 rounded text-xs border border-brand-sage/20 text-brand-black/80">Google Search를 사용하여 URL의 최신 내용을 가져옵니다.</div>
+               <input type="text" placeholder="https://..." value={urlInput} onChange={(e) => setUrlInput(e.target.value)} className={`w-full px-3 py-2 border rounded-md text-sm ${validationErrors.url ? 'border-brand-red' : 'border-slate-300'}`} disabled={isProcessing} />
+               {validationErrors.url && <p className="text-xs text-brand-red mt-1">{validationErrors.url}</p>}
+               <button onClick={handleUrlAdd} disabled={isProcessing} className="w-full px-4 py-2 bg-brand-red text-white rounded-md text-sm font-medium hover:bg-red-700 transition-colors">URL 추출하기</button>
+            </div>
+          )}
         </div>
 
-        <div className="flex gap-4 mb-4 border-b border-slate-200 pb-2">
-          <button onClick={() => handleTabChange('text')} className={`text-sm font-medium pb-1 ${tab === 'text' ? 'text-brand-black border-b-2 border-brand-black' : 'text-slate-500'}`}>직접 입력</button>
-          <button onClick={() => handleTabChange('file')} disabled={!!editingId} className={`text-sm font-medium pb-1 ${tab === 'file' ? 'text-brand-black border-b-2 border-brand-black' : 'text-slate-500'} ${editingId && 'opacity-50'}`}>파일</button>
-          <button onClick={() => handleTabChange('url')} disabled={!!editingId} className={`text-sm font-medium pb-1 ${tab === 'url' ? 'text-brand-black border-b-2 border-brand-black' : 'text-slate-500'} ${editingId && 'opacity-50'}`}>URL</button>
+        <div className="flex-1 overflow-y-auto">
+          <ul className="space-y-2">
+              {filteredSources.map((source) => (
+                <li key={source.id} className={`p-3 bg-white rounded-md border transition-all ${editingId === source.id ? 'border-brand-sage bg-brand-light ring-1 ring-brand-sage/30' : 'border-slate-100 hover:border-brand-sage/50'}`}>
+                  <div className="flex justify-between items-start mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${source.category === 'STYLE' ? 'bg-brand-sage/20 border-brand-sage/30' : 'bg-slate-100 border-slate-200'}`}>{source.category}</span>
+                      <p className="text-sm font-medium truncate max-w-[180px]">{source.title}</p>
+                    </div>
+                    <div className="flex gap-1">
+                      <button onClick={() => handleEditClick(source)} className="p-1 text-slate-400 hover:text-brand-sage"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                      <button onClick={() => handleDeleteClick(source.id)} className="p-1 text-slate-400 hover:text-brand-red"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+                    </div>
+                  </div>
+                  
+                  {/* Citations / Links Display */}
+                  {source.metadata?.links && source.metadata.links.length > 0 && (
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      {source.metadata.links.slice(0, 3).map((link, i) => (
+                        <a key={i} href={link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-brand-sage bg-brand-sage/10 px-1.5 py-0.5 rounded hover:underline truncate max-w-[150px]">
+                          🔗 {new URL(link).hostname}
+                        </a>
+                      ))}
+                      {source.metadata.links.length > 3 && <span className="text-[10px] text-slate-400">+{source.metadata.links.length - 3}</span>}
+                    </div>
+                  )}
+                  
+                  <p className="text-xs text-slate-500 truncate">{source.content.substring(0, 60)}...</p>
+                </li>
+              ))}
+              {filteredSources.length === 0 && <li className="text-center py-8 text-slate-400 text-sm">등록된 소스가 없습니다.</li>}
+          </ul>
         </div>
+      </div>
 
-        {tab === 'text' && (
-          <div className="space-y-3">
-            <input type="text" placeholder="제목" value={titleInput} onChange={(e) => setTitleInput(e.target.value)} ref={titleInputRef} className={`w-full px-3 py-2 border rounded-md text-sm ${validationErrors.title ? 'border-brand-red bg-red-50' : 'border-slate-300'}`} disabled={isProcessing} />
-            <textarea placeholder="내용 입력..." value={textInput} onChange={(e) => setTextInput(e.target.value)} className={`w-full px-3 py-2 border rounded-md text-sm resize-none ${editingId ? 'h-64' : 'h-32'} ${validationErrors.text ? 'border-brand-red bg-red-50' : 'border-slate-300'}`} disabled={isProcessing} />
-            <div className="flex gap-2">
-              <button onClick={handleSaveText} disabled={isProcessing} className="flex-1 px-4 py-2 bg-brand-black text-white rounded-md text-sm font-bold hover:bg-slate-800 transition-colors">{editingId ? '수정사항 저장' : '추가하기'}</button>
-              {editingId && <button onClick={handleCancelEdit} className="flex-1 px-4 py-2 border border-slate-300 rounded-md text-sm font-medium hover:bg-slate-50">취소</button>}
+      {/* Delete Confirmation Modal */}
+      {itemToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={cancelDelete}></div>
+          <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-md w-full p-6 animate-[slideIn_0.2s_ease-out]">
+            <div className="flex items-start gap-4 mb-4">
+              <div className="p-3 bg-red-100 rounded-full flex-shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-red"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-brand-black">소스 삭제</h3>
+                <p className="text-sm text-slate-600 mt-1">
+                  정말로 이 소스를 삭제하시겠습니까? 삭제된 데이터는 복구할 수 없습니다.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button 
+                onClick={cancelDelete}
+                className="px-4 py-2 bg-white text-slate-700 border border-slate-300 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
+              >
+                취소
+              </button>
+              <button 
+                onClick={confirmDelete}
+                className="px-4 py-2 bg-brand-red text-white rounded-md text-sm font-medium hover:bg-red-700 transition-colors shadow-sm"
+              >
+                삭제하기
+              </button>
             </div>
           </div>
-        )}
-
-        {tab === 'file' && (
-          <div className="relative border-2 border-dashed border-slate-300 rounded-lg p-8 hover:bg-brand-light transition-colors text-center">
-            <input type="file" onChange={handleFileUpload} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" disabled={isProcessing} />
-            <p className="text-sm text-slate-500 font-medium">클릭하여 파일 업로드 (PDF, DOCX, 이미지 등)</p>
-          </div>
-        )}
-
-        {tab === 'url' && (
-          <div className="space-y-3">
-             <div className="bg-brand-light p-2 rounded text-xs border border-brand-sage/20 text-brand-black/80">Google Search를 사용하여 URL의 최신 내용을 가져옵니다.</div>
-             <input type="text" placeholder="https://..." value={urlInput} onChange={(e) => setUrlInput(e.target.value)} className={`w-full px-3 py-2 border rounded-md text-sm ${validationErrors.url ? 'border-brand-red' : 'border-slate-300'}`} disabled={isProcessing} />
-             {validationErrors.url && <p className="text-xs text-brand-red mt-1">{validationErrors.url}</p>}
-             <button onClick={handleUrlAdd} disabled={isProcessing} className="w-full px-4 py-2 bg-brand-red text-white rounded-md text-sm font-medium hover:bg-red-700 transition-colors">URL 추출하기</button>
-          </div>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        <ul className="space-y-2">
-            {filteredSources.map((source) => (
-              <li key={source.id} className={`p-3 bg-white rounded-md border transition-all ${editingId === source.id ? 'border-brand-sage bg-brand-light ring-1 ring-brand-sage/30' : 'border-slate-100 hover:border-brand-sage/50'}`}>
-                <div className="flex justify-between items-start mb-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${source.category === 'STYLE' ? 'bg-brand-sage/20 border-brand-sage/30' : 'bg-slate-100 border-slate-200'}`}>{source.category}</span>
-                    <p className="text-sm font-medium truncate max-w-[180px]">{source.title}</p>
-                  </div>
-                  <div className="flex gap-1">
-                    <button onClick={() => handleEditClick(source)} className="p-1 text-slate-400 hover:text-brand-sage"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                    <button onClick={() => onDeleteSource(source.id)} className="p-1 text-slate-400 hover:text-brand-red"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
-                  </div>
-                </div>
-                
-                {/* Citations / Links Display */}
-                {source.metadata?.links && source.metadata.links.length > 0 && (
-                  <div className="mb-2 flex flex-wrap gap-1">
-                    {source.metadata.links.slice(0, 3).map((link, i) => (
-                      <a key={i} href={link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-brand-sage bg-brand-sage/10 px-1.5 py-0.5 rounded hover:underline truncate max-w-[150px]">
-                        🔗 {new URL(link).hostname}
-                      </a>
-                    ))}
-                    {source.metadata.links.length > 3 && <span className="text-[10px] text-slate-400">+{source.metadata.links.length - 3}</span>}
-                  </div>
-                )}
-                
-                <p className="text-xs text-slate-500 truncate">{source.content.substring(0, 60)}...</p>
-              </li>
-            ))}
-            {filteredSources.length === 0 && <li className="text-center py-8 text-slate-400 text-sm">등록된 소스가 없습니다.</li>}
-        </ul>
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 };
