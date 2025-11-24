@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, ReactNode, ErrorInfo } from 'react';
+import React, { useState, useRef, useMemo, ReactNode, ErrorInfo, Component } from 'react';
 import { SourceMaterial, SourceCategory } from '../types.ts';
 import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
 
@@ -18,8 +18,8 @@ interface ErrorBoundaryState {
   hasError: boolean;
 }
 
-// Fix: Extend React.Component with explicit types to resolve 'state', 'setState', 'props' access issues
-class FileUploadErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+// Fix: Extend Component explicitly to resolve 'state', 'setState', 'props' access issues
+class FileUploadErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
