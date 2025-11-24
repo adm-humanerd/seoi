@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PlanTier, UserSubscription } from '../types.ts';
 import { PADDLE_PRODUCT_IDS, openPaddleCheckout } from '../services/paddleService.ts';
 import { useAuth } from './AuthContext.tsx';
@@ -33,6 +34,7 @@ const SubscriptionContext = createContext<SubscriptionContextType | undefined>(u
 
 export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [subscription, setSubscription] = useState<UserSubscription>(defaultSubscription);
   const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
 
@@ -107,6 +109,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         newSub.maxProfiles = 10;
       }
       saveSubscription(newSub);
+      navigate('/upgrade-success');
     };
 
     if (tier === 'FREE') return;

@@ -15,6 +15,7 @@ import { BlogPage } from './pages/BlogPage.tsx';
 import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
+import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
@@ -222,6 +223,14 @@ const App: React.FC = () => {
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/upgrade-success" 
+              element={
+                <ProtectedRoute>
+                  <UpgradeSuccessPage />
                 </ProtectedRoute>
               } 
             />
