@@ -1,14 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
+import { AppLogo } from './AppLogo.tsx';
 
 export const PublicNavbar: React.FC = () => {
   const { user } = useAuth();
 
   return (
     <nav className="w-full max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
-      <Link to="/" className="text-2xl font-extrabold tracking-tighter text-brand-black">
-        SEO-i
+      <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+        <AppLogo className="h-8 w-auto" />
       </Link>
       
       <div className="hidden md:flex items-center gap-8">

@@ -22,6 +22,7 @@ import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
+import { AppLogo } from './components/AppLogo.tsx';
 
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
@@ -243,9 +244,12 @@ const Dashboard: React.FC = () => {
           `}
        >
           <div className={`h-16 flex items-center border-b border-slate-200 ${isSidebarCollapsed ? 'justify-center' : 'justify-between px-6'}`}>
-             <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-brand-black rounded-lg flex items-center justify-center text-white font-bold text-lg flex-shrink-0">S</div>
-                {!isSidebarCollapsed && <span className="font-extrabold text-xl whitespace-nowrap animate-[fadeIn_0.3s_ease-out]">SEO-i</span>}
+             <div className="flex items-center justify-center">
+                {isSidebarCollapsed ? (
+                  <AppLogo variant="icon" className="w-8 h-8" />
+                ) : (
+                  <AppLogo variant="full" className="h-7 w-auto" />
+                )}
              </div>
              
              {/* Sidebar Toggle Button (Desktop Only) */}

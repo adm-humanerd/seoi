@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { Provider } from '@supabase/supabase-js';
+import { AppLogo } from './AppLogo.tsx';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -84,9 +85,9 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-100 relative z-10">
-        <div className="text-center mb-8">
-          <Link to="/" className="text-4xl font-extrabold tracking-tighter text-brand-black mb-2 block hover:opacity-80 transition-opacity">
-            SEO-i
+        <div className="text-center mb-8 flex flex-col items-center">
+          <Link to="/" className="mb-2 hover:opacity-80 transition-opacity">
+             <AppLogo className="h-10 w-auto" />
           </Link>
           <p className="text-slate-500 text-sm font-medium">Digital Twin Content Studio</p>
         </div>
