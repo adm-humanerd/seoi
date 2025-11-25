@@ -63,6 +63,7 @@ class FileUploadErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorB
 
 export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSource, onUpdateSource, onDeleteSources, viewMode = 'full' }) => {
   const [tab, setTab] = useState<'text' | 'file' | 'url'>('text');
+  const [widgetTab, setWidgetTab] = useState<'url' | 'file'>('url'); // State for widget mode tabs
   const [category, setCategory] = useState<SourceCategory>('STYLE');
   const [listFilter, setListFilter] = useState<'ALL' | SourceCategory>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -294,35 +295,61 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     }
   };
 
-  // Common file processing logic for multiple files
+  // Updated: Parallel processing with limits for optimization
   const processFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
     if (fileArray.length === 0) return;
 
     setErrorMessage(null);
-    let failedFiles: string[] = [];
+    const failedFiles: string[] = [];
+    const oversizedFiles: string[] = [];
 
-    for (let i = 0; i < fileArray.length; i++) {
-      const file = fileArray[i];
-      setProcessingStatus(`파일 처리 중 (${i + 1}/${fileArray.length})...`);
-      
-      try {
-        const { title, content } = await processUploadedFile(file);
-        // Add random string to ID to prevent collision during fast batch processing
-        const uniqueId = Date.now().toString() + Math.random().toString(36).substring(2, 9);
-        
-        onAddSource({
-          id: uniqueId,
-          title: title,
-          content: content,
-          type: 'file',
-          category: category,
-          dateAdded: Date.now(),
-        });
-      } catch (error) {
-        console.error(`Failed to process ${file.name}`, error);
-        failedFiles.push(file.name);
+    // 1. Validation Phase
+    const validFiles = fileArray.filter(file => {
+      // 10MB Limit
+      if (file.size > 10 * 1024 * 1024) {
+        oversizedFiles.push(file.name);
+        return false;
       }
+      return true;
+    });
+
+    if (oversizedFiles.length > 0) {
+      // Don't stop entirely, just warn about excluded files
+      const msg = `${oversizedFiles.length}개 파일 제외 (10MB 제한): ${oversizedFiles.join(', ')}`;
+      setErrorMessage(prev => prev ? `${prev} | ${msg}` : msg);
+    }
+
+    if (validFiles.length === 0) return;
+
+    // 2. Parallel Processing Phase (Chunks of 3)
+    const CONCURRENCY = 3;
+    let processedCount = 0;
+
+    for (let i = 0; i < validFiles.length; i += CONCURRENCY) {
+      const chunk = validFiles.slice(i, i + CONCURRENCY);
+      setProcessingStatus(`파일 처리 중 (${processedCount + 1}~${Math.min(processedCount + chunk.length, validFiles.length)}/${validFiles.length})...`);
+      
+      await Promise.all(chunk.map(async (file) => {
+        try {
+          const { title, content } = await processUploadedFile(file);
+          const uniqueId = Date.now().toString() + Math.random().toString(36).substring(2, 9);
+          
+          onAddSource({
+            id: uniqueId,
+            title: title,
+            content: content,
+            type: 'file',
+            category: category,
+            dateAdded: Date.now(),
+          });
+        } catch (error) {
+          console.error(`Failed to process ${file.name}`, error);
+          failedFiles.push(file.name);
+        }
+      }));
+      
+      processedCount += chunk.length;
     }
 
     setProcessingStatus(null);
@@ -333,7 +360,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     }
 
     if (failedFiles.length > 0) {
-      setErrorMessage(`${failedFiles.length}개 파일 처리 실패: ${failedFiles.join(', ')}`);
+      setErrorMessage(prev => {
+        const msg = `${failedFiles.length}개 파일 처리 실패: ${failedFiles.join(', ')}`;
+        return prev ? `${prev} | ${msg}` : msg;
+      });
     }
   };
 
@@ -468,7 +498,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
                       <div className="text-slate-400">
                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                         <p className="text-sm font-medium text-slate-600">클릭 또는 여러 파일을 드래그하여 업로드</p>
-                        <p className="text-xs text-slate-400 mt-1">PDF, DOCX, PPTX, 이미지 지원</p>
+                        <p className="text-xs text-slate-400 mt-1">PDF, DOCX, PPTX, 이미지 지원 (Max 10MB)</p>
                       </div>
                     )}
                   </div>
@@ -486,26 +516,66 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
             )}
           </div>
         ) : (
-          // Widget Mode Minimal Input
+          // Widget Mode Improved Input
           <div className="mb-4">
-             <div className="relative">
-                <input 
-                  type="text" 
-                  placeholder="빠른 URL 추가..." 
-                  value={urlInput} 
-                  onChange={(e) => setUrlInput(e.target.value)} 
-                  className="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:ring-1 focus:ring-brand-sage transition-all outline-none"
-                  onKeyDown={(e) => { if(e.key === 'Enter') handleUrlAdd(); }}
-                />
+             {/* Mode Toggles */}
+             <div className="flex gap-2 mb-2">
                 <button 
-                  onClick={handleUrlAdd} 
-                  disabled={!urlInput}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-brand-sage disabled:opacity-30"
+                  onClick={() => setWidgetTab('url')} 
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${widgetTab === 'url' ? 'bg-brand-black text-white' : 'bg-slate-100 text-slate-400 hover:bg-slate-200'}`}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  URL
+                </button>
+                <button 
+                  onClick={() => setWidgetTab('file')}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${widgetTab === 'file' ? 'bg-brand-black text-white' : 'bg-slate-100 text-slate-400 hover:bg-slate-200'}`}
+                >
+                  File
                 </button>
              </div>
-             {processingStatus && <p className="text-xs text-brand-sage mt-1 animate-pulse">{processingStatus}</p>}
+
+             {widgetTab === 'url' ? (
+                <div className="relative">
+                  <input 
+                    type="text" 
+                    placeholder="빠른 URL 추가..." 
+                    value={urlInput} 
+                    onChange={(e) => setUrlInput(e.target.value)} 
+                    className="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:ring-1 focus:ring-brand-sage transition-all outline-none"
+                    onKeyDown={(e) => { if(e.key === 'Enter') handleUrlAdd(); }}
+                  />
+                  <button 
+                    onClick={handleUrlAdd} 
+                    disabled={!urlInput}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-brand-sage disabled:opacity-30"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+               </div>
+             ) : (
+                <div 
+                  className={`relative border-2 border-dashed border-slate-200 rounded-lg p-3 text-center transition-all cursor-pointer group ${isDragging ? 'bg-brand-sage/10 border-brand-sage' : 'hover:bg-slate-50 hover:border-slate-300'}`}
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                   <input 
+                      ref={fileInputRef} 
+                      type="file" 
+                      multiple 
+                      className="hidden" 
+                      onChange={handleFileUpload} 
+                   />
+                   <div className="flex flex-col items-center justify-center py-1">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400 mb-1 group-hover:text-brand-black"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                      <p className="text-xs font-bold text-slate-600">파일 업로드 (클릭/드래그)</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5 scale-90">PDF, DOCX, PPTX, IMG (Max 10MB)</p>
+                   </div>
+                </div>
+             )}
+             
+             {processingStatus && <p className="text-xs text-brand-sage mt-2 animate-pulse font-medium text-center">{processingStatus}</p>}
           </div>
         )}
 
