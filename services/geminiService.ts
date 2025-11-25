@@ -5,12 +5,18 @@ import mammoth from "mammoth";
 // @ts-ignore
 import JSZip from "jszip";
 
-// Initialize Gemini Client using process.env.API_KEY exclusively
+// Initialize Gemini Client
+// Logic: Check for Custom User API Key in localStorage first, then fallback to system env key.
 export const getGenAI = () => {
+  const customKey = localStorage.getItem('custom_api_key_GEMINI');
+  
   // @ts-ignore
-  const apiKey = process.env.API_KEY;
+  const systemKey = process.env.API_KEY;
+  
+  const apiKey = customKey || systemKey;
+
   if (!apiKey) {
-    console.error("API Key not found. Please ensure process.env.API_KEY is configured.");
+    console.error("API Key not found. Please ensure process.env.API_KEY is configured or set a custom key in settings.");
   }
   return new GoogleGenAI({ apiKey: apiKey || "" });
 };

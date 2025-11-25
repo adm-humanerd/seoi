@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => {
       // 'process.env' 전체를 객체로 치환하되, 내부 값은 반드시 JSON.stringify로 감싸야 
       // 코드 내에서 변수가 아닌 문자열 값으로 인식됩니다.
       'process.env': JSON.stringify({
-        GEMINI_API_KEY: env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY || env.GOOGLE_API_KEY,
+        // Fix: Explicitly map API_KEY so it's accessible as process.env.API_KEY in the app
+        API_KEY: env.API_KEY || env.VITE_API_KEY || env.GOOGLE_API_KEY || env.GEMINI_API_KEY,
         SUPABASE_URL: env.SUPABASE_URL || env.VITE_SUPABASE_URL,
         SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY,
         PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN || env.VITE_PADDLE_CLIENT_TOKEN

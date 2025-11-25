@@ -4,6 +4,7 @@ import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } fro
 import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
 import { ContentGenerator } from './components/ContentGenerator.tsx';
+import { HistoryPage } from './components/HistoryPage.tsx';
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
@@ -41,6 +42,7 @@ const Dashboard: React.FC = () => {
   // UI State
   const [showProfile, setShowProfile] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     initPaddleService();
@@ -187,67 +189,142 @@ const Dashboard: React.FC = () => {
     />
   );
 
+  const renderHistory = () => (
+    <HistoryPage
+      history={history}
+      onUpdateContent={handleUpdateContent}
+      onDeleteContent={handleDeleteContent}
+    />
+  );
+
   const isActive = (path: string) => {
     if (path === '/app' && location.pathname === '/app') return true;
     if (path !== '/app' && location.pathname.startsWith(path)) return true;
     return false;
   };
 
+  // Sidebar link helper
+  const SidebarLink = ({ to, icon, label }: { to: string, icon: React.ReactNode, label: string }) => {
+    const active = isActive(to);
+    return (
+      <Link 
+        to={to} 
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group relative
+          ${active 
+            ? 'bg-brand-black text-white shadow-md' 
+            : 'text-slate-600 hover:bg-slate-100 hover:text-brand-black'
+          }
+          ${isSidebarCollapsed ? 'justify-center' : ''}
+        `}
+        title={isSidebarCollapsed ? label : undefined}
+      >
+        <div className="flex-shrink-0">{icon}</div>
+        {!isSidebarCollapsed && <span className="font-medium whitespace-nowrap overflow-hidden transition-all duration-300">{label}</span>}
+        
+        {/* Tooltip for collapsed state */}
+        {isSidebarCollapsed && (
+          <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
+            {label}
+          </div>
+        )}
+      </Link>
+    );
+  };
+
   return (
     <div className="flex h-screen bg-brand-light font-sans text-brand-black overflow-hidden relative">
        {/* Sidebar */}
-       <aside className="w-16 md:w-64 bg-white border-r border-slate-200 flex-shrink-0 flex flex-col z-20 transition-all duration-300">
-          <div className="h-16 flex items-center justify-center md:justify-start md:px-6 border-b border-slate-200">
-             <div className="w-8 h-8 bg-brand-black rounded-lg flex items-center justify-center text-white font-bold text-lg">S</div>
-             <span className="ml-3 font-extrabold text-xl hidden md:block">SEO-i</span>
+       <aside 
+          className={`bg-white border-r border-slate-200 flex-shrink-0 flex flex-col z-20 transition-all duration-300
+            ${isSidebarCollapsed ? 'w-20' : 'w-64'}
+          `}
+       >
+          <div className={`h-16 flex items-center border-b border-slate-200 ${isSidebarCollapsed ? 'justify-center' : 'justify-between px-6'}`}>
+             <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-brand-black rounded-lg flex items-center justify-center text-white font-bold text-lg flex-shrink-0">S</div>
+                {!isSidebarCollapsed && <span className="font-extrabold text-xl whitespace-nowrap animate-[fadeIn_0.3s_ease-out]">SEO-i</span>}
+             </div>
+             
+             {/* Sidebar Toggle Button (Desktop Only) */}
+             {!isSidebarCollapsed && (
+               <button 
+                onClick={() => setIsSidebarCollapsed(true)}
+                className="text-slate-400 hover:text-brand-sage transition-colors p-1"
+                title="메뉴 접기"
+               >
+                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+               </button>
+             )}
           </div>
 
-          <nav className="flex-1 p-2 md:p-4 space-y-1 overflow-y-auto">
-             <Link to="/app" className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isActive('/app') ? 'bg-brand-black text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                <span className="font-medium hidden md:block">Studio</span>
-             </Link>
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto overflow-x-hidden">
+             <SidebarLink 
+               to="/app" 
+               label="Studio" 
+               icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>}
+             />
              
-             <div className="pt-2 pb-1 hidden md:block">
-               <span className="px-3 text-xs font-bold text-slate-400 uppercase">Management</span>
+             <div className={`pt-4 pb-2 ${isSidebarCollapsed ? 'text-center' : 'px-3'}`}>
+               {!isSidebarCollapsed ? (
+                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Management</span>
+               ) : (
+                 <div className="h-px bg-slate-200 w-full mb-1"></div>
+               )}
              </div>
 
-             <Link to="/app/sources" className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isActive('/app/sources') ? 'bg-brand-sage/20 text-brand-black font-bold' : 'text-slate-600 hover:bg-slate-100'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-                <span className="font-medium hidden md:block">Sources</span>
-             </Link>
+             <SidebarLink 
+               to="/app/sources" 
+               label="Sources" 
+               icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>}
+             />
 
-             <Link to="/app/style" className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isActive('/app/style') ? 'bg-brand-sage/20 text-brand-black font-bold' : 'text-slate-600 hover:bg-slate-100'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span className="font-medium hidden md:block">Style DNA</span>
-             </Link>
+             <SidebarLink 
+               to="/app/style" 
+               label="Style DNA" 
+               icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>}
+             />
 
-             <div className="my-2 border-t border-slate-100 md:hidden"></div>
-
-             <Link to="/blog" className="w-full flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                <span className="font-medium hidden md:block">Blog</span>
-             </Link>
+             <SidebarLink 
+               to="/app/history" 
+               label="History" 
+               icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>}
+             />
           </nav>
 
           <div className="p-4 border-t border-slate-200">
-             {/* Simple Usage Bar for Sidebar */}
-             <div className="mb-4 hidden md:block">
-                <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-1 uppercase">
-                   <span>Usage</span>
-                   <span>{subscription.tier === 'ADMIN' ? '∞' : (subscription.usageLimit === 9999 ? '∞' : `${subscription.usageCount}/${subscription.usageLimit}`)}</span>
+             {/* Simple Usage Bar for Sidebar - Hidden when collapsed */}
+             {!isSidebarCollapsed && (
+                <div className="mb-4 animate-[fadeIn_0.3s_ease-out]">
+                  <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-1 uppercase">
+                      <span>Usage</span>
+                      <span>{subscription.tier === 'ADMIN' ? '∞' : (subscription.usageLimit === 9999 ? '∞' : `${subscription.usageCount}/${subscription.usageLimit}`)}</span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                      <div 
+                        className={`h-full rounded-full ${subscription.usageCount >= subscription.usageLimit && subscription.tier !== 'ADMIN' ? 'bg-brand-red' : 'bg-brand-sage'}`} 
+                        style={{ width: `${subscription.tier === 'ADMIN' ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
+                      ></div>
+                  </div>
                 </div>
-                <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                   <div 
-                     className={`h-full rounded-full ${subscription.usageCount >= subscription.usageLimit && subscription.tier !== 'ADMIN' ? 'bg-brand-red' : 'bg-brand-sage'}`} 
-                     style={{ width: `${subscription.tier === 'ADMIN' ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
-                   ></div>
-                </div>
+             )}
+             
+             <div className="flex flex-col gap-2">
+               <Link to="/pricing" className={`w-full flex items-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded hover:bg-slate-50 transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-100' : ''}`} title="Upgrade">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  {!isSidebarCollapsed && <span>Upgrade</span>}
+               </Link>
+
+               {/* Expand Button (Only visible when collapsed) */}
+               {isSidebarCollapsed && (
+                 <button 
+                  onClick={() => setIsSidebarCollapsed(false)}
+                  className="w-full flex items-center justify-center p-2 text-slate-400 hover:text-brand-sage transition-colors"
+                  title="메뉴 펼치기"
+                 >
+                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+                 </button>
+               )}
              </div>
-             <Link to="/pricing" className="w-full flex items-center justify-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded hover:bg-slate-50 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                <span className="hidden md:block">Upgrade</span>
-             </Link>
           </div>
        </aside>
 
@@ -287,7 +364,7 @@ const Dashboard: React.FC = () => {
              </div>
           </header>
 
-          <div className="flex-1 overflow-hidden p-4 md:p-6">
+          <div className="flex-1 overflow-hidden p-4 md:p-6 transition-all">
              <Routes>
                 {/* 1. Main Dashboard View (Split Layout) */}
                 <Route path="/" element={
@@ -320,6 +397,13 @@ const Dashboard: React.FC = () => {
                 <Route path="/style" element={
                    <div className="h-full">
                       {renderStyle()}
+                   </div>
+                } />
+
+                {/* 4. Full Page History (Generated Content) */}
+                <Route path="/history" element={
+                   <div className="h-full">
+                      {renderHistory()}
                    </div>
                 } />
              </Routes>
