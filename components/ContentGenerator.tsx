@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
@@ -10,6 +10,7 @@ interface ContentGeneratorProps {
   history: GeneratedContent[];
   onUpdateContent: (content: GeneratedContent) => void;
   onDeleteContent: (id: string) => void;
+  viewMode?: 'widget' | 'full'; // Added viewMode
 }
 
 const CHAR_LIMITS: Partial<Record<ContentType, number>> = {
@@ -18,7 +19,7 @@ const CHAR_LIMITS: Partial<Record<ContentType, number>> = {
   [ContentType.SOCIAL_MEDIA_POST]: 280,
 };
 
-export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent }) => {
+export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent, viewMode = 'full' }) => {
   const { subscription, canGenerate } = useSubscription();
   const navigate = useNavigate();
   
@@ -37,6 +38,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
   // Delete Modal State
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
+
+  const isWidget = viewMode === 'widget';
 
   useEffect(() => {
     const savedDraft = localStorage.getItem('personaTwin_draft');
@@ -170,7 +173,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
     { id: ContentType.EMAIL, label: '메일', icon: '📧' },
   ];
 
-  const filteredHistory = filterType === 'ALL' ? history : history.filter(item => item.contentType === filterType);
+  // In Widget mode, just show top 3 recent items, ignore filter
+  const displayedHistory = isWidget 
+      ? history.slice(0, 3) 
+      : (filterType === 'ALL' ? history : history.filter(item => item.contentType === filterType));
+  
   const limit = CHAR_LIMITS[selectedType];
   const isApproaching = limit ? topic.length >= limit * 0.9 : false;
   const isExceeded = limit ? topic.length > limit : false;
@@ -207,10 +214,18 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
           </div>
         )}
 
-        <h2 className="text-xl font-bold text-brand-black mb-6 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-red"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/></svg>
-          콘텐츠 생성 (Generator)
-        </h2>
+        <div className="flex justify-between items-center mb-6">
+           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
+             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-red"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/></svg>
+             Content Generator
+           </h2>
+           {isWidget && history.length > 0 && (
+             <Link to="/app/history" className="text-xs font-bold text-slate-400 hover:text-brand-black flex items-center gap-1">
+               View All
+               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+             </Link>
+           )}
+        </div>
 
         {!profile && (
           <div className="absolute inset-0 z-30 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-8">
@@ -315,8 +330,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
         <div className="flex-1 overflow-hidden flex flex-col">
           <div className="flex justify-between items-center mb-3">
-            <h3 className="text-sm font-semibold text-brand-black uppercase tracking-wider">히스토리</h3>
-            {history.length > 0 && (
+            <h3 className="text-sm font-semibold text-brand-black uppercase tracking-wider">
+               {isWidget ? '최근 생성' : '히스토리'}
+            </h3>
+            {!isWidget && history.length > 0 && (
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value as ContentType | 'ALL')}
@@ -333,12 +350,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
               <div className="flex flex-col items-center justify-center h-48 text-slate-400">
                 <p>생성된 콘텐츠가 없습니다.</p>
               </div>
-            ) : filteredHistory.length === 0 ? (
+            ) : displayedHistory.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-32 text-slate-400 border-2 border-dashed border-slate-100 rounded-lg">
                 <p className="text-sm">결과 없음</p>
               </div>
             ) : (
-              filteredHistory.map((item) => (
+              displayedHistory.map((item) => (
                 <div 
                   key={item.id} 
                   className={`bg-white rounded-xl border overflow-hidden shadow-sm animate-slide-in transition-all duration-300 ${editingContentId === item.id ? 'border-brand-black ring-1 ring-brand-black' : 'border-slate-200'}`}

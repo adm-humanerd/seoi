@@ -159,26 +159,28 @@ const Dashboard: React.FC = () => {
   const isProfileOutdated = profile ? (lastStyleUpdate > (profile.analyzedAt || 0)) : false;
 
   // Render Helpers
-  const renderSources = () => (
+  const renderSources = (viewMode: 'widget' | 'full' = 'full') => (
     <KnowledgeBase 
       sources={sources} 
       onAddSource={handleAddSource} 
       onUpdateSource={handleUpdateSource}
       onDeleteSources={handleDeleteSources}
+      viewMode={viewMode}
     />
   );
 
-  const renderStyle = () => (
+  const renderStyle = (viewMode: 'widget' | 'full' = 'full') => (
     <StyleAnalysis 
       profile={profile} 
       isAnalyzing={isAnalyzing} 
       onAnalyze={handleAnalyzeStyle}
       hasSources={hasSources}
       isOutdated={isProfileOutdated}
+      viewMode={viewMode}
     />
   );
 
-  const renderGenerator = () => (
+  const renderGenerator = (viewMode: 'widget' | 'full' = 'full') => (
     <ContentGenerator 
       profile={profile}
       onGenerate={handleGenerateContent}
@@ -186,6 +188,7 @@ const Dashboard: React.FC = () => {
       history={history}
       onUpdateContent={handleUpdateContent}
       onDeleteContent={handleDeleteContent}
+      viewMode={viewMode}
     />
   );
 
@@ -366,22 +369,22 @@ const Dashboard: React.FC = () => {
 
           <div className="flex-1 overflow-hidden p-4 md:p-6 transition-all">
              <Routes>
-                {/* 1. Main Dashboard View (Split Layout) */}
+                {/* 1. Main Dashboard View (Widget Mode) */}
                 <Route path="/" element={
                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full">
                       {/* Left Column: Stacked Sources & Style */}
                       <div className="md:col-span-5 lg:col-span-4 flex flex-col gap-6 h-full overflow-hidden">
                          <div className="flex-[3] min-h-0">
-                           {renderSources()}
+                           {renderSources('widget')}
                          </div>
                          <div className="flex-[2] min-h-[300px]">
-                           {renderStyle()}
+                           {renderStyle('widget')}
                          </div>
                       </div>
 
                       {/* Right Column: Generator */}
                       <div className="md:col-span-7 lg:col-span-8 h-full overflow-hidden">
-                         {renderGenerator()}
+                         {renderGenerator('widget')}
                       </div>
                    </div>
                 } />
@@ -389,14 +392,14 @@ const Dashboard: React.FC = () => {
                 {/* 2. Full Page Sources */}
                 <Route path="/sources" element={
                    <div className="h-full">
-                      {renderSources()}
+                      {renderSources('full')}
                    </div>
                 } />
 
                 {/* 3. Full Page Style */}
                 <Route path="/style" element={
                    <div className="h-full">
-                      {renderStyle()}
+                      {renderStyle('full')}
                    </div>
                 } />
 
