@@ -30,8 +30,11 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("로그인이 필요합니다.");
 
-  // Excerpt generation (simple first 150 chars)
-  const excerpt = post.content ? post.content.substring(0, 150).replace(/[#*`]/g, '') + '...' : '';
+  // Create a plain text excerpt from HTML content
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = post.content || '';
+  const plainText = tempDiv.textContent || tempDiv.innerText || '';
+  const excerpt = plainText.substring(0, 150) + (plainText.length > 150 ? '...' : '');
 
   const payload = {
     ...post,
@@ -60,29 +63,24 @@ export const deletePost = async (id: string) => {
    if (error) throw error;
 };
 
-/**
- * Uploads a file to Supabase Storage 'blog-assets' bucket
- * Returns the public URL
- */
-export const uploadBlogAsset = async (file: File): Promise<string> => {
-  // 1. Sanitize filename
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
-  const filePath = `${fileName}`;
-
-  // 2. Upload
+export const uploadBlogImage = async (file: File): Promise<string> => {
+  const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+  
   const { error: uploadError } = await supabase.storage
     .from('blog-assets')
-    .upload(filePath, file);
+    .upload(fileName, file, {
+      cacheControl: '3600',
+      upsert: false
+    });
 
   if (uploadError) {
-    throw new Error(`Upload failed: ${uploadError.message}`);
+    console.error("Upload error:", uploadError);
+    throw new Error("이미지 업로드 실패");
   }
 
-  // 3. Get Public URL
   const { data } = supabase.storage
     .from('blog-assets')
-    .getPublicUrl(filePath);
+    .getPublicUrl(fileName);
 
   return data.publicUrl;
 };

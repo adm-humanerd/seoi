@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
+import parse from 'html-react-parser';
 import { getPost } from '../services/blogService.ts';
 import { BlogPost } from '../types.ts';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -74,8 +74,9 @@ export const BlogPostPage: React.FC = () => {
           </time>
         </div>
 
-        <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl">
-          <ReactMarkdown>{post.content}</ReactMarkdown>
+        {/* Tiptap content is HTML, we parse it safely */}
+        <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl prose-img:shadow-lg prose-headings:text-brand-black">
+          {parse(post.content)}
         </div>
       </article>
 
