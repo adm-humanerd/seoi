@@ -75,7 +75,7 @@ export const uploadBlogImage = async (file: File): Promise<string> => {
 
   if (uploadError) {
     console.error("Upload error:", uploadError);
-    throw new Error("이미지 업로드 실패");
+    throw new Error(`이미지 업로드 실패: ${uploadError.message}`);
   }
 
   const { data } = supabase.storage

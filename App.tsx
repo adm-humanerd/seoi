@@ -239,11 +239,20 @@ const Dashboard: React.FC = () => {
     <div className="flex h-screen bg-brand-light font-sans text-brand-black overflow-hidden relative">
        {/* Sidebar */}
        <aside 
-          className={`bg-white border-r border-slate-200 flex-shrink-0 flex flex-col z-20 transition-all duration-300
+          className={`bg-white border-r border-slate-200 flex-shrink-0 flex flex-col z-20 transition-all duration-300 relative group
             ${isSidebarCollapsed ? 'w-20' : 'w-64'}
           `}
        >
-          <div className={`h-16 flex items-center border-b border-slate-200 ${isSidebarCollapsed ? 'justify-center' : 'justify-between px-6'}`}>
+          {/* Toggle Button - Floating on border, Centered with Header (h-16 = 64px, center ~32px, button h-6 = 24px, top-5 ~20px + 12 = 32px) */}
+          <button 
+            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            className={`absolute -right-3 top-5 z-50 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-400 hover:text-brand-sage hover:border-brand-sage shadow-sm transition-all duration-300 transform ${isSidebarCollapsed ? 'rotate-180' : ''}`}
+            title={isSidebarCollapsed ? "메뉴 펼치기" : "메뉴 접기"}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+
+          <div className={`h-16 flex items-center border-b border-slate-200 ${isSidebarCollapsed ? 'justify-center' : 'justify-start px-6'}`}>
              <div className="flex items-center justify-center">
                 {isSidebarCollapsed ? (
                   <AppLogo variant="icon" className="w-8 h-8" />
@@ -251,17 +260,6 @@ const Dashboard: React.FC = () => {
                   <AppLogo variant="full" className="h-7 w-auto" />
                 )}
              </div>
-             
-             {/* Sidebar Toggle Button (Desktop Only) */}
-             {!isSidebarCollapsed && (
-               <button 
-                onClick={() => setIsSidebarCollapsed(true)}
-                className="text-slate-400 hover:text-brand-sage transition-colors p-1"
-                title="메뉴 접기"
-               >
-                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-               </button>
-             )}
           </div>
 
           <nav className="flex-1 p-3 space-y-1 overflow-y-auto overflow-x-hidden">
@@ -320,17 +318,6 @@ const Dashboard: React.FC = () => {
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                   {!isSidebarCollapsed && <span>Upgrade</span>}
                </Link>
-
-               {/* Expand Button (Only visible when collapsed) */}
-               {isSidebarCollapsed && (
-                 <button 
-                  onClick={() => setIsSidebarCollapsed(false)}
-                  className="w-full flex items-center justify-center p-2 text-slate-400 hover:text-brand-sage transition-colors"
-                  title="메뉴 펼치기"
-                 >
-                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
-                 </button>
-               )}
              </div>
           </div>
        </aside>
