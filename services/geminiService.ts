@@ -439,14 +439,64 @@ export const generateContent = async (
   const knowledgeSources = sources.filter(s => s.category === 'KNOWLEDGE');
   const styleSources = sources.filter(s => s.category === 'STYLE');
 
-  const contextSample = knowledgeSources
-    .slice(0, 10)
-    .map(s => `[Source: ${s.title}]\n${s.content.substring(0, 3000)}`)
-    .join("\n\n");
+  // --- RELEVANCE SCORING LOGIC ---
+  // To solve trust issues with large datasets, we don't just take the top 10.
+  // We score them by relevance to the 'topic'.
+  const scoredKnowledge = knowledgeSources.map(source => {
+    const keywords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+    let score = 0;
+    const titleLower = source.title.toLowerCase();
+    const contentLower = source.content.toLowerCase();
 
+    // Scoring Rules:
+    // 1. Title Match (High Priority)
+    keywords.forEach(word => {
+      if (titleLower.includes(word)) score += 5;
+    });
+
+    // 2. Content Density (Medium Priority)
+    // Count occurrences of keywords in the first 5000 chars for speed
+    const checkContent = contentLower.substring(0, 5000);
+    keywords.forEach(word => {
+      const matches = checkContent.split(word).length - 1;
+      score += matches;
+    });
+
+    // 3. Recency (Low Priority Boost)
+    // Add small points for recency (0-5 points) to break ties
+    const daysOld = (Date.now() - source.dateAdded) / (1000 * 60 * 60 * 24);
+    score += Math.max(0, 5 - (daysOld * 0.1));
+
+    return { source, score };
+  });
+
+  // Sort by score desc
+  scoredKnowledge.sort((a, b) => b.score - a.score);
+
+  // --- CONTEXT ASSEMBLY ---
+  // We utilize a larger context window (up to ~200,000 chars for safety in web transport)
+  // instead of the old 3,000 limit.
+  const MAX_TOTAL_CONTEXT_CHARS = 200000;
+  const MAX_SOURCE_CHARS = 30000; // Increased from 3,000 to 30,000 per source
+  
+  let currentChars = 0;
+  const selectedContextParts: string[] = [];
+
+  for (const item of scoredKnowledge) {
+    if (currentChars >= MAX_TOTAL_CONTEXT_CHARS) break;
+    
+    // Take a large chunk, effectively full text for most articles
+    const contentChunk = item.source.content.substring(0, MAX_SOURCE_CHARS);
+    const contextEntry = `[Source (Relevance: ${item.score.toFixed(1)}): ${item.source.title}]\n${contentChunk}`;
+    
+    selectedContextParts.push(contextEntry);
+    currentChars += contextEntry.length;
+  }
+
+  const contextSample = selectedContextParts.join("\n\n");
   const styleSample = styleSources
     .slice(0, 3)
-    .map(s => `[Style Example: ${s.title}]\n${s.content.substring(0, 1000)}`)
+    .map(s => `[Style Example: ${s.title}]\n${s.content.substring(0, 2000)}`)
     .join("\n\n");
 
   const systemPrompt = `
@@ -464,7 +514,7 @@ export const generateContent = async (
     === STYLE SAMPLES ===
     ${styleSample}
 
-    === KNOWLEDGE BASE ===
+    === KNOWLEDGE BASE (Prioritized by Relevance) ===
     ${contextSample || "Use general knowledge."}
 
     === TASK ===
