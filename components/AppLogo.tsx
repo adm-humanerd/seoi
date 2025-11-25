@@ -7,17 +7,15 @@ interface AppLogoProps {
 }
 
 export const AppLogo: React.FC<AppLogoProps> = ({ className = "h-8", variant = 'full', inverse = false }) => {
-  // 로고를 AI로 생성/수정하지 않고 원본 파일을 그대로 사용합니다.
-  // /public 폴더에 logo.svg (전체 로고)와 logo-icon.svg (심볼 아이콘) 파일이 있어야 합니다.
+  // 로고 이미지를 사용자가 제공한 URL로 변경합니다.
   
   if (variant === 'icon') {
     return (
       <img 
-        src="/logo-icon.svg" 
+        src="https://i.postimg.cc/9QdbJckX/baegyeongjegeo-seoi-logo.png" 
         alt="SEO-i Symbol" 
         className={className}
         onError={(e) => {
-          // 파일이 없을 경우를 대비한 최소한의 폴백 (텍스트)
           e.currentTarget.style.display = 'none';
           const span = document.createElement('span');
           span.innerText = 'S';
@@ -30,11 +28,10 @@ export const AppLogo: React.FC<AppLogoProps> = ({ className = "h-8", variant = '
 
   return (
     <img 
-      src="/logo.svg" 
+      src="https://i.postimg.cc/y8ZtBqrf/seoi_logo_no_bg.png" 
       alt="SEO-i Logo" 
       className={className}
       onError={(e) => {
-        // 파일이 없을 경우를 대비한 최소한의 폴백 (텍스트)
         e.currentTarget.style.display = 'none';
         const span = document.createElement('span');
         span.innerText = 'SEO-i';
