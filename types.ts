@@ -66,3 +66,5 @@ export interface BlogPost {
   updated_at?: string;
   author_id?: string;
 }
+
+export type AiProvider = 'GEMINI' | 'OPENAI' | 'CLAUDE' | 'GROK' | 'PERPLEXITY' | 'OLLAMA';

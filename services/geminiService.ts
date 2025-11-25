@@ -1,24 +1,42 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { ContentType, DigitalTwinProfile, SourceMaterial } from "../types.ts";
+import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider } from "../types.ts";
+import { decryptData } from "../utils/secureStorage.ts";
 // @ts-ignore
 import mammoth from "mammoth";
 // @ts-ignore
 import JSZip from "jszip";
 
-// Initialize Gemini Client
-// Logic: Check for Custom User API Key in localStorage first, then fallback to system env key.
-export const getGenAI = () => {
-  const customKey = localStorage.getItem('custom_api_key_GEMINI');
+/**
+ * UTILITY: Get configuration for the active provider
+ */
+const getProviderConfig = () => {
+  const provider = (localStorage.getItem('selected_ai_provider') as AiProvider) || 'GEMINI';
+  const encryptedKey = localStorage.getItem(`custom_api_key_${provider}`);
+  const customKey = encryptedKey ? decryptData(encryptedKey) : '';
   
   // @ts-ignore
-  const systemKey = process.env.API_KEY;
-  
-  const apiKey = customKey || systemKey;
+  const systemGeminiKey = process.env.API_KEY;
 
-  if (!apiKey) {
-    console.error("API Key not found. Please ensure process.env.API_KEY is configured or set a custom key in settings.");
+  return {
+    provider,
+    apiKey: customKey || (provider === 'GEMINI' ? systemGeminiKey : ''),
+  };
+};
+
+/**
+ * GEMINI INSTANCE (Specifically for File Processing)
+ * File processing and URL grounding are kept on Gemini because of its superior multimodal/grounding capabilities free of charge/easy access.
+ */
+export const getGenAI = () => {
+  const { apiKey, provider } = getProviderConfig();
+  // Always fallback to system key for Gemini operations if using Gemini, or if we need a fallback for file ops
+  // @ts-ignore
+  const effectiveKey = (provider === 'GEMINI' ? apiKey : process.env.API_KEY) || process.env.API_KEY;
+  
+  if (!effectiveKey) {
+    console.warn("Gemini API Key missing. File processing might fail.");
   }
-  return new GoogleGenAI({ apiKey: apiKey || "" });
+  return new GoogleGenAI({ apiKey: effectiveKey || "" });
 };
 
 // Helper: Read file as Text
@@ -46,11 +64,11 @@ const fileToBase64 = (file: File): Promise<string> => {
 };
 
 /**
- * Handles file uploads.
+ * Handles file uploads. (Always uses Gemini for Multimodal)
  */
 export const processUploadedFile = async (file: File): Promise<{ title: string; content: string }> => {
   const fileType = file.type;
-  const ai = getGenAI();
+  const ai = getGenAI(); // Always use Gemini for file processing
 
   try {
     // 1. Handle PDF
@@ -106,7 +124,6 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
 
       const parser = new DOMParser();
       for (const slidePath of slideFiles) {
-        // Fix for TS error: Object is possibly 'null'
         const zipFile = zip.file(slidePath);
         if (!zipFile) continue;
 
@@ -135,7 +152,7 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
 };
 
 /**
- * Extracts content from a URL using Google Search Grounding.
+ * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
  */
 export const extractContentFromUrl = async (url: string): Promise<{ title: string; content: string; links: string[] }> => {
   try {
@@ -166,13 +183,11 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
-        // responseMimeType is not allowed with googleSearch
       }
     });
 
     const text = response.text || "";
     
-    // Extract Grounding Links
     const links: string[] = [];
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
     if (chunks) {
@@ -182,7 +197,6 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
     }
     const uniqueLinks = Array.from(new Set(links));
 
-    // Parse Text
     const titleMatch = text.match(/TITLE:\s*(.*)/);
     const title = titleMatch ? titleMatch[1].trim() : "Untitled Source";
     const contentMatch = text.match(/CONTENT_START([\s\S]*?)CONTENT_END/);
@@ -200,53 +214,219 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
 };
 
 /**
- * Analyzes style using Gemini 3 Pro with Thinking.
+ * --------------------------------------------------------------------------------
+ * MULTI-LLM SUPPORT HANDLERS
+ * --------------------------------------------------------------------------------
+ */
+
+// OpenAI Compatible (OpenAI, Grok, Perplexity)
+const callOpenAICompatible = async (apiKey: string, baseUrl: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean = false) => {
+  if (!apiKey) throw new Error("API Key is missing for the selected provider.");
+  
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${apiKey}`
+  };
+
+  const body: any = {
+    model: model,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt }
+    ]
+  };
+
+  if (jsonMode) {
+    body.response_format = { type: "json_object" };
+  }
+
+  try {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      const errData = await response.json();
+      throw new Error(errData.error?.message || `API Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data.choices[0].message.content;
+  } catch (e: any) {
+    console.error("LLM Call Error:", e);
+    throw new Error(e.message || "Provider API call failed");
+  }
+};
+
+// Anthropic (Claude)
+const callAnthropic = async (apiKey: string, model: string, systemPrompt: string, userPrompt: string) => {
+  if (!apiKey) throw new Error("Anthropic API Key is missing.");
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+        'dangerously-allow-browser': 'true' // Client-side call
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error?.message || "Anthropic API Failed");
+    }
+
+    const data = await response.json();
+    return data.content[0].text;
+  } catch (e: any) {
+    console.error("Claude Error:", e);
+    throw new Error(e.message);
+  }
+};
+
+// Ollama (Local)
+const callOllama = async (host: string, model: string, systemPrompt: string, userPrompt: string, jsonMode: boolean = false) => {
+  const url = host ? `${host.replace(/\/$/, '')}/api/chat` : 'http://localhost:11434/api/chat';
+  
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        stream: false,
+        format: jsonMode ? 'json' : undefined
+      })
+    });
+
+    if (!response.ok) throw new Error(`Ollama Error: ${response.statusText}`);
+    const data = await response.json();
+    return data.message.content;
+  } catch (e: any) {
+    console.error("Ollama Error:", e);
+    throw new Error("Failed to connect to Ollama. Ensure it's running and CORS is configured.");
+  }
+};
+
+/**
+ * --------------------------------------------------------------------------------
+ * MAIN FUNCTIONS (DISPATCHER)
+ * --------------------------------------------------------------------------------
+ */
+
+/**
+ * Analyzes style using the active provider.
  */
 export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTwinProfile> => {
   const styleSources = sources.filter(s => s.category === 'STYLE');
   if (styleSources.length === 0) throw new Error("분석할 '말투 학습용(Style)' 소스 데이터가 없습니다.");
 
   const combinedText = styleSources.map(s => `[Title: ${s.title}]\n${s.content}`).join("\n\n---\n\n");
-  
-  const prompt = `
-    Analyze the following texts to create a "Digital Twin" author profile.
+  const { provider, apiKey } = getProviderConfig();
+
+  const systemInstruction = `
+    You are an expert content analyst. 
+    Analyze the provided texts to create a "Digital Twin" author profile.
     Focus deeply on the nuances of tone, sentence rhythm, and vocabulary choice.
-    
-    Texts:
-    ${combinedText.substring(0, 100000)} 
+    Return ONLY a valid JSON object matching the requested schema.
   `;
 
-  const ai = getGenAI();
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview', // Upgraded model
-    contents: prompt,
-    config: {
-      thinkingConfig: { thinkingBudget: 2048 }, // Enable Thinking for deep analysis
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          tone: { type: Type.ARRAY, items: { type: Type.STRING } },
-          keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-          sentenceStructure: { type: Type.STRING },
-          targetAudience: { type: Type.STRING },
-          analysisRaw: { type: Type.STRING },
-        },
-        required: ["tone", "keywords", "sentenceStructure", "targetAudience", "analysisRaw"]
-      }
-    }
-  });
+  const userPrompt = `
+    Texts to analyze:
+    ${combinedText.substring(0, 50000)}
 
-  const text = response.text;
-  if (!text) throw new Error("분석 결과를 생성하지 못했습니다.");
+    Output JSON Format:
+    {
+      "tone": ["string", "string"],
+      "keywords": ["string", "string"],
+      "sentenceStructure": "string",
+      "targetAudience": "string",
+      "analysisRaw": "string"
+    }
+  `;
+
+  let responseText = "";
+
+  // 1. Gemini
+  if (provider === 'GEMINI') {
+    const ai = getGenAI();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-pro-preview',
+      contents: userPrompt,
+      config: {
+        systemInstruction: systemInstruction,
+        thinkingConfig: { thinkingBudget: 2048 },
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            tone: { type: Type.ARRAY, items: { type: Type.STRING } },
+            keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+            sentenceStructure: { type: Type.STRING },
+            targetAudience: { type: Type.STRING },
+            analysisRaw: { type: Type.STRING },
+          },
+          required: ["tone", "keywords", "sentenceStructure", "targetAudience", "analysisRaw"]
+        }
+      }
+    });
+    responseText = response.text || "";
+  } 
   
-  const profile = JSON.parse(text) as DigitalTwinProfile;
-  profile.analyzedAt = Date.now();
-  return profile;
+  // 2. OpenAI
+  else if (provider === 'OPENAI') {
+    responseText = await callOpenAICompatible(apiKey, 'https://api.openai.com/v1', 'gpt-4o', systemInstruction, userPrompt, true);
+  }
+  
+  // 3. Claude
+  else if (provider === 'CLAUDE') {
+    responseText = await callAnthropic(apiKey, 'claude-3-5-sonnet-latest', systemInstruction, userPrompt);
+  }
+
+  // 4. Grok
+  else if (provider === 'GROK') {
+    responseText = await callOpenAICompatible(apiKey, 'https://api.x.ai/v1', 'grok-2-latest', systemInstruction, userPrompt, true);
+  }
+
+  // 5. Perplexity
+  else if (provider === 'PERPLEXITY') {
+    responseText = await callOpenAICompatible(apiKey, 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemInstruction, userPrompt, false);
+  }
+
+  // 6. Ollama
+  else if (provider === 'OLLAMA') {
+    // apiKey acts as host url for ollama
+    responseText = await callOllama(apiKey, 'llama3', systemInstruction, userPrompt, true);
+  }
+
+  if (!responseText) throw new Error("분석 결과를 생성하지 못했습니다.");
+
+  try {
+    const profile = JSON.parse(responseText) as DigitalTwinProfile;
+    profile.analyzedAt = Date.now();
+    return profile;
+  } catch (e) {
+    console.error("JSON Parse Error", responseText);
+    throw new Error("AI 응답을 처리하는 중 오류가 발생했습니다. (JSON Parsing Failed)");
+  }
 };
 
 /**
- * Generates content using Gemini 3 Pro with Thinking.
+ * Generates content using the active provider.
  */
 export const generateContent = async (
   profile: DigitalTwinProfile, 
@@ -254,6 +434,7 @@ export const generateContent = async (
   topic: string, 
   type: ContentType
 ): Promise<string> => {
+  const { provider, apiKey } = getProviderConfig();
   const knowledgeSources = sources.filter(s => s.category === 'KNOWLEDGE');
   const styleSources = sources.filter(s => s.category === 'STYLE');
 
@@ -267,10 +448,12 @@ export const generateContent = async (
     .map(s => `[Style Example: ${s.title}]\n${s.content.substring(0, 1000)}`)
     .join("\n\n");
 
-  const prompt = `
-    Act as the "Digital Twin" of the author defined below. 
+  const systemPrompt = `
+    Act as the "Digital Twin" of the author. 
     You MUST mimic their specific tone, vocabulary, and sentence structure perfectly.
-    
+  `;
+
+  const userPrompt = `
     === PROFILE ===
     Tone: ${profile.tone.join(", ")}
     Keywords: ${profile.keywords.join(", ")}
@@ -290,15 +473,45 @@ export const generateContent = async (
     Output: Only the content body.
   `;
 
-  const ai = getGenAI();
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview',
-    contents: prompt,
-    config: {
-      temperature: 0.8,
-      thinkingConfig: { thinkingBudget: 2048 } // Enable Thinking for creative writing
-    }
-  });
+  // 1. Gemini
+  if (provider === 'GEMINI') {
+    const ai = getGenAI();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-pro-preview',
+      contents: userPrompt,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: 0.8,
+        thinkingConfig: { thinkingBudget: 2048 }
+      }
+    });
+    return response.text || "생성 실패";
+  }
 
-  return response.text || "생성 실패";
+  // 2. OpenAI
+  else if (provider === 'OPENAI') {
+    return await callOpenAICompatible(apiKey, 'https://api.openai.com/v1', 'gpt-4o', systemPrompt, userPrompt);
+  }
+
+  // 3. Claude
+  else if (provider === 'CLAUDE') {
+    return await callAnthropic(apiKey, 'claude-3-5-sonnet-latest', systemPrompt, userPrompt);
+  }
+
+  // 4. Grok
+  else if (provider === 'GROK') {
+    return await callOpenAICompatible(apiKey, 'https://api.x.ai/v1', 'grok-2-latest', systemPrompt, userPrompt);
+  }
+
+  // 5. Perplexity
+  else if (provider === 'PERPLEXITY') {
+    return await callOpenAICompatible(apiKey, 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemPrompt, userPrompt);
+  }
+
+  // 6. Ollama
+  else if (provider === 'OLLAMA') {
+    return await callOllama(apiKey, 'llama3', systemPrompt, userPrompt);
+  }
+
+  return "Provider not supported";
 };

@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import parse from 'html-react-parser';
+import * as DOMPurifyModule from 'dompurify';
 import { getPost } from '../services/blogService.ts';
 import { BlogPost } from '../types.ts';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+
+// Handle potential ESM/UMD interop issues with CDN imports
+const DOMPurify = (DOMPurifyModule as any).default || DOMPurifyModule;
 
 export const BlogPostPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -48,6 +52,11 @@ export const BlogPostPage: React.FC = () => {
     );
   }
 
+  // Sanitize the content before rendering to prevent XSS
+  // Check if DOMPurify is a function (factory) or object (instance)
+  const sanitizer = typeof DOMPurify === 'function' ? DOMPurify(window) : DOMPurify;
+  const sanitizedContent = sanitizer.sanitize(post.content);
+
   return (
     <div className="min-h-screen bg-white">
       <PublicNavbar />
@@ -74,9 +83,9 @@ export const BlogPostPage: React.FC = () => {
           </time>
         </div>
 
-        {/* Tiptap content is HTML, we parse it safely */}
+        {/* Render Sanitized HTML */}
         <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl prose-img:shadow-lg prose-headings:text-brand-black">
-          {parse(post.content)}
+          {parse(sanitizedContent)}
         </div>
       </article>
 

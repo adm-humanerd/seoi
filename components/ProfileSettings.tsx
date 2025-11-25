@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { AiProvider } from '../types.ts';
+import { encryptData } from '../utils/secureStorage.ts';
 
 interface ProfileSettingsProps {
   isOpen: boolean;
@@ -10,38 +12,77 @@ interface ProfileSettingsProps {
 
 type SettingsTab = 'PROFILE' | 'SUBSCRIPTION' | 'SETTINGS';
 
+const PROVIDERS: { id: AiProvider; name: string; placeholder: string; defaultModel: string }[] = [
+  { id: 'GEMINI', name: 'Google Gemini (Default)', placeholder: 'Paste your API Key here', defaultModel: 'gemini-3-pro-preview' },
+  { id: 'OPENAI', name: 'OpenAI (GPT-4o)', placeholder: 'sk-...', defaultModel: 'gpt-4o' },
+  { id: 'CLAUDE', name: 'Anthropic (Claude 3.5)', placeholder: 'sk-ant-...', defaultModel: 'claude-3-5-sonnet-latest' },
+  { id: 'GROK', name: 'xAI (Grok 2)', placeholder: 'Paste your API Key here', defaultModel: 'grok-2-latest' },
+  { id: 'PERPLEXITY', name: 'Perplexity (Sonar)', placeholder: 'pplx-...', defaultModel: 'llama-3.1-sonar-large-128k-online' },
+  { id: 'OLLAMA', name: 'Ollama (Local)', placeholder: 'http://localhost:11434', defaultModel: 'llama3' },
+];
+
 export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClose }) => {
   const { user, signOut } = useAuth();
   const { subscription, upgradeToPlan } = useSubscription();
   const [activeTab, setActiveTab] = useState<SettingsTab>('PROFILE');
   
-  // Custom API Key State
-  const [customApiKey, setCustomApiKey] = useState('');
+  // Custom API Key & Provider State
+  const [selectedProvider, setSelectedProvider] = useState<AiProvider>('GEMINI');
+  const [activeProvider, setActiveProvider] = useState<AiProvider>('GEMINI');
+  const [apiKeyInput, setApiKeyInput] = useState('');
   const [isKeySaved, setIsKeySaved] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      const savedKey = localStorage.getItem('custom_api_key_GEMINI');
-      if (savedKey) {
-        setIsKeySaved(true);
-        // Do not show the key for security, just show status
-      }
+      // Load Active Provider
+      const savedActive = localStorage.getItem('selected_ai_provider') as AiProvider;
+      if (savedActive) setActiveProvider(savedActive);
+      else setActiveProvider('GEMINI');
+
+      // Load Key for current selected provider view
+      loadKeyForProvider(selectedProvider);
     }
-  }, [isOpen]);
+  }, [isOpen, selectedProvider]);
+
+  const loadKeyForProvider = (provider: AiProvider) => {
+    // Note: We check if the encrypted key exists. We don't decrypt it for display security.
+    const savedKey = localStorage.getItem(`custom_api_key_${provider}`);
+    if (savedKey) {
+      setIsKeySaved(true);
+      setApiKeyInput(''); // Don't show key for security
+    } else {
+      setIsKeySaved(false);
+      setApiKeyInput('');
+    }
+  };
 
   const handleSaveApiKey = () => {
-    if (!customApiKey.trim()) return;
-    localStorage.setItem('custom_api_key_GEMINI', customApiKey.trim());
-    setCustomApiKey('');
+    if (!apiKeyInput.trim()) return;
+    
+    // Encrypt the key before saving
+    const encrypted = encryptData(apiKeyInput.trim());
+    localStorage.setItem(`custom_api_key_${selectedProvider}`, encrypted);
+    
+    setApiKeyInput('');
     setIsKeySaved(true);
-    alert('API Key가 저장되었습니다. 이제 이 키를 사용하여 콘텐츠를 생성합니다.');
   };
 
   const handleRemoveApiKey = () => {
-    if (confirm('저장된 API Key를 삭제하시겠습니까? 기본 시스템 키로 돌아갑니다.')) {
-      localStorage.removeItem('custom_api_key_GEMINI');
+    if (confirm(`저장된 ${selectedProvider} API Key를 삭제하시겠습니까?`)) {
+      localStorage.removeItem(`custom_api_key_${selectedProvider}`);
       setIsKeySaved(false);
+      // If removing active provider's key, revert to Gemini default logic implicitly handled by service
+      if (activeProvider === selectedProvider && selectedProvider !== 'GEMINI') {
+         localStorage.setItem('selected_ai_provider', 'GEMINI');
+         setActiveProvider('GEMINI');
+      }
     }
+  };
+
+  const handleSetActiveProvider = () => {
+    localStorage.setItem('selected_ai_provider', selectedProvider);
+    setActiveProvider(selectedProvider);
+    alert(`${PROVIDERS.find(p => p.id === selectedProvider)?.name}가 기본 생성 모델로 설정되었습니다.`);
   };
 
   const handleClearData = () => {
@@ -72,6 +113,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
 
   const memberSince = user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A';
   const lastLogin = user?.last_sign_in_at ? formatDate(user.last_sign_in_at) : 'N/A';
+  const currentProviderInfo = PROVIDERS.find(p => p.id === selectedProvider);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -223,57 +265,92 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
             <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
               
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-slate-400 uppercase">Personal API Key</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-slate-400 uppercase">AI Provider Settings</h3>
+                  <div className="text-[10px] px-2 py-1 bg-brand-black text-white rounded font-bold">
+                    ACTIVE: {activeProvider}
+                  </div>
+                </div>
                 
                 <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
                    <p className="text-xs text-slate-600 mb-3 leading-relaxed">
-                     기본 제공량(Quota)을 초과했거나, 본인의 Gemini API Key를 사용하고 싶다면 이곳에 입력하세요. 
-                     키는 브라우저 로컬 스토리지에 안전하게 저장됩니다.
+                     다양한 LLM을 연결하여 사용할 수 있습니다. 선택한 공급자의 API Key(또는 URL)를 입력하세요.
+                     파일 분석은 항상 기본 Gemini 모델을 사용합니다.
                    </p>
                    
-                   <div className="space-y-3">
+                   <div className="space-y-4">
+                     {/* Provider Selector */}
                      <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1">Model Service</label>
-                        <select className="w-full text-sm border border-slate-300 rounded px-2 py-1.5 bg-white text-slate-700 outline-none">
-                           <option>Google Gemini (Recommended)</option>
+                        <label className="block text-[10px] font-bold text-slate-500 mb-1">Select Provider</label>
+                        <select 
+                          value={selectedProvider} 
+                          onChange={(e) => setSelectedProvider(e.target.value as AiProvider)}
+                          className="w-full text-sm border border-slate-300 rounded px-2 py-2 bg-white text-slate-700 outline-none focus:ring-1 focus:ring-brand-black"
+                        >
+                           {PROVIDERS.map(p => (
+                             <option key={p.id} value={p.id}>{p.name}</option>
+                           ))}
                         </select>
                      </div>
                      
+                     {/* Key Input */}
                      <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1">API Key</label>
+                        <label className="block text-[10px] font-bold text-slate-500 mb-1">
+                          {selectedProvider === 'OLLAMA' ? 'Host URL (Default: http://localhost:11434)' : 'API Key'}
+                        </label>
                         <div className="flex gap-2">
                            <input 
-                             type="password" 
-                             placeholder={isKeySaved ? "••••••••••••••••••••••••" : "Paste your API Key here"}
-                             value={customApiKey}
-                             onChange={(e) => setCustomApiKey(e.target.value)}
+                             type={selectedProvider === 'OLLAMA' ? "text" : "password"}
+                             placeholder={currentProviderInfo?.placeholder}
+                             value={apiKeyInput}
+                             onChange={(e) => setApiKeyInput(e.target.value)}
                              disabled={isKeySaved}
                              className={`flex-1 text-sm border rounded px-3 py-1.5 outline-none focus:ring-1 focus:ring-brand-black ${isKeySaved ? 'bg-slate-100 text-slate-400' : 'bg-white'}`}
                            />
                            {isKeySaved ? (
                              <button 
                                onClick={handleRemoveApiKey}
-                               className="px-3 py-1.5 bg-red-50 text-red-600 border border-red-200 rounded text-xs font-bold hover:bg-red-100"
+                               className="px-3 py-1.5 bg-red-50 text-red-600 border border-red-200 rounded text-xs font-bold hover:bg-red-100 whitespace-nowrap"
                              >
                                삭제
                              </button>
                            ) : (
                              <button 
                                onClick={handleSaveApiKey}
-                               className="px-3 py-1.5 bg-brand-black text-white rounded text-xs font-bold hover:bg-slate-800"
+                               className="px-3 py-1.5 bg-brand-black text-white rounded text-xs font-bold hover:bg-slate-800 whitespace-nowrap"
                              >
                                저장
                              </button>
                            )}
                         </div>
                      </div>
-
-                     {isKeySaved && (
-                       <div className="flex items-center gap-2 mt-2 text-xs text-brand-sage font-medium">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                          저장됨 (사용 중)
+                     
+                     {/* Action Buttons */}
+                     <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                       <div className="text-xs text-slate-500">
+                          {isKeySaved ? (
+                             <span className="flex items-center gap-1 text-brand-sage font-medium">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                               Key Saved
+                             </span>
+                          ) : (
+                             <span className="text-slate-400">Key not saved</span>
+                          )}
                        </div>
-                     )}
+                       
+                       <button
+                          onClick={handleSetActiveProvider}
+                          disabled={!isKeySaved && selectedProvider !== 'GEMINI'} // Gemini uses env key if not saved
+                          className={`text-xs px-3 py-1.5 rounded font-bold transition-all ${
+                            activeProvider === selectedProvider 
+                              ? 'bg-slate-200 text-slate-500 cursor-default'
+                              : 'bg-brand-sage text-brand-black hover:bg-[#858d6d] shadow-sm'
+                          }`}
+                       >
+                          {activeProvider === selectedProvider ? 'Currently Active' : 'Set as Active'}
+                       </button>
+                     </div>
+
                    </div>
                 </div>
               </div>
@@ -324,7 +401,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
         <div className="bg-slate-50 p-4 border-t border-slate-200 flex justify-between items-center shrink-0">
            <div className="flex flex-col">
               <span className="text-xs font-bold text-slate-500">SEO-i Studio</span>
-              <span className="text-[10px] text-slate-400">Version 1.5.0</span>
+              <span className="text-xs text-slate-400">Provider: {activeProvider}</span>
            </div>
            <button 
              onClick={signOut} 
