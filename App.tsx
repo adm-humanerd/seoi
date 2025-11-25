@@ -128,20 +128,43 @@ const Dashboard: React.FC = () => {
     }
 
     setIsGenerating(true);
+    const tempId = Date.now().toString();
+
+    // 1. Create a placeholder item immediately
+    const tempItem: GeneratedContent = {
+      id: tempId,
+      originalTopic: topic,
+      contentType: type,
+      content: "",
+      createdAt: Date.now()
+    };
+    
+    setHistory(prev => [tempItem, ...prev]);
+
     try {
-      const resultText = await generateContent(profile, sources, topic, type);
-      const newItem: GeneratedContent = {
-        id: Date.now().toString(),
-        originalTopic: topic,
-        contentType: type,
-        content: resultText,
-        createdAt: Date.now()
-      };
-      setHistory(prev => [newItem, ...prev]);
-      incrementUsage(); // Track usage
+      // 2. Call generate with streaming callback
+      const resultText = await generateContent(
+        profile, 
+        sources, 
+        topic, 
+        type, 
+        (chunk) => {
+          // Update the specific item in history with new chunk
+          setHistory(prev => prev.map(item => {
+            if (item.id === tempId) {
+              return { ...item, content: item.content + chunk };
+            }
+            return item;
+          }));
+        }
+      );
+      
+      incrementUsage(); // Track usage on success
     } catch (error) {
       console.error(error);
       alert("생성 실패");
+      // Optionally remove the failed item
+      setHistory(prev => prev.filter(item => item.id !== tempId));
     } finally {
       setIsGenerating(false);
     }

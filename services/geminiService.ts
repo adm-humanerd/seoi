@@ -5,6 +5,14 @@ import { decryptData } from "../utils/secureStorage.ts";
 import mammoth from "mammoth";
 // @ts-ignore
 import JSZip from "jszip";
+// @ts-ignore
+import * as pdfjsLib from "pdfjs-dist";
+
+// Initialize PDF.js worker
+if (typeof window !== 'undefined' && pdfjsLib) {
+  // Use the worker from the CDN mapping
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://aistudiocdn.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs";
+}
 
 /**
  * UTILITY: Get configuration for the active provider
@@ -62,6 +70,33 @@ const fileToBase64 = (file: File): Promise<string> => {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+};
+
+// Helper: Extract text from PDF using PDF.js (Local, Fast)
+const extractTextFromPdfLocal = async (file: File): Promise<string> => {
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    const pdf = await loadingTask.promise;
+    
+    let fullText = "";
+    
+    // Iterate through all pages
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items
+        .map((item: any) => item.str)
+        .join(" ");
+      
+      fullText += `[Page ${i}]\n${pageText}\n\n`;
+    }
+    
+    return fullText.trim();
+  } catch (e) {
+    console.error("Local PDF parsing failed:", e);
+    throw new Error("LOCAL_PARSE_FAILED");
+  }
 };
 
 /**
@@ -133,8 +168,24 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
   const ai = getGenAI(); // Always use Gemini for file processing
 
   try {
-    // 2. Handle PDF
+    // 2. Handle PDF (Hybrid Approach)
     if (fileType === 'application/pdf') {
+      try {
+        // A. Try Local Parsing First (Super Fast)
+        console.log("Attempting local PDF parsing...");
+        const localText = await extractTextFromPdfLocal(file);
+        
+        // If we got meaningful text (more than 50 chars), return it
+        if (localText && localText.replace(/\s/g, '').length > 50) {
+          console.log("Local PDF parsing successful.");
+          return { title: file.name, content: localText };
+        }
+        console.warn("Local PDF text was empty (scanned PDF?). Falling back to AI.");
+      } catch (localError) {
+        console.warn("Local PDF parsing failed. Falling back to AI.", localError);
+      }
+
+      // B. Fallback to AI (Slow, but handles OCR/Images)
       const base64 = await fileToBase64(file);
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
@@ -495,7 +546,8 @@ export const generateContent = async (
   profile: DigitalTwinProfile, 
   sources: SourceMaterial[], 
   topic: string, 
-  type: ContentType
+  type: ContentType,
+  onStream?: (chunk: string) => void
 ): Promise<string> => {
   const { provider, apiKey } = getProviderConfig();
   const knowledgeSources = sources.filter(s => s.category === 'KNOWLEDGE');
@@ -589,41 +641,76 @@ export const generateContent = async (
   // 1. Gemini
   if (provider === 'GEMINI') {
     const ai = getGenAI();
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-pro-preview',
-      contents: userPrompt,
-      config: {
-        systemInstruction: systemPrompt,
-        temperature: 0.8,
-        thinkingConfig: { thinkingBudget: 2048 }
+    
+    if (onStream) {
+      // Streaming implementation
+      const response = await ai.models.generateContentStream({
+        model: 'gemini-3-pro-preview',
+        contents: userPrompt,
+        config: {
+          systemInstruction: systemPrompt,
+          temperature: 0.8,
+          thinkingConfig: { thinkingBudget: 2048 }
+        }
+      });
+      
+      let fullText = "";
+      for await (const chunk of response) {
+        const chunkText = chunk.text;
+        if (chunkText) {
+          fullText += chunkText;
+          onStream(chunkText);
+        }
       }
-    });
-    return response.text || "생성 실패";
+      return fullText || "생성 실패";
+    } else {
+      // Standard implementation
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-pro-preview',
+        contents: userPrompt,
+        config: {
+          systemInstruction: systemPrompt,
+          temperature: 0.8,
+          thinkingConfig: { thinkingBudget: 2048 }
+        }
+      });
+      return response.text || "생성 실패";
+    }
   }
 
   // 2. OpenAI
   else if (provider === 'OPENAI') {
-    return await callOpenAICompatible(apiKey || '', 'https://api.openai.com/v1', 'gpt-4o', systemPrompt, userPrompt);
+    const res = await callOpenAICompatible(apiKey || '', 'https://api.openai.com/v1', 'gpt-4o', systemPrompt, userPrompt);
+    if (onStream) onStream(res); // Fake stream for consistency
+    return res;
   }
 
   // 3. Claude
   else if (provider === 'CLAUDE') {
-    return await callAnthropic(apiKey || '', 'claude-3-5-sonnet-latest', systemPrompt, userPrompt);
+    const res = await callAnthropic(apiKey || '', 'claude-3-5-sonnet-latest', systemPrompt, userPrompt);
+    if (onStream) onStream(res);
+    return res;
   }
 
   // 4. Grok
   else if (provider === 'GROK') {
-    return await callOpenAICompatible(apiKey || '', 'https://api.x.ai/v1', 'grok-2-latest', systemPrompt, userPrompt);
+    const res = await callOpenAICompatible(apiKey || '', 'https://api.x.ai/v1', 'grok-2-latest', systemPrompt, userPrompt);
+    if (onStream) onStream(res);
+    return res;
   }
 
   // 5. Perplexity
   else if (provider === 'PERPLEXITY') {
-    return await callOpenAICompatible(apiKey || '', 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemPrompt, userPrompt);
+    const res = await callOpenAICompatible(apiKey || '', 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemPrompt, userPrompt);
+    if (onStream) onStream(res);
+    return res;
   }
 
   // 6. Ollama
   else if (provider === 'OLLAMA') {
-    return await callOllama(apiKey || '', 'llama3', systemPrompt, userPrompt);
+    const res = await callOllama(apiKey || '', 'llama3', systemPrompt, userPrompt);
+    if (onStream) onStream(res);
+    return res;
   }
 
   return "Provider not supported";

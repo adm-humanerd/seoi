@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
@@ -204,16 +205,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   return (
     <>
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 h-full flex flex-col relative overflow-hidden">
-        {isGenerating && (
-          <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center rounded-xl">
-            <svg className="animate-spin h-10 w-10 text-brand-black mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            <p className="text-lg text-brand-black font-bold animate-pulse">콘텐츠 생성 중...</p>
-          </div>
-        )}
-
         <div className="flex justify-between items-center mb-6">
            <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-red"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/></svg>
@@ -322,7 +313,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                 disabled={isGenerating || (!topic.trim() && !isLimitReached)}
                 className={`absolute bottom-3 right-3 px-4 py-2 bg-brand-black text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-md flex items-center gap-2 ${remainingGenerations === 0 && !isUnlimited ? 'bg-brand-red hover:bg-red-700' : ''}`}
               >
-                {isGenerating ? '생성 중...' : (remainingGenerations === 0 && !isUnlimited ? '업그레이드' : '작성하기')}
+                {isGenerating ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>생성 중...</span>
+                  </>
+                ) : (remainingGenerations === 0 && !isUnlimited ? '업그레이드' : '작성하기')}
               </button>
             </div>
           </div>
@@ -355,7 +354,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                 <p className="text-sm">결과 없음</p>
               </div>
             ) : (
-              displayedHistory.map((item) => (
+              displayedHistory.map((item, index) => (
                 <div 
                   key={item.id} 
                   className={`bg-white rounded-xl border overflow-hidden shadow-sm animate-slide-in transition-all duration-300 ${editingContentId === item.id ? 'border-brand-black ring-1 ring-brand-black' : 'border-slate-200'}`}
@@ -366,6 +365,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                       <span className="text-xs text-slate-400">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </span>
+                      {isGenerating && index === 0 && (
+                        <span className="flex h-2 w-2 relative">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-sage opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-sage"></span>
+                        </span>
+                      )}
                     </div>
                     
                     <div className="flex items-center gap-1">
@@ -414,8 +419,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                     {editingContentId === item.id ? (
                       <textarea value={editedContent} onChange={(e) => setEditedContent(e.target.value)} className="w-full h-64 p-3 border rounded text-sm resize-y focus:outline-none focus:ring-1 focus:ring-brand-sage" />
                     ) : (
-                      <div className="prose prose-sm max-w-none text-brand-black whitespace-pre-line leading-relaxed">
-                        {item.content}
+                      <div className="prose prose-sm max-w-none text-brand-black leading-relaxed">
+                        <ReactMarkdown>
+                          {item.content}
+                        </ReactMarkdown>
+                        {isGenerating && index === 0 && (
+                          <span className="inline-block w-2 h-4 bg-brand-sage ml-1 animate-pulse align-middle"></span>
+                        )}
                       </div>
                     )}
                   </div>
