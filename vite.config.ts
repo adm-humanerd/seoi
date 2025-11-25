@@ -10,8 +10,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
 
   return {
+    // 절대 경로를 사용하여 하위 라우트(/blog/new 등)에서도 자산을 올바르게 로드하도록 함
+    base: '/',
     plugins: [
-      react()
+      react(),
     ],
     define: {
       // 'process.env' 전체를 객체로 치환하되, 내부 값은 반드시 JSON.stringify로 감싸야 
