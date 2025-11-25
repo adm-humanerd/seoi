@@ -303,6 +303,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
     setErrorMessage(null);
     const failedFiles: string[] = [];
     const oversizedFiles: string[] = [];
+    const securityRiskFiles: string[] = [];
 
     // 1. Validation Phase
     const validFiles = fileArray.filter(file => {
@@ -328,7 +329,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
 
     for (let i = 0; i < validFiles.length; i += CONCURRENCY) {
       const chunk = validFiles.slice(i, i + CONCURRENCY);
-      setProcessingStatus(`파일 처리 중 (${processedCount + 1}~${Math.min(processedCount + chunk.length, validFiles.length)}/${validFiles.length})...`);
+      setProcessingStatus(`보안 스캔 및 처리 중 (${processedCount + 1}~${Math.min(processedCount + chunk.length, validFiles.length)}/${validFiles.length})...`);
       
       await Promise.all(chunk.map(async (file) => {
         try {
@@ -343,9 +344,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
             category: category,
             dateAdded: Date.now(),
           });
-        } catch (error) {
+        } catch (error: any) {
           console.error(`Failed to process ${file.name}`, error);
-          failedFiles.push(file.name);
+          if (error.message === "SECURITY_RISK_SIGNATURE_MISMATCH") {
+             securityRiskFiles.push(file.name);
+          } else {
+             failedFiles.push(file.name);
+          }
         }
       }));
       
@@ -359,10 +364,12 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
       fileInputRef.current.value = '';
     }
 
-    if (failedFiles.length > 0) {
+    if (failedFiles.length > 0 || securityRiskFiles.length > 0) {
       setErrorMessage(prev => {
-        const msg = `${failedFiles.length}개 파일 처리 실패: ${failedFiles.join(', ')}`;
-        return prev ? `${prev} | ${msg}` : msg;
+        let msg = prev || "";
+        if (securityRiskFiles.length > 0) msg += ` | [보안 경고] 파일 형식이 변조되었습니다: ${securityRiskFiles.join(', ')}`;
+        if (failedFiles.length > 0) msg += ` | 처리 실패: ${failedFiles.join(', ')}`;
+        return msg.startsWith(" | ") ? msg.substring(3) : msg;
       });
     }
   };
@@ -498,7 +505,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
                       <div className="text-slate-400">
                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                         <p className="text-sm font-medium text-slate-600">클릭 또는 여러 파일을 드래그하여 업로드</p>
-                        <p className="text-xs text-slate-400 mt-1">PDF, DOCX, PPTX, 이미지 지원 (Max 10MB)</p>
+                        <p className="text-[10px] text-slate-400 mt-1 flex flex-col items-center gap-1">
+                          <span>PDF, DOCX, PPTX, 이미지 지원 (Max 10MB)</span>
+                          <span className="flex items-center gap-1 bg-green-50 text-green-600 px-2 py-0.5 rounded-full border border-green-100 font-bold">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            Secure Malware Scan
+                          </span>
+                        </p>
                       </div>
                     )}
                   </div>

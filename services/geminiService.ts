@@ -65,14 +65,75 @@ const fileToBase64 = (file: File): Promise<string> => {
 };
 
 /**
+ * SECURITY: Validate File Signature (Magic Numbers)
+ * Prevents extension spoofing (e.g., .exe renamed to .pdf)
+ */
+const validateFileSignature = async (file: File): Promise<boolean> => {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = (e) => {
+      if (!e.target || !e.target.result) {
+        resolve(false);
+        return;
+      }
+      const arr = (new Uint8Array(e.target.result as ArrayBuffer)).subarray(0, 4);
+      let header = "";
+      for (let i = 0; i < arr.length; i++) {
+        header += arr[i].toString(16).toUpperCase();
+      }
+
+      const type = file.type;
+      
+      // PDF: 25 50 44 46 (%PDF)
+      if (type === 'application/pdf') {
+        resolve(header.startsWith("25504446"));
+      }
+      // ZIP based (DOCX, PPTX): 50 4B 03 04 (PK..)
+      else if (
+        type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || 
+        type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      ) {
+        resolve(header.startsWith("504B0304"));
+      }
+      // Images
+      else if (type.startsWith('image/')) {
+        // JPEG: FF D8 FF
+        if (type.includes('jpeg') || type.includes('jpg')) return resolve(header.startsWith("FFD8FF"));
+        // PNG: 89 50 4E 47
+        if (type.includes('png')) return resolve(header.startsWith("89504E47"));
+        // GIF: 47 49 46 38
+        if (type.includes('gif')) return resolve(header.startsWith("47494638"));
+        // WEBP: RIFF (52 49 46 46) ... WEBP
+        if (type.includes('webp')) return resolve(header.startsWith("52494646"));
+        
+        // For other images, we rely on browser MIME detection for now to avoid blocking valid but rare formats
+        resolve(true); 
+      }
+      // Text files have no specific magic number, usually accepted if not binary
+      else {
+        resolve(true);
+      }
+    };
+    reader.readAsArrayBuffer(file.slice(0, 4));
+  });
+};
+
+/**
  * Handles file uploads. (Always uses Gemini for Multimodal)
  */
 export const processUploadedFile = async (file: File): Promise<{ title: string; content: string }> => {
+  // 1. Security Check: Validate Magic Number
+  const isValidSignature = await validateFileSignature(file);
+  if (!isValidSignature) {
+    console.error(`Security Alert: File ${file.name} has a mismatched signature.`);
+    throw new Error("SECURITY_RISK_SIGNATURE_MISMATCH");
+  }
+
   const fileType = file.type;
   const ai = getGenAI(); // Always use Gemini for file processing
 
   try {
-    // 1. Handle PDF
+    // 2. Handle PDF
     if (fileType === 'application/pdf') {
       const base64 = await fileToBase64(file);
       const response = await ai.models.generateContent({
@@ -87,7 +148,7 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       return { title: file.name, content: response.text || "" };
     } 
     
-    // 2. Handle Images
+    // 3. Handle Images
     else if (fileType.startsWith('image/')) {
       const base64 = await fileToBase64(file);
       const response = await ai.models.generateContent({
@@ -102,14 +163,14 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       return { title: file.name, content: response.text || "" };
     }
 
-    // 3. Handle DOCX
+    // 4. Handle DOCX
     else if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
       const arrayBuffer = await file.arrayBuffer();
       const result = await mammoth.extractRawText({ arrayBuffer });
       return { title: file.name, content: result.value || "" };
     }
 
-    // 4. Handle PPTX
+    // 5. Handle PPTX
     else if (fileType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation') {
       const arrayBuffer = await file.arrayBuffer();
       const zip = new JSZip();
@@ -141,12 +202,13 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       return { title: file.name, content: slidesText.join("\n\n") || "" };
     }
 
-    // 5. Fallback Text
+    // 6. Fallback Text
     else {
       const text = await readFileAsText(file);
       return { title: file.name, content: text };
     }
-  } catch (e) {
+  } catch (e: any) {
+    if (e.message === "SECURITY_RISK_SIGNATURE_MISMATCH") throw e;
     console.error("File processing error:", e);
     throw new Error("FAILED_TO_PROCESS_FILE");
   }
