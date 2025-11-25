@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
 import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
@@ -10,6 +10,7 @@ import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionCo
 import { initializePaddle as initPaddleService } from './services/paddleService.ts';
 import { LoginPage } from './components/LoginPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
+import { FeaturesPage } from './pages/FeaturesPage.tsx';
 import { PublicPricingPage } from './pages/PublicPricingPage.tsx';
 import { BlogPage } from './pages/BlogPage.tsx';
 import { BlogPostPage } from './pages/BlogPostPage.tsx';
@@ -26,6 +27,7 @@ const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { canGenerate, incrementUsage, upgradeToPlan, subscription } = useSubscription();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // --- State ---
   const [sources, setSources] = useState<SourceMaterial[]>([]);
@@ -154,6 +156,43 @@ const Dashboard: React.FC = () => {
   const hasSources = sources.filter(s => s.category === 'STYLE').length > 0;
   const isProfileOutdated = profile ? (lastStyleUpdate > (profile.analyzedAt || 0)) : false;
 
+  // Render Helpers
+  const renderSources = () => (
+    <KnowledgeBase 
+      sources={sources} 
+      onAddSource={handleAddSource} 
+      onUpdateSource={handleUpdateSource}
+      onDeleteSources={handleDeleteSources}
+    />
+  );
+
+  const renderStyle = () => (
+    <StyleAnalysis 
+      profile={profile} 
+      isAnalyzing={isAnalyzing} 
+      onAnalyze={handleAnalyzeStyle}
+      hasSources={hasSources}
+      isOutdated={isProfileOutdated}
+    />
+  );
+
+  const renderGenerator = () => (
+    <ContentGenerator 
+      profile={profile}
+      onGenerate={handleGenerateContent}
+      isGenerating={isGenerating}
+      history={history}
+      onUpdateContent={handleUpdateContent}
+      onDeleteContent={handleDeleteContent}
+    />
+  );
+
+  const isActive = (path: string) => {
+    if (path === '/app' && location.pathname === '/app') return true;
+    if (path !== '/app' && location.pathname.startsWith(path)) return true;
+    return false;
+  };
+
   return (
     <div className="flex h-screen bg-brand-light font-sans text-brand-black overflow-hidden relative">
        {/* Sidebar */}
@@ -163,11 +202,28 @@ const Dashboard: React.FC = () => {
              <span className="ml-3 font-extrabold text-xl hidden md:block">SEO-i</span>
           </div>
 
-          <nav className="flex-1 p-2 md:p-4 space-y-1">
-             <button className="w-full flex items-center gap-3 px-3 py-2.5 bg-brand-black text-white rounded-lg shadow-md transition-all">
+          <nav className="flex-1 p-2 md:p-4 space-y-1 overflow-y-auto">
+             <Link to="/app" className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isActive('/app') ? 'bg-brand-black text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                 <span className="font-medium hidden md:block">Studio</span>
-             </button>
+             </Link>
+             
+             <div className="pt-2 pb-1 hidden md:block">
+               <span className="px-3 text-xs font-bold text-slate-400 uppercase">Management</span>
+             </div>
+
+             <Link to="/app/sources" className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isActive('/app/sources') ? 'bg-brand-sage/20 text-brand-black font-bold' : 'text-slate-600 hover:bg-slate-100'}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                <span className="font-medium hidden md:block">Sources</span>
+             </Link>
+
+             <Link to="/app/style" className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isActive('/app/style') ? 'bg-brand-sage/20 text-brand-black font-bold' : 'text-slate-600 hover:bg-slate-100'}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span className="font-medium hidden md:block">Style DNA</span>
+             </Link>
+
+             <div className="my-2 border-t border-slate-100 md:hidden"></div>
+
              <Link to="/blog" className="w-full flex items-center gap-3 px-3 py-2.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-all">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 <span className="font-medium hidden md:block">Blog</span>
@@ -200,7 +256,7 @@ const Dashboard: React.FC = () => {
           <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-sm">
              <div className="flex items-center gap-2">
                <h1 className="text-lg font-bold text-brand-black">Project: My Persona</h1>
-               <span className="text-xs px-2 py-0.5 bg-brand-sage/10 text-brand-sage rounded font-medium border border-brand-sage/20">v1.0</span>
+               <span className="text-xs px-2 py-0.5 bg-brand-sage/10 text-brand-sage rounded font-medium border border-brand-sage/20">v1.1</span>
              </div>
              
              <div className="flex items-center gap-3">
@@ -231,39 +287,42 @@ const Dashboard: React.FC = () => {
              </div>
           </header>
 
-          <div className="flex-1 overflow-hidden p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-             {/* Left Panel: Sources (4 cols) */}
-             <div className="md:col-span-4 lg:col-span-3 h-full overflow-hidden flex flex-col gap-6">
-                <KnowledgeBase 
-                  sources={sources} 
-                  onAddSource={handleAddSource} 
-                  onUpdateSource={handleUpdateSource}
-                  onDeleteSources={handleDeleteSources}
-                />
-             </div>
+          <div className="flex-1 overflow-hidden p-4 md:p-6">
+             <Routes>
+                {/* 1. Main Dashboard View (Split Layout) */}
+                <Route path="/" element={
+                   <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full">
+                      {/* Left Column: Stacked Sources & Style */}
+                      <div className="md:col-span-5 lg:col-span-4 flex flex-col gap-6 h-full overflow-hidden">
+                         <div className="flex-[3] min-h-0">
+                           {renderSources()}
+                         </div>
+                         <div className="flex-[2] min-h-[300px]">
+                           {renderStyle()}
+                         </div>
+                      </div>
 
-             {/* Center Panel: Generator (5 cols) */}
-             <div className="md:col-span-8 lg:col-span-6 h-full overflow-hidden">
-                <ContentGenerator 
-                  profile={profile}
-                  onGenerate={handleGenerateContent}
-                  isGenerating={isGenerating}
-                  history={history}
-                  onUpdateContent={handleUpdateContent}
-                  onDeleteContent={handleDeleteContent}
-                />
-             </div>
+                      {/* Right Column: Generator */}
+                      <div className="md:col-span-7 lg:col-span-8 h-full overflow-hidden">
+                         {renderGenerator()}
+                      </div>
+                   </div>
+                } />
 
-             {/* Right Panel: Style Analysis (3 cols) - Hidden on smaller screens or moved */}
-             <div className="md:col-span-12 lg:col-span-3 h-full overflow-hidden">
-                <StyleAnalysis 
-                  profile={profile} 
-                  isAnalyzing={isAnalyzing} 
-                  onAnalyze={handleAnalyzeStyle}
-                  hasSources={hasSources}
-                  isOutdated={isProfileOutdated}
-                />
-             </div>
+                {/* 2. Full Page Sources */}
+                <Route path="/sources" element={
+                   <div className="h-full">
+                      {renderSources()}
+                   </div>
+                } />
+
+                {/* 3. Full Page Style */}
+                <Route path="/style" element={
+                   <div className="h-full">
+                      {renderStyle()}
+                   </div>
+                } />
+             </Routes>
           </div>
        </main>
 
@@ -303,6 +362,7 @@ const App: React.FC = () => {
         <SubscriptionProvider>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/features" element={<FeaturesPage />} />
             <Route path="/pricing" element={<PublicPricingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/blog" element={<BlogPage />} />
@@ -311,7 +371,8 @@ const App: React.FC = () => {
             <Route path="/blog/:id" element={<BlogPostPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/app" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            {/* Updated App Route to accept wildcards for sub-pages */}
+            <Route path="/app/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/upgrade-success" element={<ProtectedRoute><UpgradeSuccessPage /></ProtectedRoute>} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

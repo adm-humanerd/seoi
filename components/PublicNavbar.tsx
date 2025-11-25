@@ -12,15 +12,15 @@ export const PublicNavbar: React.FC = () => {
       </Link>
       
       <div className="hidden md:flex items-center gap-8">
-        <Link to="/" className="text-sm font-medium text-slate-600 hover:text-brand-black">기능 소개</Link>
-        <Link to="/pricing" className="text-sm font-medium text-slate-600 hover:text-brand-black">가격</Link>
-        <Link to="/blog" className="text-sm font-medium text-slate-600 hover:text-brand-black">블로그</Link>
+        <Link to="/features" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">기능 소개</Link>
+        <Link to="/pricing" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">가격</Link>
+        <Link to="/blog" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">블로그</Link>
       </div>
 
       <div className="flex items-center gap-4">
         {user ? (
           <>
-            <Link to="/app" className="text-sm font-medium text-slate-600 hover:text-brand-black">대시보드</Link>
+            <Link to="/app" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">대시보드</Link>
             <Link 
               to="/app" 
               className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
@@ -30,7 +30,7 @@ export const PublicNavbar: React.FC = () => {
           </>
         ) : (
           <>
-            <Link to="/login" className="text-sm font-medium text-slate-600 hover:text-brand-black">로그인</Link>
+            <Link to="/login" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">로그인</Link>
             <Link 
               to="/login" 
               className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
