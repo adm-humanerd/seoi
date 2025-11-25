@@ -140,10 +140,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
             body { font-family: sans-serif; padding: 40px; color: #333; line-height: 1.6; }
             h1 { color: #313A41; border-bottom: 2px solid #97A07C; padding-bottom: 10px; }
             .content { white-space: pre-wrap; font-size: 14px; }
+            .meta { color: #888; font-size: 12px; margin-bottom: 30px; }
           </style>
         </head>
         <body>
           <h1>${item.originalTopic}</h1>
+          <div class="meta">Type: ${item.contentType} | Generated: ${new Date(item.createdAt).toLocaleString()} | Length: ${item.content.length} chars</div>
           <div class="content">${item.content}</div>
           <script>setTimeout(() => window.print(), 500);</script>
         </body>
@@ -179,10 +181,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
       ? history.slice(0, 3) 
       : (filterType === 'ALL' ? history : history.filter(item => item.contentType === filterType));
   
-  const limit = CHAR_LIMITS[selectedType];
-  const isApproaching = limit ? topic.length >= limit * 0.9 : false;
-  const isExceeded = limit ? topic.length > limit : false;
-
   // Usage Limit Logic
   const isUnlimited = subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
   const remainingGenerations = Math.max(0, subscription.usageLimit - subscription.usageCount);
@@ -277,21 +275,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="작성할 주제를 입력하세요..."
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 h-24 resize-none shadow-sm text-slate-800 disabled:bg-slate-100 transition-colors ${
-                  isExceeded 
-                    ? 'border-brand-red focus:ring-brand-red' 
-                    : isApproaching 
-                      ? 'border-orange-400 focus:ring-orange-400'
-                      : 'border-slate-300 focus:ring-brand-black focus:border-brand-black'
-                }`}
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-black focus:border-brand-black h-24 resize-none shadow-sm text-slate-800 disabled:bg-slate-100 transition-colors"
                 disabled={isGenerating}
               />
-              
-              <span className={`absolute bottom-3 left-3 text-xs font-medium bg-white/90 px-2 py-0.5 rounded pointer-events-none transition-colors ${
-                isExceeded ? 'text-brand-red font-bold' : isApproaching ? 'text-orange-600 font-bold' : 'text-slate-400'
-              }`}>
-                {topic.length} {limit ? `/ ${limit}` : ''}
-              </span>
               
               {/* Usage Warning Indicator */}
               {showUsageWarning && (
@@ -365,8 +351,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                       <span className="text-xs text-slate-400">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </span>
+                      {/* Character Count Display */}
+                      <span className="text-[10px] font-medium text-slate-500 border border-slate-200 px-1.5 py-0.5 rounded bg-white">
+                        {item.content.length.toLocaleString()}자
+                      </span>
                       {isGenerating && index === 0 && (
-                        <span className="flex h-2 w-2 relative">
+                        <span className="flex h-2 w-2 relative ml-1">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-sage opacity-75"></span>
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-sage"></span>
                         </span>
