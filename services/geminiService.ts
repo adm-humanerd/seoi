@@ -15,7 +15,7 @@ const getProviderConfig = () => {
   const customKey = encryptedKey ? decryptData(encryptedKey) : '';
   
   // @ts-ignore
-  const systemGeminiKey = process.env.API_KEY;
+  const systemGeminiKey = process.env.API_KEY || '';
 
   return {
     provider,
@@ -31,7 +31,8 @@ export const getGenAI = () => {
   const { apiKey, provider } = getProviderConfig();
   // Always fallback to system key for Gemini operations if using Gemini, or if we need a fallback for file ops
   // @ts-ignore
-  const effectiveKey = (provider === 'GEMINI' ? apiKey : process.env.API_KEY) || process.env.API_KEY;
+  const systemKey = process.env.API_KEY || '';
+  const effectiveKey = (provider === 'GEMINI' ? apiKey : systemKey) || systemKey;
   
   if (!effectiveKey) {
     console.warn("Gemini API Key missing. File processing might fail.");
@@ -389,28 +390,28 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
   
   // 2. OpenAI
   else if (provider === 'OPENAI') {
-    responseText = await callOpenAICompatible(apiKey, 'https://api.openai.com/v1', 'gpt-4o', systemInstruction, userPrompt, true);
+    responseText = await callOpenAICompatible(apiKey || '', 'https://api.openai.com/v1', 'gpt-4o', systemInstruction, userPrompt, true);
   }
   
   // 3. Claude
   else if (provider === 'CLAUDE') {
-    responseText = await callAnthropic(apiKey, 'claude-3-5-sonnet-latest', systemInstruction, userPrompt);
+    responseText = await callAnthropic(apiKey || '', 'claude-3-5-sonnet-latest', systemInstruction, userPrompt);
   }
 
   // 4. Grok
   else if (provider === 'GROK') {
-    responseText = await callOpenAICompatible(apiKey, 'https://api.x.ai/v1', 'grok-2-latest', systemInstruction, userPrompt, true);
+    responseText = await callOpenAICompatible(apiKey || '', 'https://api.x.ai/v1', 'grok-2-latest', systemInstruction, userPrompt, true);
   }
 
   // 5. Perplexity
   else if (provider === 'PERPLEXITY') {
-    responseText = await callOpenAICompatible(apiKey, 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemInstruction, userPrompt, false);
+    responseText = await callOpenAICompatible(apiKey || '', 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemInstruction, userPrompt, false);
   }
 
   // 6. Ollama
   else if (provider === 'OLLAMA') {
     // apiKey acts as host url for ollama
-    responseText = await callOllama(apiKey, 'llama3', systemInstruction, userPrompt, true);
+    responseText = await callOllama(apiKey || '', 'llama3', systemInstruction, userPrompt, true);
   }
 
   if (!responseText) throw new Error("분석 결과를 생성하지 못했습니다.");
@@ -490,27 +491,27 @@ export const generateContent = async (
 
   // 2. OpenAI
   else if (provider === 'OPENAI') {
-    return await callOpenAICompatible(apiKey, 'https://api.openai.com/v1', 'gpt-4o', systemPrompt, userPrompt);
+    return await callOpenAICompatible(apiKey || '', 'https://api.openai.com/v1', 'gpt-4o', systemPrompt, userPrompt);
   }
 
   // 3. Claude
   else if (provider === 'CLAUDE') {
-    return await callAnthropic(apiKey, 'claude-3-5-sonnet-latest', systemPrompt, userPrompt);
+    return await callAnthropic(apiKey || '', 'claude-3-5-sonnet-latest', systemPrompt, userPrompt);
   }
 
   // 4. Grok
   else if (provider === 'GROK') {
-    return await callOpenAICompatible(apiKey, 'https://api.x.ai/v1', 'grok-2-latest', systemPrompt, userPrompt);
+    return await callOpenAICompatible(apiKey || '', 'https://api.x.ai/v1', 'grok-2-latest', systemPrompt, userPrompt);
   }
 
   // 5. Perplexity
   else if (provider === 'PERPLEXITY') {
-    return await callOpenAICompatible(apiKey, 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemPrompt, userPrompt);
+    return await callOpenAICompatible(apiKey || '', 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemPrompt, userPrompt);
   }
 
   // 6. Ollama
   else if (provider === 'OLLAMA') {
-    return await callOllama(apiKey, 'llama3', systemPrompt, userPrompt);
+    return await callOllama(apiKey || '', 'llama3', systemPrompt, userPrompt);
   }
 
   return "Provider not supported";
