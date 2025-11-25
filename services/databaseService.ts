@@ -1,0 +1,153 @@
+import { supabase } from './supabaseClient.ts';
+import { SourceMaterial, DigitalTwinProfile, GeneratedContent } from '../types.ts';
+
+/**
+ * 1. SOURCES (지식/스타일 데이터)
+ */
+export const fetchSources = async (userId: string): Promise<SourceMaterial[]> => {
+  const { data, error } = await supabase
+    .from('sources')
+    .select('*')
+    .eq('user_id', userId)
+    .order('date_added', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching sources:', error);
+    throw error;
+  }
+  
+  // DB 컬럼명(snake_case)을 앱 타입(camelCase)으로 매핑
+  return data.map((item: any) => ({
+    id: item.id,
+    title: item.title,
+    content: item.content,
+    type: item.type,
+    category: item.category,
+    dateAdded: item.date_added,
+    lastModified: item.last_modified,
+    metadata: item.metadata
+  }));
+};
+
+export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
+  const { error } = await supabase.from('sources').insert({
+    id: source.id,
+    user_id: userId,
+    title: source.title,
+    content: source.content,
+    type: source.type,
+    category: source.category,
+    date_added: source.dateAdded,
+    last_modified: source.lastModified,
+    metadata: source.metadata
+  });
+  if (error) throw error;
+};
+
+export const updateSourceInDB = async (userId: string, source: SourceMaterial) => {
+  const { error } = await supabase.from('sources').update({
+    title: source.title,
+    content: source.content,
+    category: source.category,
+    last_modified: Date.now(),
+    metadata: source.metadata
+  }).eq('id', source.id).eq('user_id', userId);
+  if (error) throw error;
+};
+
+export const deleteSourcesFromDB = async (userId: string, ids: string[]) => {
+  const { error } = await supabase.from('sources').delete().in('id', ids).eq('user_id', userId);
+  if (error) throw error;
+};
+
+/**
+ * 2. PROFILE (스타일 분석 결과)
+ */
+export const fetchProfile = async (userId: string): Promise<DigitalTwinProfile | null> => {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('user_id', userId)
+    .single();
+
+  if (error) {
+    if (error.code === 'PGRST116') return null; // 데이터 없음
+    console.error('Error fetching profile:', error);
+    throw error;
+  }
+
+  return {
+    tone: data.tone,
+    keywords: data.keywords,
+    sentenceStructure: data.sentence_structure,
+    targetAudience: data.target_audience,
+    analysisRaw: data.analysis_raw,
+    analyzedAt: data.analyzed_at
+  };
+};
+
+export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfile) => {
+  const payload = {
+    user_id: userId,
+    tone: profile.tone,
+    keywords: profile.keywords,
+    sentence_structure: profile.sentenceStructure,
+    target_audience: profile.targetAudience,
+    analysis_raw: profile.analysisRaw,
+    analyzed_at: profile.analyzedAt || Date.now()
+  };
+
+  const { error } = await supabase
+    .from('profiles')
+    .upsert(payload, { onConflict: 'user_id' });
+
+  if (error) throw error;
+};
+
+/**
+ * 3. HISTORY (생성된 콘텐츠)
+ */
+export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> => {
+  const { data, error } = await supabase
+    .from('history')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching history:', error);
+    throw error;
+  }
+
+  return data.map((item: any) => ({
+    id: item.id,
+    originalTopic: item.original_topic,
+    contentType: item.content_type,
+    content: item.content,
+    createdAt: item.created_at
+  }));
+};
+
+export const addHistoryToDB = async (userId: string, item: GeneratedContent) => {
+  const { error } = await supabase.from('history').insert({
+    id: item.id,
+    user_id: userId,
+    original_topic: item.originalTopic,
+    content_type: item.contentType,
+    content: item.content,
+    created_at: item.createdAt
+  });
+  if (error) throw error;
+};
+
+export const updateHistoryInDB = async (userId: string, item: GeneratedContent) => {
+  const { error } = await supabase.from('history').update({
+    content: item.content
+  }).eq('id', item.id).eq('user_id', userId);
+  if (error) throw error;
+};
+
+export const deleteHistoryFromDB = async (userId: string, id: string) => {
+  const { error } = await supabase.from('history').delete().eq('id', id).eq('user_id', userId);
+  if (error) throw error;
+};

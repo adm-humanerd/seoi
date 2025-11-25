@@ -6,6 +6,11 @@ import { StyleAnalysis } from './components/StyleAnalysis.tsx';
 import { ContentGenerator } from './components/ContentGenerator.tsx';
 import { HistoryPage } from './components/HistoryPage.tsx';
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
+import { 
+  fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
+  fetchProfile, saveProfileToDB,
+  fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB 
+} from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
 import { initializePaddle as initPaddleService } from './services/paddleService.ts';
@@ -39,6 +44,7 @@ const Dashboard: React.FC = () => {
   const [toast, setToast] = useState<{ show: boolean; message: string }>({ show: false, message: '' });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
   
   // UI State
   const [showProfile, setShowProfile] = useState(false);
@@ -48,6 +54,41 @@ const Dashboard: React.FC = () => {
   useEffect(() => {
     initPaddleService();
   }, []);
+
+  // --- Data Fetching from DB ---
+  useEffect(() => {
+    const loadData = async () => {
+      if (!user) return;
+      setIsLoadingData(true);
+      try {
+        // 1. Load Sources
+        const dbSources = await fetchSources(user.id);
+        setSources(dbSources);
+        
+        // Calculate last style update
+        const latest = dbSources
+          .filter(s => s.category === 'STYLE')
+          .reduce((max, s) => Math.max(max, s.lastModified || s.dateAdded), 0);
+        setLastStyleUpdate(latest);
+
+        // 2. Load Profile
+        const dbProfile = await fetchProfile(user.id);
+        setProfile(dbProfile);
+
+        // 3. Load History
+        const dbHistory = await fetchHistory(user.id);
+        setHistory(dbHistory);
+
+      } catch (error) {
+        console.error("Data loading failed:", error);
+        showToast("데이터를 불러오는 중 오류가 발생했습니다.");
+      } finally {
+        setIsLoadingData(false);
+      }
+    };
+
+    loadData();
+  }, [user]);
 
   // Check tutorial status on mount
   useEffect(() => {
@@ -71,32 +112,64 @@ const Dashboard: React.FC = () => {
     setTimeout(() => setToast(prev => ({ ...prev, show: false })), 4000);
   };
 
-  const handleAddSource = (source: SourceMaterial) => {
+  // --- Handlers using DB Service ---
+
+  const handleAddSource = async (source: SourceMaterial) => {
+    if (!user) return;
+    
+    // Optimistic UI Update
     setSources(prev => [source, ...prev]);
     if (source.category === 'STYLE') {
       setLastStyleUpdate(Date.now());
       showToast("새로운 스타일 소스가 추가되었습니다. 분석을 업데이트해주세요.");
     }
+
+    try {
+      await addSourceToDB(user.id, source);
+    } catch (error) {
+      console.error("Failed to add source to DB", error);
+      showToast("저장에 실패했습니다.");
+      // Rollback logic could be added here
+    }
   };
 
-  const handleUpdateSource = (updatedSource: SourceMaterial) => {
+  const handleUpdateSource = async (updatedSource: SourceMaterial) => {
+    if (!user) return;
+
     setSources(prev => prev.map(s => s.id === updatedSource.id ? updatedSource : s));
     if (updatedSource.category === 'STYLE') {
       setLastStyleUpdate(Date.now());
     }
+
+    try {
+      await updateSourceInDB(user.id, updatedSource);
+    } catch (error) {
+      console.error("Failed to update source in DB", error);
+      showToast("수정에 실패했습니다.");
+    }
   };
 
-  const handleDeleteSources = (ids: string[]) => {
+  const handleDeleteSources = async (ids: string[]) => {
+    if (!user) return;
+
     const deletedSources = sources.filter(i => ids.includes(i.id));
     setSources(prev => prev.filter(item => !ids.includes(item.id)));
     
-    // If any deleted source was a STYLE source, trigger update indication
     if (deletedSources.some(s => s.category === 'STYLE')) {
       setLastStyleUpdate(Date.now());
+    }
+
+    try {
+      await deleteSourcesFromDB(user.id, ids);
+    } catch (error) {
+      console.error("Failed to delete sources from DB", error);
+      showToast("삭제에 실패했습니다.");
     }
   };
 
   const handleAnalyzeStyle = async () => {
+    if (!user) return;
+
     const styleSources = sources.filter(s => s.category === 'STYLE');
     if (styleSources.length === 0) {
       alert("분석할 '말투 학습용(Style)' 소스가 없습니다.");
@@ -106,6 +179,10 @@ const Dashboard: React.FC = () => {
     try {
       const newProfile = await analyzeStyle(sources);
       setProfile(newProfile);
+      
+      // Save to DB
+      await saveProfileToDB(user.id, newProfile);
+      
       showToast("스타일 분석 완료!");
     } catch (error: any) {
       alert(error.message);
@@ -115,7 +192,7 @@ const Dashboard: React.FC = () => {
   };
 
   const handleGenerateContent = async (topic: string, type: ContentType) => {
-    if (!profile) {
+    if (!user || !profile) {
       alert("먼저 스타일 분석을 진행해주세요.");
       return;
     }
@@ -128,7 +205,7 @@ const Dashboard: React.FC = () => {
     }
 
     setIsGenerating(true);
-    const tempId = Date.now().toString();
+    const tempId = Date.now().toString(); // Temporary ID
 
     // 1. Create a placeholder item immediately
     const tempItem: GeneratedContent = {
@@ -143,40 +220,60 @@ const Dashboard: React.FC = () => {
 
     try {
       // 2. Call generate with streaming callback
-      const resultText = await generateContent(
+      let finalContent = "";
+      
+      await generateContent(
         profile, 
         sources, 
         topic, 
         type, 
         (chunk) => {
-          // Update the specific item in history with new chunk
+          finalContent += chunk;
+          // Update local state for streaming effect
           setHistory(prev => prev.map(item => {
             if (item.id === tempId) {
-              return { ...item, content: item.content + chunk };
+              return { ...item, content: finalContent };
             }
             return item;
           }));
         }
       );
       
+      // 3. Save completed generation to DB
+      const completedItem = { ...tempItem, content: finalContent };
+      await addHistoryToDB(user.id, completedItem);
       incrementUsage(); // Track usage on success
+      
     } catch (error) {
       console.error(error);
       alert("생성 실패");
-      // Optionally remove the failed item
       setHistory(prev => prev.filter(item => item.id !== tempId));
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const handleUpdateContent = (updatedContent: GeneratedContent) => {
+  const handleUpdateContent = async (updatedContent: GeneratedContent) => {
+    if (!user) return;
     setHistory(prev => prev.map(item => item.id === updatedContent.id ? updatedContent : item));
     showToast("콘텐츠가 수정되었습니다.");
+    
+    try {
+      await updateHistoryInDB(user.id, updatedContent);
+    } catch (error) {
+      console.error("Failed to update history in DB", error);
+    }
   };
 
-  const handleDeleteContent = (id: string) => {
+  const handleDeleteContent = async (id: string) => {
+    if (!user) return;
     setHistory(prev => prev.filter(item => item.id !== id));
+    
+    try {
+      await deleteHistoryFromDB(user.id, id);
+    } catch (error) {
+      console.error("Failed to delete history from DB", error);
+    }
   };
 
   const hasSources = sources.filter(s => s.category === 'STYLE').length > 0;
@@ -257,6 +354,17 @@ const Dashboard: React.FC = () => {
       </Link>
     );
   };
+
+  if (isLoadingData) {
+     return (
+        <div className="flex h-screen items-center justify-center bg-brand-light">
+           <div className="flex flex-col items-center gap-4">
+              <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-sage"></div>
+              <p className="text-slate-500 font-medium animate-pulse">데이터를 안전하게 불러오는 중...</p>
+           </div>
+        </div>
+     );
+  }
 
   return (
     <div className="flex h-screen bg-brand-light font-sans text-brand-black overflow-hidden relative">
