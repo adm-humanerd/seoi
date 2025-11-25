@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 
@@ -59,9 +59,9 @@ export const LoginPage: React.FC = () => {
 
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-100 relative z-10">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-extrabold tracking-tighter text-brand-black mb-2">
+          <Link to="/" className="text-4xl font-extrabold tracking-tighter text-brand-black mb-2 block hover:opacity-80 transition-opacity">
             SEO-i
-          </h1>
+          </Link>
           <p className="text-slate-500 text-sm font-medium">Digital Twin Content Studio</p>
         </div>
 
@@ -121,9 +121,16 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
       
-      <p className="mt-8 text-xs text-slate-400">
-        &copy; {new Date().getFullYear()} SEO-i Studio. All rights reserved.
-      </p>
+      <div className="mt-8 text-center">
+        <div className="flex justify-center gap-4 text-xs text-slate-500 mb-2">
+          <Link to="/terms" className="hover:text-brand-black hover:underline">이용약관</Link>
+          <span className="text-slate-300">|</span>
+          <Link to="/privacy" className="hover:text-brand-black hover:underline">개인정보 처리방침</Link>
+        </div>
+        <p className="text-xs text-slate-400">
+          &copy; {new Date().getFullYear()} SEO-i Studio. All rights reserved.
+        </p>
+      </div>
     </div>
   );
 };

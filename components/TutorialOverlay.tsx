@@ -34,20 +34,28 @@ const STEPS: TutorialStep[] = [
   },
 ];
 
-export const TutorialOverlay: React.FC = () => {
+interface TutorialOverlayProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClose }) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(false);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
 
+  // Reset step index when tutorial opens
   useEffect(() => {
-    const isCompleted = localStorage.getItem('tutorial_completed');
-    if (!isCompleted) {
-      setTimeout(() => setIsVisible(true), 800);
+    if (isOpen) {
+      setCurrentStepIndex(0);
     }
-  }, []);
+  }, [isOpen]);
 
   const updateTargetRect = useCallback(() => {
-    if (!isVisible) return;
+    if (!isOpen) {
+      setTargetRect(null);
+      return;
+    }
+    
     const currentStep = STEPS[currentStepIndex];
     if (currentStep.targetId === 'welcome') {
       setTargetRect(null);
@@ -64,7 +72,7 @@ export const TutorialOverlay: React.FC = () => {
     } else {
       setTargetRect(null);
     }
-  }, [currentStepIndex, isVisible]);
+  }, [currentStepIndex, isOpen]);
 
   useEffect(() => {
     updateTargetRect();
@@ -81,20 +89,15 @@ export const TutorialOverlay: React.FC = () => {
     if (currentStepIndex < STEPS.length - 1) {
       setCurrentStepIndex(prev => prev + 1);
     } else {
-      completeTutorial();
+      onClose();
     }
   };
 
   const handleSkip = () => {
-    completeTutorial();
+    onClose();
   };
 
-  const completeTutorial = () => {
-    setIsVisible(false);
-    localStorage.setItem('tutorial_completed', 'true');
-  };
-
-  if (!isVisible) return null;
+  if (!isOpen) return null;
 
   const currentStep = STEPS[currentStepIndex];
   
