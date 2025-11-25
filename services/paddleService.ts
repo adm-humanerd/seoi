@@ -24,8 +24,8 @@ if (!PADDLE_CLIENT_TOKEN) {
 
 export const PADDLE_PRODUCT_IDS = {
   // [TODO] 여기에 본인의 Paddle Sandbox Price ID를 입력하세요.
-  PRO_MONTHLY: 'pri_01kat5k16eykyt2aqhbfhr87sj',
-  TEAM_MONTHLY: 'pri_01kat5m9t8q5ybchk52njphc2v'
+  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k',
+  TEAM_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk'
 };
 
 // Store the callback to be executed upon successful payment

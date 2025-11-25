@@ -16,6 +16,35 @@ import LinkExtension from '@tiptap/extension-link';
 import Suggestion from '@tiptap/suggestion';
 import tippy from 'tippy.js';
 
+// --- Custom Styles for Editor Content ---
+const editorStyles = `
+  .ProseMirror {
+    outline: none;
+    min-height: 50vh;
+  }
+  .ProseMirror h1 { font-size: 2.25em; font-weight: 800; line-height: 1.2; margin-top: 1.5em; margin-bottom: 0.5em; color: #1a202c; }
+  .ProseMirror h2 { font-size: 1.75em; font-weight: 700; line-height: 1.3; margin-top: 1.2em; margin-bottom: 0.5em; color: #2d3748; }
+  .ProseMirror h3 { font-size: 1.5em; font-weight: 600; line-height: 1.4; margin-top: 1em; margin-bottom: 0.5em; color: #4a5568; }
+  .ProseMirror p { margin-bottom: 1.25em; line-height: 1.75; color: #4a5568; }
+  .ProseMirror ul { list-style-type: disc; padding-left: 1.5em; margin: 1em 0; }
+  .ProseMirror ol { list-style-type: decimal; padding-left: 1.5em; margin: 1em 0; }
+  .ProseMirror li { margin-bottom: 0.5em; }
+  .ProseMirror blockquote { border-left: 4px solid #97A07C; padding-left: 1rem; margin: 1.5rem 0; font-style: italic; color: #718096; background: #f7fafc; padding-top: 0.5rem; padding-bottom: 0.5rem; border-radius: 0 0.5rem 0.5rem 0; }
+  .ProseMirror img { border-radius: 0.5rem; max-width: 100%; height: auto; margin: 1.5rem 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+  .ProseMirror a { color: #97A07C; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; transition: color 0.2s; }
+  .ProseMirror a:hover { color: #2d3748; }
+  .ProseMirror hr { border: 0; border-top: 2px solid #e2e8f0; margin: 2rem 0; }
+  
+  /* Placeholder Styling */
+  .ProseMirror p.is-editor-empty:first-child::before {
+    color: #cbd5e0;
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+`;
+
 // --- Slash Command Components & Configuration ---
 
 const CommandList = React.forwardRef((props: any, ref) => {
@@ -277,7 +306,8 @@ export const BlogEditorPage: React.FC = () => {
     ],
     editorProps: {
       attributes: {
-        class: 'prose prose-lg prose-slate max-w-none focus:outline-none min-h-[50vh]',
+        // We use 'prose' as a base but rely on custom CSS (editorStyles) for robust visual styling
+        class: 'prose max-w-none focus:outline-none',
       },
       handleDrop: (view, event, slice, moved) => {
         if (!moved && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
@@ -410,6 +440,9 @@ export const BlogEditorPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white text-brand-black">
       <PublicNavbar />
+      
+      {/* Inject custom editor styles */}
+      <style>{editorStyles}</style>
       
       {/* Hidden Input for Image Upload via Slash Command */}
       <input 
