@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
+    <!-- 
+      <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+      <script type="text/javascript">
+        Paddle.Initialize({
+          token: 'live_6889baec8a413be6df91f37a005' // replace with a client-side token
+        });
+      </script>
+    -->
+    <!-- <meta name="paddle-verification" content="PADDLE_VERIFICATION_CODE_HERE" /> -->
+
     <!-- Content Security Policy (CSP) for Enhanced Security -->
     <meta http-equiv="Content-Security-Policy" content="
       default-src 'self' https://aistudiocdn.com;
@@ -12,6 +22,7 @@
       img-src 'self' data: https://www.transparenttextures.com https://*.supabase.co https://*.supabase.in https://i.postimg.cc;
       connect-src 'self' https://*.supabase.co https://*.supabase.in https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.x.ai https://api.perplexity.ai http://localhost:11434 https://sandbox-vendors.paddle.com https://vendors.paddle.com https://aistudiocdn.com https://esm.sh;
       font-src 'self' data:;
+      frame-src 'self' https://*.paddle.com https://checkout.paddle.com;
       worker-src 'self' blob:; 
     " />
 
@@ -98,7 +109,8 @@
     "fs": "https://aistudiocdn.com/fs@^0.0.1-security",
     "path": "https://aistudiocdn.com/path@^0.12.7",
     "crypto-js": "https://aistudiocdn.com/crypto-js@^4.2.0",
-    "dompurify": "https://aistudiocdn.com/dompurify@^3.0.9"
+    "dompurify": "https://aistudiocdn.com/dompurify@^3.0.9",
+    "react-helmet-async": "https://aistudiocdn.com/react-helmet-async@^2.0.5"
   }
 }
 </script>

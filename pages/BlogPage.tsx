@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { getPosts } from '../services/blogService.ts';
 import { BlogPost } from '../types.ts';
@@ -18,8 +19,41 @@ export const BlogPage: React.FC = () => {
     });
   }, []);
 
+  // SEO Schema (JSON-LD)
+  const blogSchema = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "name": "SEO-i Blog",
+    "description": "SEO-i 팀의 생각과 업데이트 소식, 콘텐츠 마케팅 인사이트를 전합니다.",
+    "url": window.location.href,
+    "publisher": {
+      "@type": "Organization",
+      "name": "SEO-i",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://i.postimg.cc/y8ZtBqrf/seoi_logo_no_bg.png"
+      }
+    },
+    "blogPost": posts.map(post => ({
+      "@type": "BlogPosting",
+      "headline": post.title,
+      "description": post.excerpt || post.content.substring(0, 100),
+      "datePublished": post.created_at,
+      "dateModified": post.updated_at || post.created_at,
+      "url": `${window.location.origin}/blog/${post.id}`
+    }))
+  };
+
   return (
     <div className="min-h-screen bg-white">
+      <Helmet>
+        <title>Blog | SEO-i Content Studio</title>
+        <meta name="description" content="SEO-i 팀의 최신 소식과 AI 콘텐츠 생성 팁을 확인하세요." />
+        <script type="application/ld+json">
+          {JSON.stringify(blogSchema)}
+        </script>
+      </Helmet>
+
       <PublicNavbar />
       <section className="py-20 px-6 max-w-7xl mx-auto">
         <div className="flex justify-between items-end mb-12">

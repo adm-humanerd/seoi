@@ -8,24 +8,25 @@ declare global {
 }
 
 // ==============================================================================
-// [설정 가이드] Paddle Sandbox (테스트 환경) 연동
-// .env 파일에 PADDLE_CLIENT_TOKEN 값을 설정해야 합니다.
-// 1. Paddle Sandbox 접속: https://sandbox-vendors.paddle.com/
-// 2. Client Token: Developer Tools > Authentication > Client-side tokens (test_... 로 시작)
-// 3. Price ID: Catalog > Products > [상품] > Prices > API ID (pri_... 로 시작)
+// [LIVE MODE SETUP]
+// 1. Live Token: 'live_...' (Provided by user)
+// 2. IMPORTANT: You MUST update PADDLE_PRODUCT_IDS with production IDs starting with 'pri_'
+//    Sandbox IDs will NOT work with a Live Token.
 // ==============================================================================
 
+// Use the provided live token default, or fallback to environment variable
 // @ts-ignore
-const PADDLE_CLIENT_TOKEN = process.env.PADDLE_CLIENT_TOKEN || '';
+const PADDLE_CLIENT_TOKEN = process.env.PADDLE_CLIENT_TOKEN || 'live_6889baec8a413be6df91f37a005';
 
 if (!PADDLE_CLIENT_TOKEN) {
   console.warn("⚠️ PADDLE_CLIENT_TOKEN is missing. Payment features will not work.");
 }
 
 export const PADDLE_PRODUCT_IDS = {
-  // [TODO] 여기에 본인의 Paddle Sandbox Price ID를 입력하세요.
-  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k',
-  TEAM_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk'
+  // [CRITICAL TODO] 아래 ID를 Paddle Dashboard > Catalog > Live Prices에서 확인한 실제 ID로 교체하세요.
+  // 현재 값은 Sandbox용이므로 Live 결제 시 "Product not found" 에러가 발생합니다.
+  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k', 
+  TEAM_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk' 
 };
 
 // Store the callback to be executed upon successful payment
@@ -36,22 +37,23 @@ let isInitialized = false;
 const performPaddleSetup = () => {
   if (isInitialized) return;
 
-  // Add explicit check inside setup
   if (!PADDLE_CLIENT_TOKEN) {
     console.warn("⚠️ Skipping Paddle initialization: PADDLE_CLIENT_TOKEN is missing.");
     return;
   }
 
   try {
-    const isSandbox = PADDLE_CLIENT_TOKEN.startsWith('test_');
+    const isSandbox = PADDLE_CLIENT_TOKEN.trim().startsWith('test_');
     
     if (isSandbox) {
       window.Paddle.Environment.set("sandbox");
       console.log("🔧 Paddle Environment set to 'sandbox'");
+    } else {
+      console.log("🚀 Paddle Environment set to 'live'");
     }
 
     window.Paddle.Initialize({ 
-      token: PADDLE_CLIENT_TOKEN,
+      token: PADDLE_CLIENT_TOKEN.trim(),
       eventCallback: (data: any) => {
         // Only log important events to avoid console clutter
         if (data.name === 'checkout.completed' || data.name === 'checkout.warning') {

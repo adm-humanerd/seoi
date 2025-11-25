@@ -245,53 +245,74 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
   };
 
   const handleUrlAdd = async () => {
-    const url = urlInput.trim();
+    // Support multiple URLs separated by newline or comma
+    const urls = urlInput.split(/[\n,]+/).map(u => u.trim()).filter(u => u);
     
-    if (!url) {
+    if (urls.length === 0) {
       setValidationErrors({ url: "URL을 입력해주세요." });
       return;
     }
     
-    // URL Validation
-    try {
-      const parsedUrl = new URL(url);
-      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-        setValidationErrors({ url: "http:// 또는 https:// 로 시작하는 올바른 URL을 입력해주세요." });
-        return;
-      }
-    } catch (e) {
-      setValidationErrors({ url: "유효하지 않은 URL 형식입니다. (예: https://example.com)" });
+    // Validate URLs
+    const invalidUrls: string[] = [];
+    for (const url of urls) {
+       try {
+         const parsedUrl = new URL(url);
+         if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+            invalidUrls.push(url);
+         }
+       } catch {
+         invalidUrls.push(url);
+       }
+    }
+
+    if (invalidUrls.length > 0) {
+      setValidationErrors({ url: `유효하지 않은 URL이 포함되어 있습니다: ${invalidUrls.slice(0,3).join(', ')}${invalidUrls.length > 3 ? '...' : ''}` });
       return;
     }
     
     setValidationErrors({});
-    setProcessingStatus("Google Search Grounding을 통해 콘텐츠 분석 중...");
     setErrorMessage(null);
+    
+    const failedUrls: string[] = [];
+    let processedCount = 0;
 
-    try {
-      const { title, content, links } = await extractContentFromUrl(url);
-      
-      onAddSource({
-        id: Date.now().toString(),
-        title: title || url,
-        content: content,
-        type: 'url',
-        category: category,
-        dateAdded: Date.now(),
-        metadata: { url: url, links }
-      });
-      setUrlInput('');
-    } catch (error: any) {
-      console.error(error);
-      let msg = "오류가 발생했습니다.";
-      if (error.message === "INVALID_URL_FORMAT" || error.message === "INVALID_URL_PROTOCOL") msg = "유효하지 않은 URL 형식입니다.";
-      else if (error.message === "SAFETY_ERROR") msg = "AI 안전 정책에 의해 차단되었습니다.";
-      else if (error.message === "NO_CONTENT") msg = "URL 내용을 파싱할 수 없습니다.";
-      else if (error.message === "CONTENT_NOT_FOUND") msg = "페이지를 찾을 수 없습니다 (404).";
-      
+    for (const url of urls) {
+       setProcessingStatus(`URL 분석 중 (${processedCount + 1}/${urls.length}): ${url.substring(0, 30)}...`);
+       
+       try {
+         const { title, content, links } = await extractContentFromUrl(url);
+         
+         onAddSource({
+           id: Date.now().toString() + Math.random().toString(36).substring(2, 5),
+           title: title || url,
+           content: content,
+           type: 'url',
+           category: category,
+           dateAdded: Date.now(),
+           metadata: { url: url, links }
+         });
+       } catch (error: any) {
+         console.error(`Failed URL: ${url}`, error);
+         failedUrls.push(url);
+       }
+       processedCount++;
+    }
+
+    setProcessingStatus(null);
+
+    if (failedUrls.length > 0) {
+      let msg = `${failedUrls.length}개의 URL 처리 실패`;
+      // Check for specific error types if needed, but generic is fine for batch
+      if (failedUrls.length === 1) {
+         msg += ": 콘텐츠를 추출할 수 없거나 접근이 차단되었습니다.";
+      }
       setErrorMessage(msg);
-    } finally {
-      setProcessingStatus(null);
+      // Retain failed URLs in input for easier retry
+      const separator = isWidget ? ', ' : '\n';
+      setUrlInput(failedUrls.join(separator));
+    } else {
+      setUrlInput(''); // Clear only on full success
     }
   };
 
@@ -521,8 +542,14 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
 
             {tab === 'url' && (
               <div className="space-y-3">
-                <div className="bg-brand-light p-2 rounded text-xs border border-brand-sage/20 text-brand-black/80">Google Search를 사용하여 URL의 최신 내용을 가져옵니다.</div>
-                <input type="text" placeholder="https://..." value={urlInput} onChange={(e) => setUrlInput(e.target.value)} className={`w-full px-3 py-2 border rounded-md text-sm ${validationErrors.url ? 'border-brand-red' : 'border-slate-300'}`} disabled={isProcessing} />
+                <div className="bg-brand-light p-2 rounded text-xs border border-brand-sage/20 text-brand-black/80">Google Search를 사용하여 URL의 최신 내용을 가져옵니다. 여러 URL을 입력할 수 있습니다.</div>
+                <textarea 
+                  placeholder="https://example.com&#10;https://another-url.com" 
+                  value={urlInput} 
+                  onChange={(e) => setUrlInput(e.target.value)} 
+                  className={`w-full px-3 py-2 border rounded-md text-sm h-24 resize-y ${validationErrors.url ? 'border-brand-red' : 'border-slate-300'}`} 
+                  disabled={isProcessing} 
+                />
                 {validationErrors.url && <p className="text-xs text-brand-red mt-1">{validationErrors.url}</p>}
                 <button onClick={handleUrlAdd} disabled={isProcessing} className="w-full px-4 py-2 bg-brand-red text-white rounded-md text-sm font-medium hover:bg-red-700 transition-colors">URL 추출하기</button>
               </div>
@@ -551,7 +578,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ sources, onAddSour
                 <div className="relative">
                   <input 
                     type="text" 
-                    placeholder="빠른 URL 추가..." 
+                    placeholder="URL 입력 (여러 개는 콤마로 구분)" 
                     value={urlInput} 
                     onChange={(e) => setUrlInput(e.target.value)} 
                     className="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 focus:bg-white focus:ring-1 focus:ring-brand-sage transition-all outline-none"

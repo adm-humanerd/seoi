@@ -75,6 +75,14 @@ export const uploadBlogImage = async (file: File): Promise<string> => {
 
   if (uploadError) {
     console.error("Upload error:", uploadError);
+    
+    // Help user identify missing bucket issue
+    if (uploadError.message.includes("Bucket not found") || uploadError.message.includes("row not found")) {
+      const msg = "Supabase Storage에 'blog-assets' 버킷이 존재하지 않습니다. SQL Editor에서 버킷 생성 스크립트를 실행해주세요.";
+      console.warn(msg);
+      alert(msg);
+    }
+    
     throw new Error(`이미지 업로드 실패: ${uploadError.message}`);
   }
 

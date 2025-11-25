@@ -316,8 +316,9 @@ export const BlogEditorPage: React.FC = () => {
             event.preventDefault();
             handleImageUpload(file).then(url => {
               if (url) {
+                const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
                 const { schema } = view.state;
-                const node = schema.nodes.image.create({ src: url });
+                const node = schema.nodes.image.create({ src: url, alt });
                 const transaction = view.state.tr.replaceSelectionWith(node);
                 view.dispatch(transaction);
               }
@@ -334,8 +335,9 @@ export const BlogEditorPage: React.FC = () => {
             event.preventDefault();
             handleImageUpload(file).then(url => {
               if (url) {
+                const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
                 const { schema } = view.state;
-                const node = schema.nodes.image.create({ src: url });
+                const node = schema.nodes.image.create({ src: url, alt });
                 const transaction = view.state.tr.replaceSelectionWith(node);
                 view.dispatch(transaction);
               }
@@ -407,7 +409,8 @@ export const BlogEditorPage: React.FC = () => {
     if (file && editor) {
       handleImageUpload(file).then(url => {
         if (url) {
-          editor.chain().focus().setImage({ src: url }).run();
+          const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+          editor.chain().focus().setImage({ src: url, alt }).run();
         }
       });
     }

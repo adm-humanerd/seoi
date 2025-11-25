@@ -277,17 +277,27 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
   }
 
   const prompt = `
-    Access this URL: ${url}
+    You are an intelligent web scraper and content analyzer.
+    Access the following URL: ${url}
+
+    Your goal is to extract the core content for a Knowledge Base.
     
-    Task:
-    1. Extract the main title of the page or video.
-    2. Extract the full main content text. If it's a video, provide a detailed transcript or comprehensive summary.
+    1. **Title**: Identify the main title of the page, article, or video.
+    2. **Content**: Extract the full body text. 
+       - If it's a blog/article, get the full article text.
+       - If it's a YouTube video, provide a detailed transcript or a comprehensive summary of the video content.
+       - If it's a product page, extract the description and key specs.
+       - Ignore navigation menus, footers, ads, sidebars, cookie banners, and popups.
     
-    Output Format:
-    TITLE: [Title]
-    CONTENT_START
-    [Content]
-    CONTENT_END
+    Format your response EXACTLY as follows using the delimiters:
+    
+    [[TITLE_START]]
+    (Insert Title Here)
+    [[TITLE_END]]
+    
+    [[CONTENT_START]]
+    (Insert Full Content Here)
+    [[CONTENT_END]]
   `;
 
   const ai = getGenAI();
@@ -302,6 +312,7 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
 
     const text = response.text || "";
     
+    // Extract Grounding Links
     const links: string[] = [];
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
     if (chunks) {
@@ -311,10 +322,18 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
     }
     const uniqueLinks = Array.from(new Set(links));
 
-    const titleMatch = text.match(/TITLE:\s*(.*)/);
-    const title = titleMatch ? titleMatch[1].trim() : "Untitled Source";
-    const contentMatch = text.match(/CONTENT_START([\s\S]*?)CONTENT_END/);
-    let content = contentMatch ? contentMatch[1].trim() : text.replace(/TITLE:.*\n?/, '').trim();
+    // Robust Parsing using Delimiters
+    const titleMatch = text.match(/\[\[TITLE_START\]\]([\s\S]*?)\[\[TITLE_END\]\]/);
+    const contentMatch = text.match(/\[\[CONTENT_START\]\]([\s\S]*?)\[\[CONTENT_END\]\]/);
+
+    // Fallback if delimiters are missing (model didn't follow instructions perfectly)
+    const title = titleMatch ? titleMatch[1].trim() : (text.match(/Title:\s*(.*)/i)?.[1]?.trim() || "Untitled URL Source");
+    let content = contentMatch ? contentMatch[1].trim() : text.replace(/\[\[.*?\]\]/g, '').trim();
+
+    if (!content || content.length < 10) {
+       // Last resort fallback
+       content = text; 
+    }
 
     if (!content) throw new Error("NO_CONTENT");
 
@@ -601,7 +620,12 @@ export const generateContent = async (
     
     // Take a large chunk, effectively full text for most articles
     const contentChunk = item.source.content.substring(0, MAX_SOURCE_CHARS);
-    const contextEntry = `[Source (Relevance: ${item.score.toFixed(1)}): ${item.source.title}]\n${contentChunk}`;
+    
+    // Include Source URL if available for better referencing
+    const sourceUrl = item.source.metadata?.url || item.source.metadata?.links?.[0] || '';
+    const sourceRef = sourceUrl ? ` (${sourceUrl})` : '';
+
+    const contextEntry = `[Source (Relevance: ${item.score.toFixed(1)}): ${item.source.title}${sourceRef}]\n${contentChunk}`;
     
     selectedContextParts.push(contextEntry);
     currentChars += contextEntry.length;

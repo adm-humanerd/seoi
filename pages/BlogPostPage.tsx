@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import parse from 'html-react-parser';
 import * as DOMPurifyModule from 'dompurify';
 import { getPost } from '../services/blogService.ts';
@@ -46,6 +47,10 @@ export const BlogPostPage: React.FC = () => {
   if (!post) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center">
+        <Helmet>
+          <title>글을 찾을 수 없습니다 | SEO-i</title>
+          <meta name="robots" content="noindex" />
+        </Helmet>
         <h1 className="text-2xl font-bold mb-4">글을 찾을 수 없습니다.</h1>
         <Link to="/blog" className="text-brand-sage hover:underline">목록으로 돌아가기</Link>
       </div>
@@ -53,12 +58,55 @@ export const BlogPostPage: React.FC = () => {
   }
 
   // Sanitize the content before rendering to prevent XSS
-  // Check if DOMPurify is a function (factory) or object (instance)
   const sanitizer = typeof DOMPurify === 'function' ? DOMPurify(window) : DOMPurify;
   const sanitizedContent = sanitizer.sanitize(post.content);
 
+  // SEO Schema (BlogPosting)
+  const plainTextExcerpt = post.excerpt || post.content.replace(/<[^>]+>/g, '').substring(0, 160);
+  const postUrl = `${window.location.origin}/blog/${post.id}`;
+  
+  const postingSchema = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": post.title,
+    "description": plainTextExcerpt,
+    "image": "https://i.postimg.cc/y8ZtBqrf/seoi_logo_no_bg.png", // Default Image if no cover
+    "author": {
+      "@type": "Organization",
+      "name": "SEO-i Team",
+      "url": window.location.origin
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "SEO-i",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://i.postimg.cc/y8ZtBqrf/seoi_logo_no_bg.png"
+      }
+    },
+    "datePublished": post.created_at,
+    "dateModified": post.updated_at || post.created_at,
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": postUrl
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white">
+      <Helmet>
+        <title>{post.title} | SEO-i Blog</title>
+        <meta name="description" content={plainTextExcerpt} />
+        <meta property="og:title" content={post.title} />
+        <meta property="og:description" content={plainTextExcerpt} />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content={postUrl} />
+        <meta property="article:published_time" content={post.created_at} />
+        <script type="application/ld+json">
+          {JSON.stringify(postingSchema)}
+        </script>
+      </Helmet>
+
       <PublicNavbar />
       
       <article className="max-w-3xl mx-auto px-6 py-20">
