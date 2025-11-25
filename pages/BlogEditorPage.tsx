@@ -58,6 +58,7 @@ const CommandList = React.forwardRef((props: any, ref) => {
             key={index}
             className={`w-full text-left px-3 py-2 flex items-center gap-3 hover:bg-slate-100 transition-colors ${index === selectedIndex ? 'bg-brand-sage/10 text-brand-black' : 'text-slate-600'}`}
             onClick={() => selectItem(index)}
+            onMouseDown={(e) => e.preventDefault()}
           >
             <div className={`w-8 h-8 flex items-center justify-center rounded border ${index === selectedIndex ? 'border-brand-sage bg-white' : 'border-slate-200 bg-slate-50'}`}>
               {item.icon}
@@ -244,15 +245,6 @@ export const BlogEditorPage: React.FC = () => {
     setIsUploading(true);
     try {
       const url = await uploadBlogImage(file);
-      // We use a custom event or check editor ref to insert, but since we are inside component
-      // we need access to 'editor' instance.
-      // NOTE: editor instance is available below from useEditor hook, but handleImageUpload is defined before.
-      // We'll fix this by using a ref or moving function inside.
-      // Actually, we can just access `editor` if we define this after useEditor, but useEditor depends on extensions.
-      // SOLUTION: We'll use a Ref for the editor to access it inside the async callback if needed,
-      // OR we just assume this function is called when editor is ready.
-      // For the slash command trigger, we need to pass this handler or handle insertion there.
-      // Let's keep it simple: The input change handler will access 'editor' from state/hook.
       return url;
     } catch (error) {
       alert("이미지 업로드에 실패했습니다.");

@@ -192,6 +192,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
     }
   };
 
+  const itemToDeleteObj = itemToDelete ? history.find(item => item.id === itemToDelete) : null;
+
   return (
     <>
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 h-full flex flex-col relative overflow-hidden">
@@ -409,7 +411,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
       {/* Custom Modal for Delete Confirmation */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={cancelDelete}></div>
           <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-md w-full p-6 animate-[slideIn_0.2s_ease-out]">
             <div className="flex items-start gap-4 mb-4">
@@ -419,7 +421,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
               <div>
                 <h3 className="text-lg font-bold text-brand-black">콘텐츠 삭제</h3>
                 <p className="text-sm text-slate-600 mt-1">
-                  정말로 이 콘텐츠를 삭제하시겠습니까? 삭제된 콘텐츠는 복구할 수 없습니다.
+                  {itemToDeleteObj ? (
+                    <>
+                      '<span className="font-bold text-brand-black">{itemToDeleteObj.originalTopic}</span>' 콘텐츠를 정말 삭제하시겠습니까?
+                    </>
+                  ) : (
+                    "정말로 이 콘텐츠를 삭제하시겠습니까?"
+                  )}
+                  <br/>삭제된 데이터는 복구할 수 없습니다.
                 </p>
               </div>
             </div>
