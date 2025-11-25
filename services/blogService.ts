@@ -59,3 +59,30 @@ export const deletePost = async (id: string) => {
    const { error } = await supabase.from('posts').delete().eq('id', id);
    if (error) throw error;
 };
+
+/**
+ * Uploads a file to Supabase Storage 'blog-assets' bucket
+ * Returns the public URL
+ */
+export const uploadBlogAsset = async (file: File): Promise<string> => {
+  // 1. Sanitize filename
+  const fileExt = file.name.split('.').pop();
+  const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+  const filePath = `${fileName}`;
+
+  // 2. Upload
+  const { error: uploadError } = await supabase.storage
+    .from('blog-assets')
+    .upload(filePath, file);
+
+  if (uploadError) {
+    throw new Error(`Upload failed: ${uploadError.message}`);
+  }
+
+  // 3. Get Public URL
+  const { data } = supabase.storage
+    .from('blog-assets')
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+};
