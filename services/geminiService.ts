@@ -1,5 +1,6 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
-import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider } from "../types.ts";
+import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
 // @ts-ignore
 import mammoth from "mammoth";
@@ -577,60 +578,43 @@ export const generateContent = async (
   const styleSources = sources.filter(s => s.category === 'STYLE');
 
   // --- RELEVANCE SCORING LOGIC ---
-  // To solve trust issues with large datasets, we don't just take the top 10.
-  // We score them by relevance to the 'topic'.
   const scoredKnowledge = knowledgeSources.map(source => {
     const keywords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 1);
     let score = 0;
     const titleLower = source.title.toLowerCase();
     const contentLower = source.content.toLowerCase();
 
-    // Scoring Rules:
-    // 1. Title Match (High Priority)
     keywords.forEach(word => {
       if (titleLower.includes(word)) score += 5;
     });
 
-    // 2. Content Density (Medium Priority)
-    // Count occurrences of keywords in the first 5000 chars for speed
     const checkContent = contentLower.substring(0, 5000);
     keywords.forEach(word => {
       const matches = checkContent.split(word).length - 1;
       score += matches;
     });
 
-    // 3. Recency (Low Priority Boost)
-    // Add small points for recency (0-5 points) to break ties
     const daysOld = (Date.now() - source.dateAdded) / (1000 * 60 * 60 * 24);
     score += Math.max(0, 5 - (daysOld * 0.1));
 
     return { source, score };
   });
 
-  // Sort by score desc
   scoredKnowledge.sort((a, b) => b.score - a.score);
 
   // --- CONTEXT ASSEMBLY ---
-  // We utilize a larger context window (up to ~200,000 chars for safety in web transport)
-  // instead of the old 3,000 limit.
   const MAX_TOTAL_CONTEXT_CHARS = 200000;
-  const MAX_SOURCE_CHARS = 30000; // Increased from 3,000 to 30,000 per source
+  const MAX_SOURCE_CHARS = 30000; 
   
   let currentChars = 0;
   const selectedContextParts: string[] = [];
 
   for (const item of scoredKnowledge) {
     if (currentChars >= MAX_TOTAL_CONTEXT_CHARS) break;
-    
-    // Take a large chunk, effectively full text for most articles
     const contentChunk = item.source.content.substring(0, MAX_SOURCE_CHARS);
-    
-    // Include Source URL if available for better referencing
     const sourceUrl = item.source.metadata?.url || item.source.metadata?.links?.[0] || '';
     const sourceRef = sourceUrl ? ` (${sourceUrl})` : '';
-
     const contextEntry = `[Source (Relevance: ${item.score.toFixed(1)}): ${item.source.title}${sourceRef}]\n${contentChunk}`;
-    
     selectedContextParts.push(contextEntry);
     currentChars += contextEntry.length;
   }
@@ -671,7 +655,6 @@ export const generateContent = async (
     const ai = getGenAI();
     
     if (onStream) {
-      // Streaming implementation
       const response = await ai.models.generateContentStream({
         model: 'gemini-3-pro-preview',
         contents: userPrompt,
@@ -692,7 +675,6 @@ export const generateContent = async (
       }
       return fullText || "생성 실패";
     } else {
-      // Standard implementation
       const response = await ai.models.generateContent({
         model: 'gemini-3-pro-preview',
         contents: userPrompt,
@@ -709,7 +691,7 @@ export const generateContent = async (
   // 2. OpenAI
   else if (provider === 'OPENAI') {
     const res = await callOpenAICompatible(apiKey || '', 'https://api.openai.com/v1', 'gpt-4o', systemPrompt, userPrompt);
-    if (onStream) onStream(res); // Fake stream for consistency
+    if (onStream) onStream(res);
     return res;
   }
 
@@ -742,6 +724,180 @@ export const generateContent = async (
   }
 
   return "Provider not supported";
+};
+
+/**
+ * --------------------------------------------------------------------------------
+ * LONG FORM BLOG GENERATION FUNCTIONS
+ * --------------------------------------------------------------------------------
+ */
+
+// 1. Generate Outline (Table of Contents)
+export const generateBlogOutline = async (topic: string, profile: DigitalTwinProfile): Promise<OutlineItem[]> => {
+  const ai = getGenAI();
+  const prompt = `
+    Create a detailed blog post outline for the topic: "${topic}".
+    The target audience is: ${profile.targetAudience}.
+    The tone should be: ${profile.tone.join(', ')}.
+    
+    Structure the outline with 4 to 8 distinct chapters/sections.
+    Each section needs a title and a brief description of what to cover.
+    
+    Return ONLY a JSON array.
+  `;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash', // Fast model for outline
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            id: { type: Type.STRING },
+            title: { type: Type.STRING },
+            description: { type: Type.STRING },
+          },
+          required: ["id", "title", "description"]
+        }
+      }
+    }
+  });
+
+  return JSON.parse(response.text || "[]");
+};
+
+// 2. Generate Section Content
+export const generateBlogSection = async (
+  topic: string,
+  section: OutlineItem,
+  profile: DigitalTwinProfile,
+  previousContentSummary: string,
+  sources: SourceMaterial[]
+): Promise<string> => {
+  const ai = getGenAI();
+  
+  // Reuse context logic (Simplified for section)
+  const knowledgeText = sources
+    .filter(s => s.category === 'KNOWLEDGE')
+    .map(s => s.content.substring(0, 5000))
+    .join("\n\n");
+  
+  const prompt = `
+    You are writing a section for a long-form blog post.
+    Topic: "${topic}"
+    Current Section: "${section.title}" - ${section.description}
+    
+    Author Style (Digital Twin):
+    - Tone: ${profile.tone.join(', ')}
+    - Keywords: ${profile.keywords.join(', ')}
+    - Sentence Structure: ${profile.sentenceStructure}
+
+    Context from previous sections:
+    ${previousContentSummary || "This is the first section."}
+
+    Knowledge Base:
+    ${knowledgeText.substring(0, 20000)}
+
+    Task:
+    Write the body content for this section.
+    - Do NOT write a general introduction or conclusion for the whole post.
+    - Focus ONLY on this section's topic.
+    - Write about 300-500 words.
+    - Use Markdown formatting.
+  `;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-3-pro-preview', // High quality for writing
+    contents: prompt,
+    config: {
+      temperature: 0.7,
+      thinkingConfig: { thinkingBudget: 1024 }
+    }
+  });
+
+  return response.text || "";
+};
+
+// 3. Generate Final Metadata (Title, Intro, Outro, Summary)
+export const generateBlogMetadata = async (
+  fullBodyText: string,
+  profile: DigitalTwinProfile
+): Promise<{ title: string; intro: string; outro: string; summary: string }> => {
+  const ai = getGenAI();
+  const prompt = `
+    Based on the following blog post body, generate the missing pieces to complete the article.
+    
+    Body Content:
+    ${fullBodyText.substring(0, 30000)}... (truncated)
+
+    Author Style: ${profile.tone.join(', ')}
+
+    Requirements:
+    1. Title: Catchy, under 60 characters, click-worthy.
+    2. Intro: A hook (100 words) that introduces the topic and matches the body's flow.
+    3. Outro: A conclusion (100 words) that summarizes and gives a call to action.
+    4. Summary: 3-5 bullet points summarizing the key takeaways.
+
+    Return JSON.
+  `;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          intro: { type: Type.STRING },
+          outro: { type: Type.STRING },
+          summary: { type: Type.STRING },
+        },
+        required: ["title", "intro", "outro", "summary"]
+      }
+    }
+  });
+
+  return JSON.parse(response.text || "{}");
+};
+
+// 4. Generate Thumbnail Image
+export const generateBlogThumbnail = async (topic: string, summary: string): Promise<string | null> => {
+  const ai = getGenAI();
+  const prompt = `
+    Create a high-quality, minimalistic, and professional blog post thumbnail image.
+    Topic: ${topic}
+    Context: ${summary}
+    Style: Modern, abstract, clean lines, suitable for a tech or business blog. No text on image.
+  `;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-image', // Or 'imagen-3.0-generate-001' if available/preferred
+      contents: { parts: [{ text: prompt }] },
+      config: {
+        imageConfig: {
+          aspectRatio: "16:9",
+          // imageSize: "1K" // Only for Pro model
+        }
+      }
+    });
+
+    // Check for inline data (Base64)
+    for (const part of response.candidates?.[0]?.content?.parts || []) {
+      if (part.inlineData) {
+        return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+      }
+    }
+    return null;
+  } catch (e) {
+    console.error("Image generation failed", e);
+    return null;
+  }
 };
 
 /**

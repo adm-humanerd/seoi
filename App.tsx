@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -6,6 +7,7 @@ import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
 import { ContentGenerator } from './components/ContentGenerator.tsx';
 import { HistoryPage } from './components/HistoryPage.tsx';
+import { LongFormGenerator } from './components/LongFormGenerator.tsx'; // Import new component
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
@@ -398,6 +400,14 @@ const Dashboard: React.FC = () => {
       viewMode={viewMode}
     />
   );
+  
+  const renderLongForm = () => (
+    <LongFormGenerator 
+      profiles={profiles}
+      sources={sources}
+      activeProfileId={activeProfileId}
+    />
+  );
 
   const renderHistory = () => (
     <HistoryPage
@@ -508,6 +518,11 @@ const Dashboard: React.FC = () => {
                      to="/app" 
                      label="Dashboard" 
                      icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>}
+                   />
+                   <SidebarLink 
+                     to="/app/long-form" 
+                     label="Long-Form Writer" 
+                     icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>}
                    />
                    <SidebarLink 
                      to="/app/sources" 
@@ -694,6 +709,7 @@ const Dashboard: React.FC = () => {
                 <Route path="/sources" element={<div className="h-full">{renderSources('full')}</div>} />
                 <Route path="/style" element={<div className="h-full">{renderStyle('full')}</div>} />
                 <Route path="/history" element={<div className="h-full">{renderHistory()}</div>} />
+                <Route path="/long-form" element={<div className="h-full">{renderLongForm()}</div>} />
              </Routes>
           </div>
        </main>

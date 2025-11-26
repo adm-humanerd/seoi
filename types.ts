@@ -1,4 +1,5 @@
 
+
 export enum ContentType {
   BLOG = 'BLOG',
   INSTAGRAM = 'INSTAGRAM',
@@ -73,3 +74,23 @@ export interface BlogPost {
 }
 
 export type AiProvider = 'GEMINI' | 'OPENAI' | 'CLAUDE' | 'GROK' | 'PERPLEXITY' | 'OLLAMA';
+
+// --- Long Form Types ---
+export interface OutlineItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface LongFormState {
+  step: 'TOPIC' | 'OUTLINE' | 'GENERATING' | 'REVIEW';
+  topic: string;
+  outline: OutlineItem[];
+  generatedSections: Record<string, string>; // Map outline ID to content
+  finalTitle?: string;
+  finalIntro?: string;
+  finalOutro?: string;
+  summary?: string;
+  thumbnailUrl?: string;
+  progress: number;
+}
