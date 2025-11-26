@@ -23,7 +23,8 @@ const ADMIN_UIDS = [
   '3034a553-d016-4f0a-96ce-1af20e6b9ca5', // Original Admin
   'e9e6462a-3dc9-4bd5-9ffe-c6550512c561', // New Admin
   'a39113d7-845e-4d9f-a392-1206d3e4837a', // Requested User 1
-  '8ca85505-1d8a-4df4-bc8f-9a1dab84b7de'  // Requested User 2
+  '8ca85505-1d8a-4df4-bc8f-9a1dab84b7de', // Requested User 2
+  'f67e26fe-fcd7-4099-bf2b-3e915c60b66a'  // Special Access (Unlimited)
 ];
 
 const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000; // 14 Days
