@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlanTier, UserSubscription } from '../types.ts';
@@ -6,28 +7,38 @@ import { useAuth } from './AuthContext.tsx';
 
 interface SubscriptionContextType {
   subscription: UserSubscription;
-  daysRemaining: number | null; 
+  daysRemaining: number | null; // Days left in Trial
+  graceDaysRemaining: number | null; // Days left in Grace Period (post-expiry)
   canGenerate: boolean;
   canAddProfile: boolean;
   upgradeToPlan: (tier: PlanTier) => void;
   incrementUsage: () => void;
   resetUsage: () => void;
+  markDataAsWiped: () => void;
 }
 
 const PRO_LIMIT = 50;
-const FREE_LIMIT = 5;
+const TRIAL_LIMIT = 50; // Give them full PRO experience during trial
 const ADMIN_UIDS = [
   '3034a553-d016-4f0a-96ce-1af20e6b9ca5', // Original Admin
-  'e9e6462a-3dc9-4bd5-9ffe-c6550512c561'  // New Admin
+  'e9e6462a-3dc9-4bd5-9ffe-c6550512c561', // New Admin
+  'a39113d7-845e-4d9f-a392-1206d3e4837a', // Requested User 1
+  '8ca85505-1d8a-4df4-bc8f-9a1dab84b7de'  // Requested User 2
 ];
 
+const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000; // 14 Days
+const GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;    // 7 Days after expiration
+
+// Default is now PRO Trial, not Free
 const defaultSubscription: UserSubscription = {
-  tier: 'FREE',
+  tier: 'PRO',
+  status: 'TRIAL',
   trialStartDate: Date.now(),
   usageCount: 0,
-  usageLimit: FREE_LIMIT,
+  usageLimit: TRIAL_LIMIT,
   maxProfiles: 1,
   lastReset: Date.now(),
+  dataWiped: false,
 };
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
@@ -37,6 +48,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const navigate = useNavigate();
   const [subscription, setSubscription] = useState<UserSubscription>(defaultSubscription);
   const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
+  const [graceDaysRemaining, setGraceDaysRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -44,15 +56,15 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (ADMIN_UIDS.includes(user.id)) {
         const adminSub: UserSubscription = {
           tier: 'ADMIN',
-          trialStartDate: Date.now(), // Always valid
-          usageCount: 0, // Counts don't matter for admin, but we reset for cleanliness
-          usageLimit: 999999, // Effectively infinite
+          status: 'ACTIVE',
+          trialStartDate: Date.now(), 
+          usageCount: 0,
+          usageLimit: 999999,
           maxProfiles: 999,
           lastReset: Date.now(),
+          dataWiped: false,
         };
         setSubscription(adminSub);
-        // We don't save admin state to local storage to prevent it from persisting if they log out and another user logs in on the same machine (edge case), 
-        // or rather, we rely on the UID check every time.
         return;
       }
 
@@ -61,18 +73,63 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
       if (savedSubStr) {
         sub = JSON.parse(savedSubStr);
+        // Migration for existing users: if no status, assume TRIAL (or FREE users become PRO Trial)
+        if (!sub.status) {
+           sub.status = 'TRIAL';
+           sub.tier = 'PRO'; // Upgrade everyone to trial
+           sub.usageLimit = TRIAL_LIMIT;
+           if (!sub.trialStartDate) sub.trialStartDate = Date.now();
+        }
         if (!sub.lastReset) sub.lastReset = sub.trialStartDate || Date.now();
       } else {
-        sub = { ...defaultSubscription, trialStartDate: Date.now(), lastReset: Date.now() };
+        // New User: Start 14 Day Trial
+        sub = { 
+          ...defaultSubscription, 
+          trialStartDate: Date.now(), 
+          lastReset: Date.now(),
+          tier: 'PRO',
+          status: 'TRIAL',
+          usageLimit: TRIAL_LIMIT 
+        };
       }
 
       const now = Date.now();
+      const elapsed = now - sub.trialStartDate;
+
+      // Check Trial Expiration & Grace Period
+      if (sub.status === 'TRIAL') {
+        const remainingTrialMs = TRIAL_DURATION_MS - elapsed;
+        const remainingTrialDays = Math.ceil(remainingTrialMs / (1000 * 60 * 60 * 24));
+
+        setDaysRemaining(Math.max(0, remainingTrialDays));
+        setGraceDaysRemaining(null);
+
+        if (remainingTrialMs <= 0) {
+          sub.status = 'EXPIRED';
+          // Immediately calculate grace period upon switch
+          setDaysRemaining(0);
+          setGraceDaysRemaining(7); 
+        }
+      } else if (sub.status === 'EXPIRED') {
+        setDaysRemaining(0);
+        
+        // Calculate Grace Period (Total time since start minus trial duration)
+        // Or simply: (Trial + Grace) - Elapsed
+        const totalRetentionMs = TRIAL_DURATION_MS + GRACE_PERIOD_MS;
+        const remainingRetentionMs = totalRetentionMs - elapsed;
+        const remainingGraceDays = Math.ceil(remainingRetentionMs / (1000 * 60 * 60 * 24));
+        
+        setGraceDaysRemaining(Math.max(0, remainingGraceDays));
+      } else if (sub.status === 'ACTIVE') {
+        setDaysRemaining(null); // Infinite
+        setGraceDaysRemaining(null);
+      }
+
+      // Reset monthly usage counters if needed (for active subs)
       const oneMonthMs = 30 * 24 * 60 * 60 * 1000;
-      
-      if (now - (sub.lastReset || 0) > oneMonthMs) {
+      if (now - (sub.lastReset || 0) > oneMonthMs && sub.status === 'ACTIVE') {
         sub.usageCount = 0;
         sub.lastReset = now;
-        if (sub.tier === 'FREE') sub.usageLimit = FREE_LIMIT;
       }
 
       setSubscription(sub);
@@ -80,13 +137,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [user]);
 
-  useEffect(() => {
-    setDaysRemaining(null); 
-  }, [subscription]);
-
   const saveSubscription = (sub: UserSubscription) => {
     setSubscription(sub);
-    // Don't save for admin to avoid polluting local storage with admin rights if ID changes
     if (user && !ADMIN_UIDS.includes(user.id)) {
       localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
     }
@@ -94,12 +146,14 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const upgradeToPlan = (tier: PlanTier) => {
     if (!user) return; 
-    if (subscription.tier === 'ADMIN') return; // Admins don't need to upgrade
+    if (subscription.tier === 'ADMIN') return;
 
     const handleSuccess = () => {
-      let newSub = { ...subscription, tier };
+      let newSub = { ...subscription, tier, status: 'ACTIVE' as const };
       newSub.lastReset = Date.now();
       newSub.usageCount = 0;
+      // Reset wipe flag if they pay
+      newSub.dataWiped = false;
 
       if (tier === 'PRO') {
         newSub.usageLimit = PRO_LIMIT;
@@ -108,19 +162,20 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         newSub.usageLimit = 9999; 
         newSub.maxProfiles = 10;
       }
+      
+      setGraceDaysRemaining(null);
+      setDaysRemaining(null);
       saveSubscription(newSub);
       navigate('/upgrade-success');
     };
 
-    if (tier === 'FREE') return;
+    if (tier === 'FREE') return; // Should not happen in new model
 
     const productId = tier === 'PRO' ? PADDLE_PRODUCT_IDS.PRO_MONTHLY : PADDLE_PRODUCT_IDS.TEAM_MONTHLY;
     openPaddleCheckout(productId, user.email || '', handleSuccess);
   };
 
   const incrementUsage = () => {
-    // Admins don't track usage limits, but we can increment the counter locally if we want, 
-    // or just ignore it. Let's increment for visual feedback but it won't block.
     const newSub = { ...subscription, usageCount: subscription.usageCount + 1 };
     saveSubscription(newSub);
   };
@@ -130,19 +185,31 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     saveSubscription(newSub);
   };
 
+  const markDataAsWiped = () => {
+    const newSub = { ...subscription, dataWiped: true };
+    saveSubscription(newSub);
+  };
+
   const isUsageLimitReached = subscription.usageCount >= subscription.usageLimit;
-  const canGenerate = !isUsageLimitReached || subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
-  const canAddProfile = subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
+  
+  // CORE CHANGE: Can Generate if (Not Limit Reached AND Not Expired) OR (Team/Admin)
+  const isExpired = subscription.status === 'EXPIRED';
+  const canGenerate = (!isUsageLimitReached && !isExpired) || subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
+  
+  // Allow adding profile only if not expired (Team gets more)
+  const canAddProfile = !isExpired && (subscription.tier === 'TEAM' || subscription.tier === 'ADMIN');
 
   return (
     <SubscriptionContext.Provider value={{
       subscription,
       daysRemaining,
+      graceDaysRemaining,
       canGenerate,
       canAddProfile,
       upgradeToPlan,
       incrementUsage,
-      resetUsage
+      resetUsage,
+      markDataAsWiped
     }}>
       {children}
     </SubscriptionContext.Provider>

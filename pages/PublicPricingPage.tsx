@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -14,6 +15,7 @@ export const PublicPricingPage: React.FC = () => {
     // Logged Out State
     if (!user) {
       if (tier === 'FREE') {
+        // Free trial redirect
         return (
           <Link to="/login" className="block w-full py-3 rounded-lg border border-brand-black text-brand-black font-bold text-center hover:bg-slate-50 transition-colors">
             {label}
@@ -30,18 +32,6 @@ export const PublicPricingPage: React.FC = () => {
     // Logged In State
     const isActive = currentTier === tier || (currentTier === 'ADMIN');
     
-    // For Free Tier when Logged In
-    if (tier === 'FREE') {
-       return (
-        <button 
-          disabled 
-          className="block w-full py-3 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 font-bold text-center cursor-not-allowed"
-        >
-          {isActive ? '현재 이용 중' : '기본 플랜'}
-        </button>
-       );
-    }
-
     // For Paid Tiers when Logged In
     if (isActive) {
       return (
@@ -70,30 +60,15 @@ export const PublicPricingPage: React.FC = () => {
       
       <section className="py-20 px-6 text-center">
         <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6">
-          합리적인 가격으로<br/>생산성을 극대화하세요.
+          14일간 무료로 모든 기능을 경험하세요.
         </h1>
         <p className="text-slate-500 max-w-2xl mx-auto mb-16 text-lg">
-          무료 플랜으로 시작하고 필요할 때 업그레이드하세요.
+          가입 즉시 Pro 기능이 14일간 제공됩니다. 체험 기간 종료 후 결제가 필요합니다.
         </p>
 
-        <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-8 text-left">
-          {/* Free Tier */}
-          <div className="border border-slate-200 rounded-2xl p-8 hover:border-brand-sage transition-all relative bg-slate-50/50">
-            <h3 className="text-xl font-bold text-slate-800 mb-2">Free Plan</h3>
-            <div className="text-4xl font-extrabold text-brand-black mb-6">₩0 <span className="text-base font-normal text-slate-500">/ 월</span></div>
-            <p className="text-sm text-slate-600 mb-8 h-10">SEO-i의 핵심 기능을 평생 무료로 체험하세요.</p>
-            
-            {renderButton('FREE', '무료로 시작하기')}
-
-            <ul className="mt-8 space-y-3 text-sm text-slate-700">
-              <li className="flex gap-2">✓ <b>월 5회</b> 콘텐츠 생성</li>
-              <li className="flex gap-2">✓ 스타일 분석 무제한</li>
-              <li className="flex gap-2">✓ 1개의 디지털 트윈 프로필</li>
-            </ul>
-          </div>
-
+        <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8 text-left">
           {/* Pro Tier */}
-          <div className="border-2 border-brand-black rounded-2xl p-8 relative shadow-2xl transform md:-translate-y-4 bg-white">
+          <div className="border-2 border-brand-black rounded-2xl p-8 relative shadow-2xl bg-white transform md:scale-105 z-10">
             <div className="absolute top-0 right-0 bg-brand-black text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">MOST POPULAR</div>
             <h3 className="text-xl font-bold text-brand-black mb-2">Pro</h3>
             <div className="text-4xl font-extrabold text-brand-black mb-6">₩39,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
@@ -102,6 +77,7 @@ export const PublicPricingPage: React.FC = () => {
             {renderButton('PRO', '지금 시작하기', () => upgradeToPlan('PRO'), true)}
 
             <ul className="mt-8 space-y-3 text-sm text-slate-700">
+              <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
               <li className="flex gap-2">✓ <b>월 50회</b> 콘텐츠 생성</li>
               <li className="flex gap-2">✓ 스타일 분석 무제한</li>
               <li className="flex gap-2">✓ 1개의 디지털 트윈 프로필</li>
@@ -110,7 +86,7 @@ export const PublicPricingPage: React.FC = () => {
           </div>
 
           {/* Team Tier */}
-          <div className="border border-slate-200 rounded-2xl p-8 hover:border-brand-sage transition-all bg-white">
+          <div className="border border-slate-200 rounded-2xl p-8 hover:border-brand-sage transition-all bg-white relative">
             <h3 className="text-xl font-bold text-brand-black mb-2">Team</h3>
             <div className="text-4xl font-extrabold text-brand-black mb-6">₩99,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
             <p className="text-sm text-slate-600 mb-8 h-10">여러 페르소나를 관리해야 하는 에이전시 및 팀.</p>
@@ -118,6 +94,7 @@ export const PublicPricingPage: React.FC = () => {
             {renderButton('TEAM', '팀 계정 생성', () => upgradeToPlan('TEAM'))}
 
             <ul className="mt-8 space-y-3 text-sm text-slate-700">
+              <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
               <li className="flex gap-2">✓ <b>무제한</b> 콘텐츠 생성</li>
               <li className="flex gap-2">✓ <b>최대 10개</b>의 멀티 프로필</li>
               <li className="flex gap-2">✓ 우선 고객 지원</li>
@@ -125,6 +102,21 @@ export const PublicPricingPage: React.FC = () => {
             </ul>
           </div>
         </div>
+        
+        <div className="mt-16 bg-slate-50 p-6 rounded-xl max-w-2xl mx-auto border border-slate-100">
+           <h3 className="font-bold text-brand-black mb-2">자주 묻는 질문</h3>
+           <div className="text-left space-y-4">
+              <div>
+                 <p className="font-bold text-sm text-slate-800">Q. 무료 체험 기간이 끝나면 어떻게 되나요?</p>
+                 <p className="text-sm text-slate-600">콘텐츠 생성 기능이 제한됩니다. 계속 사용하시려면 유료 플랜으로 업그레이드해야 합니다. 기존 데이터는 안전하게 보관됩니다.</p>
+              </div>
+              <div>
+                 <p className="font-bold text-sm text-slate-800">Q. 언제든지 취소할 수 있나요?</p>
+                 <p className="text-sm text-slate-600">네, 언제든지 구독을 취소할 수 있으며 추가 비용은 발생하지 않습니다.</p>
+              </div>
+           </div>
+        </div>
+
       </section>
     </div>
   );

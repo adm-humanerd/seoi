@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -36,7 +37,7 @@ export const PublicNavbar: React.FC = () => {
               to="/login" 
               className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
             >
-              무료로 시작하기
+              14일 무료 체험
             </Link>
           </>
         )}

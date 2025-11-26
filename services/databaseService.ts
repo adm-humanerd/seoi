@@ -1,3 +1,4 @@
+
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 
@@ -150,4 +151,24 @@ export const updateHistoryInDB = async (userId: string, item: GeneratedContent) 
 export const deleteHistoryFromDB = async (userId: string, id: string) => {
   const { error } = await supabase.from('history').delete().eq('id', id).eq('user_id', userId);
   if (error) throw error;
+};
+
+/**
+ * 4. DATA RETENTION (데이터 초기화)
+ * Deletes Profiles and Sources, but keeps the account and potentially history.
+ */
+export const wipeUserData = async (userId: string) => {
+  // Delete Profile
+  const { error: profError } = await supabase.from('profiles').delete().eq('user_id', userId);
+  if (profError) {
+    console.error("Failed to wipe profile", profError);
+    throw profError;
+  }
+
+  // Delete Sources
+  const { error: srcError } = await supabase.from('sources').delete().eq('user_id', userId);
+  if (srcError) {
+    console.error("Failed to wipe sources", srcError);
+    throw srcError;
+  }
 };

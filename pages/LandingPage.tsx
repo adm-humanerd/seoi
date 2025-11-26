@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -39,6 +40,7 @@ export const LandingPage: React.FC = () => {
             요금제 보기
           </Link>
         </div>
+        <p className="mt-4 text-sm text-slate-400">카드 등록 없이 바로 시작하세요.</p>
       </section>
 
       {/* Feature Section Placeholder */}

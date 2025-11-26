@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -9,7 +10,8 @@ import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
   fetchProfile, saveProfileToDB,
-  fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB 
+  fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB,
+  wipeUserData
 } from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
@@ -28,11 +30,12 @@ import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AppLogo } from './components/AppLogo.tsx';
+import { BillingNotification } from './components/BillingNotification.tsx';
 
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
-  const { canGenerate, incrementUsage, upgradeToPlan, subscription } = useSubscription();
+  const { canGenerate, incrementUsage, upgradeToPlan, subscription, daysRemaining, graceDaysRemaining, markDataAsWiped } = useSubscription();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -60,7 +63,34 @@ const Dashboard: React.FC = () => {
     const loadData = async () => {
       if (!user) return;
       setIsLoadingData(true);
+      
       try {
+        // --- Data Retention Policy Check ---
+        // Trial (14 days) + Grace (7 days) = 21 Days total retention before wipe
+        const RETENTION_MS = 21 * 24 * 60 * 60 * 1000;
+        const timeSinceStart = Date.now() - subscription.trialStartDate;
+        
+        if (subscription.status === 'EXPIRED' && timeSinceStart > RETENTION_MS && !subscription.dataWiped) {
+          console.log("Data retention period expired. Wiping user sources & profile...");
+          try {
+            await wipeUserData(user.id);
+            markDataAsWiped(); // Update subscription context state
+            
+            showToast("체험 종료 후 7일이 경과하여 소스 파일과 프로필 데이터가 초기화되었습니다.");
+            
+            // Only load history, clear other data in UI
+            const dbHistory = await fetchHistory(user.id);
+            setHistory(dbHistory);
+            setSources([]);
+            setProfile(null);
+            setIsLoadingData(false);
+            return; // Stop here, don't load sources/profile
+          } catch (e) {
+            console.error("Auto-wipe failed:", e);
+          }
+        }
+        // -----------------------------------
+
         // 1. Load Sources
         const dbSources = await fetchSources(user.id);
         setSources(dbSources);
@@ -88,7 +118,7 @@ const Dashboard: React.FC = () => {
     };
 
     loadData();
-  }, [user]);
+  }, [user, subscription.status]); // Depend on status to re-check if it changes
 
   // Check tutorial status on mount
   useEffect(() => {
@@ -365,6 +395,27 @@ const Dashboard: React.FC = () => {
         </div>
      );
   }
+  
+  // Logic to determine Trial Bar Color (Green -> Orange -> Red)
+  const isTrialCritical = subscription.status === 'TRIAL' && daysRemaining !== null && daysRemaining <= 3;
+  const isGraceCritical = subscription.status === 'EXPIRED';
+
+  let trialBarColor = "bg-brand-sage";
+  let trialBgColor = "bg-brand-sage/10";
+  let trialBorderColor = "border-brand-sage/20";
+  let trialTextColor = "text-brand-sage";
+
+  if (isTrialCritical) {
+    trialBarColor = "bg-orange-500";
+    trialBgColor = "bg-orange-50";
+    trialBorderColor = "border-orange-200";
+    trialTextColor = "text-orange-600";
+  } else if (isGraceCritical) {
+    trialBarColor = "bg-red-500";
+    trialBgColor = "bg-red-50";
+    trialBorderColor = "border-red-200";
+    trialTextColor = "text-red-600";
+  }
 
   return (
     <div className="flex h-screen bg-brand-light font-sans text-brand-black overflow-hidden relative">
@@ -374,7 +425,7 @@ const Dashboard: React.FC = () => {
             ${isSidebarCollapsed ? 'w-20' : 'w-64'}
           `}
        >
-          {/* Toggle Button - Floating on border, Centered with Header (h-16 = 64px, center ~32px, button h-6 = 24px, top-5 ~20px + 12 = 32px) */}
+          {/* Toggle Button */}
           <button 
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
             className={`absolute -right-3 top-5 z-50 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-400 hover:text-brand-sage hover:border-brand-sage shadow-sm transition-all duration-300 transform ${isSidebarCollapsed ? 'rotate-180' : ''}`}
@@ -431,6 +482,35 @@ const Dashboard: React.FC = () => {
              {/* Simple Usage Bar for Sidebar - Hidden when collapsed */}
              {!isSidebarCollapsed && (
                 <div className="mb-4 animate-[fadeIn_0.3s_ease-out]">
+                  
+                  {/* Trial Indicator */}
+                  {subscription.status === 'TRIAL' && (
+                    <div className={`mb-3 p-2 rounded-lg border ${trialBgColor} ${trialBorderColor}`}>
+                      <div className="flex justify-between items-center mb-1">
+                         <span className={`text-[10px] font-bold uppercase ${trialTextColor}`}>Free Trial</span>
+                         <span className={`text-[10px] font-bold ${isTrialCritical ? 'text-orange-600' : 'text-brand-black'}`}>{daysRemaining}일 남음</span>
+                      </div>
+                      <div className="w-full bg-white rounded-full h-1.5 overflow-hidden border border-slate-100">
+                         <div 
+                           className={`h-full rounded-full ${trialBarColor} transition-all duration-500`} 
+                           style={{ width: `${Math.max(0, Math.min(100, (daysRemaining || 0) / 14 * 100))}%` }}
+                         ></div>
+                      </div>
+                      {isTrialCritical && (
+                         <p className="text-[10px] font-bold text-orange-600 mt-1 text-center">결제 필요</p>
+                      )}
+                    </div>
+                  )}
+
+                  {subscription.status === 'EXPIRED' && (
+                    <div className="mb-3 p-2 bg-red-50 rounded-lg border border-red-200 text-center animate-pulse">
+                       <p className="text-xs font-extrabold text-red-600">⚠ 체험 만료</p>
+                       <p className="text-[10px] font-medium text-red-500 mt-1">
+                         {graceDaysRemaining !== null ? `${graceDaysRemaining}일 후 데이터 삭제` : '데이터 삭제 예정'}
+                       </p>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-1 uppercase">
                       <span>Usage</span>
                       <span>{subscription.tier === 'ADMIN' ? '∞' : (subscription.usageLimit === 9999 ? '∞' : `${subscription.usageCount}/${subscription.usageLimit}`)}</span>
@@ -447,7 +527,7 @@ const Dashboard: React.FC = () => {
              <div className="flex flex-col gap-2">
                <Link to="/pricing" className={`w-full flex items-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded hover:bg-slate-50 transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-100' : ''}`} title="Upgrade">
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                  {!isSidebarCollapsed && <span>Upgrade</span>}
+                  {!isSidebarCollapsed && <span>{subscription.status === 'EXPIRED' ? 'Upgrade Now' : 'Upgrade'}</span>}
                </Link>
              </div>
           </div>
@@ -455,6 +535,10 @@ const Dashboard: React.FC = () => {
 
        {/* Main Content */}
        <main className="flex-1 flex flex-col min-w-0 bg-brand-light relative z-0">
+          
+          {/* Notification Banner Inserted Here */}
+          <BillingNotification />
+
           <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-sm">
              <div className="flex items-center gap-2">
                <h1 className="text-lg font-bold text-brand-black">Project: My Persona</h1>
@@ -462,12 +546,12 @@ const Dashboard: React.FC = () => {
              </div>
              
              <div className="flex items-center gap-3">
-                {subscription.tier === 'FREE' && (
+                {subscription.status === 'TRIAL' && (
                   <button 
-                    onClick={() => upgradeToPlan('PRO')}
-                    className="hidden sm:flex text-xs bg-brand-black text-white px-3 py-1.5 rounded-full font-bold hover:bg-slate-800 transition-colors shadow-lg shadow-brand-sage/20 items-center gap-1"
+                    onClick={() => navigate('/pricing')}
+                    className={`hidden sm:flex text-xs text-white px-3 py-1.5 rounded-full font-bold hover:opacity-90 transition-colors shadow-lg shadow-brand-sage/20 items-center gap-1 ${isTrialCritical ? 'bg-orange-500 animate-pulse' : 'bg-brand-black'}`}
                   >
-                    <span>⚡ Upgrade to Pro</span>
+                    <span>⚡ D-{daysRemaining} Trial</span>
                   </button>
                 )}
 
@@ -549,40 +633,69 @@ const Dashboard: React.FC = () => {
   );
 };
 
-// Protected Route Wrapper
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+// --- Protected Route Wrapper ---
+const ProtectedRoute = ({ children }: { children: React.ReactElement }) => {
   const { user, loading } = useAuth();
-  
+  const location = useLocation();
+
   if (loading) {
-    return <div className="h-screen w-full flex items-center justify-center bg-brand-light">Loading...</div>;
-  }
-  
-  if (!user) {
-    return <Navigate to="/login" replace />;
+     return (
+        <div className="flex h-screen items-center justify-center bg-brand-light">
+           <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-sage"></div>
+        </div>
+     );
   }
 
-  return <>{children}</>;
+  if (!user) {
+    // Redirect to login but save the current location to redirect back after login
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
 };
 
+// --- Main App Component ---
 const App: React.FC = () => {
   return (
     <Router>
       <AuthProvider>
         <SubscriptionProvider>
           <Routes>
+            {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/pricing" element={<PublicPricingPage />} />
-            <Route path="/login" element={<LoginPage />} />
             <Route path="/blog" element={<BlogPage />} />
-            <Route path="/blog/new" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-            <Route path="/blog/edit/:id" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
             <Route path="/blog/:id" element={<BlogPostPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
-            {/* Updated App Route to accept wildcards for sub-pages */}
-            <Route path="/app/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/upgrade-success" element={<ProtectedRoute><UpgradeSuccessPage /></ProtectedRoute>} />
+            <Route path="/login" element={<LoginPage />} />
+            
+            {/* Protected / Admin Routes */}
+            <Route path="/blog/new" element={
+              <ProtectedRoute>
+                <BlogEditorPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/blog/edit/:id" element={
+              <ProtectedRoute>
+                <BlogEditorPage />
+              </ProtectedRoute>
+            } />
+             <Route path="/upgrade-success" element={
+               <ProtectedRoute>
+                 <UpgradeSuccessPage />
+               </ProtectedRoute>
+             } />
+
+            {/* Main App Dashboard Routes (Everything under /app) */}
+            <Route path="/app/*" element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            } />
+
+            {/* 404 Fallback */}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </SubscriptionProvider>

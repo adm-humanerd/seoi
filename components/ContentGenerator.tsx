@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -21,7 +22,7 @@ const CHAR_LIMITS: Partial<Record<ContentType, number>> = {
 };
 
 export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent, viewMode = 'full' }) => {
-  const { subscription, canGenerate } = useSubscription();
+  const { subscription, canGenerate, upgradeToPlan } = useSubscription();
   const navigate = useNavigate();
   
   const [topic, setTopic] = useState('');
@@ -41,6 +42,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
   const isWidget = viewMode === 'widget';
+  const isExpired = subscription.status === 'EXPIRED';
 
   useEffect(() => {
     const savedDraft = localStorage.getItem('personaTwin_draft');
@@ -182,273 +184,233 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
       : (filterType === 'ALL' ? history : history.filter(item => item.contentType === filterType));
   
   // Usage Limit Logic
-  const isUnlimited = subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
-  const remainingGenerations = Math.max(0, subscription.usageLimit - subscription.usageCount);
-  const isLimitReached = remainingGenerations === 0 && !isUnlimited;
-  
-  // Show warning when low (<=2) and not unlimited
-  const showUsageWarning = !isUnlimited && remainingGenerations <= 2;
-  const usageRatio = Math.min(100, (subscription.usageCount / subscription.usageLimit) * 100);
-
-  const handleActionClick = () => {
-    if (isLimitReached) {
-      navigate('/pricing');
-    } else {
-      handleSubmit();
-    }
-  };
-
-  const itemToDeleteObj = itemToDelete ? history.find(item => item.id === itemToDelete) : null;
+  const isUnlimited = subscription.tier === 'ADMIN' || subscription.tier === 'TEAM';
+  const usagePercentage = isUnlimited ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100);
 
   return (
     <>
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 h-full flex flex-col relative overflow-hidden">
-        <div className="flex justify-between items-center mb-6">
-           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-red"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/></svg>
-             Content Generator
-           </h2>
-           {isWidget && history.length > 0 && (
-             <Link to="/app/history" className="text-xs font-bold text-slate-400 hover:text-brand-black flex items-center gap-1">
-               View All
-               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-             </Link>
-           )}
-        </div>
-
-        {!profile && (
-          <div className="absolute inset-0 z-30 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center text-center p-8">
-            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <div className={`bg-white rounded-xl shadow-sm border border-slate-200 h-full flex flex-col relative overflow-hidden ${isWidget ? 'p-0 border-0 shadow-none' : 'p-6'}`}>
+        
+        {/* Expired Overlay */}
+        {isExpired && (
+          <div className="absolute inset-0 z-50 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 animate-[fadeIn_0.5s_ease-out]">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 text-brand-red">
+               <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             </div>
-            <h3 className="text-xl font-bold text-brand-black mb-2">스타일 분석 필요</h3>
-            <p className="text-slate-500 mb-6 max-w-sm">
-              콘텐츠를 생성하려면 먼저 왼쪽의 [Style DNA] 패널에서 스타일 분석을 완료해야 합니다.
+            <h3 className="text-2xl font-bold text-brand-black mb-2">무료 체험이 만료되었습니다</h3>
+            <p className="text-slate-600 mb-6 max-w-sm">
+              14일간의 무료 체험이 종료되었습니다.<br/>
+              계속해서 SEO-i의 강력한 기능을 사용하시려면<br/>
+              유료 플랜으로 업그레이드해주세요.
             </p>
+            <button 
+              onClick={() => navigate('/pricing')}
+              className="px-8 py-3 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-1"
+            >
+              플랜 업그레이드하기
+            </button>
           </div>
         )}
 
-        <div className="space-y-6 mb-8">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">콘텐츠 형식</label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {typeOptions.map((opt) => (
-                <button
-                  key={opt.id}
-                  onClick={() => setSelectedType(opt.id)}
-                  disabled={isGenerating}
-                  className={`flex items-center gap-2 p-3 rounded-lg border text-sm font-medium transition-all ${
-                    selectedType === opt.id
-                      ? 'border-brand-black bg-brand-black text-white'
-                      : 'border-slate-200 hover:border-brand-sage text-slate-600 hover:bg-brand-light'
-                  }`}
-                >
-                  <span>{opt.icon}</span>
-                  {opt.label}
-                </button>
-              ))}
+        {/* Header - Hidden in Widget Mode if needed, but keeping for consistency */}
+        {!isWidget && (
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                AI Content Generator
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                디지털 트윈 프로필을 기반으로 맞춤형 콘텐츠를 생성합니다.
+              </p>
             </div>
           </div>
+        )}
 
-          <div>
-            <div className="flex justify-between items-end mb-2">
-              <label className="block text-sm font-medium text-slate-700">주제</label>
-              <div className="flex items-center gap-3">
-                {draftExists && (
-                  <button onClick={handleLoadDraft} className="text-xs font-medium text-slate-500 hover:text-brand-black transition-colors">
-                    불러오기
-                  </button>
-                )}
-                <button 
-                  onClick={handleSaveDraft}
-                  disabled={!topic.trim()}
-                  className={`text-xs font-medium transition-colors ${draftSaved ? 'text-brand-sage' : 'text-slate-500 hover:text-brand-black disabled:opacity-50'}`}
-                >
-                  {draftSaved ? '저장됨' : '임시 저장'}
-                </button>
-              </div>
-            </div>
-            
-            <div className="relative">
-              <textarea
-                id="tutorial-gen-input"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="작성할 주제를 입력하세요..."
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-black focus:border-brand-black h-24 resize-none shadow-sm text-slate-800 disabled:bg-slate-100 transition-colors"
-                disabled={isGenerating}
-              />
-              
-              {/* Usage Warning Indicator */}
-              {showUsageWarning && (
-                <div className={`absolute bottom-3 right-[115px] flex items-center gap-2 text-[10px] font-bold px-2 py-1 rounded bg-white/90 shadow-sm border ${remainingGenerations === 0 ? 'text-brand-red border-red-100' : 'text-orange-500 border-orange-100'}`}>
-                   {remainingGenerations === 0 ? (
-                     <span>한도 초과</span>
-                   ) : (
-                     <span>{remainingGenerations}회 남음</span>
-                   )}
-                   <div className="w-10 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                      <div className={`h-full ${remainingGenerations === 0 ? 'bg-brand-red' : 'bg-orange-400'}`} style={{ width: `${usageRatio}%` }}></div>
-                   </div>
-                </div>
-              )}
+        <div className="flex flex-col h-full overflow-hidden">
+          {/* Input Area */}
+          <div className={`flex-shrink-0 ${isWidget ? '' : 'mb-8'}`}>
+            <div id="tutorial-gen-input" className="bg-brand-light/30 rounded-xl p-4 border border-slate-200">
+               <div className="flex items-center gap-2 mb-3 overflow-x-auto pb-2 no-scrollbar">
+                  {typeOptions.map((type) => (
+                    <button
+                      key={type.id}
+                      onClick={() => setSelectedType(type.id)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${selectedType === type.id ? 'bg-brand-black text-white shadow-md' : 'bg-white text-slate-500 border border-slate-200 hover:border-brand-black'}`}
+                    >
+                      <span>{type.icon}</span>
+                      <span>{type.label}</span>
+                    </button>
+                  ))}
+               </div>
 
-              <button
-                id="tutorial-gen-submit"
-                onClick={handleActionClick}
-                disabled={isGenerating || (!topic.trim() && !isLimitReached)}
-                className={`absolute bottom-3 right-3 px-4 py-2 bg-brand-black text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-md flex items-center gap-2 ${remainingGenerations === 0 && !isUnlimited ? 'bg-brand-red hover:bg-red-700' : ''}`}
-              >
-                {isGenerating ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span>생성 중...</span>
-                  </>
-                ) : (remainingGenerations === 0 && !isUnlimited ? '업그레이드' : '작성하기')}
-              </button>
-            </div>
-          </div>
-        </div>
+               <div className="relative">
+                 <textarea
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    placeholder="무엇을 쓰고 싶으신가요? (예: 2024년 마케팅 트렌드에 대한 인사이트)"
+                    className="w-full h-24 p-4 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-sage resize-none text-sm shadow-inner"
+                    disabled={isGenerating || isExpired}
+                 />
+                 {draftExists && !topic && (
+                    <button 
+                      onClick={handleLoadDraft}
+                      className="absolute right-3 bottom-3 text-xs text-brand-sage hover:underline bg-white/80 px-2 py-1 rounded"
+                    >
+                      임시저장 불러오기
+                    </button>
+                 )}
+               </div>
 
-        <div className="flex-1 overflow-hidden flex flex-col">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="text-sm font-semibold text-brand-black uppercase tracking-wider">
-               {isWidget ? '최근 생성' : '히스토리'}
-            </h3>
-            {!isWidget && history.length > 0 && (
-              <select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value as ContentType | 'ALL')}
-                className="text-xs border border-slate-200 rounded-md pl-2 pr-6 py-1 bg-white text-slate-600 focus:outline-none focus:ring-1 focus:ring-brand-black cursor-pointer"
-              >
-                <option value="ALL">전체</option>
-                {typeOptions.map(opt => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
-              </select>
-            )}
-          </div>
-          
-          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
-            {history.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-48 text-slate-400">
-                <p>생성된 콘텐츠가 없습니다.</p>
-              </div>
-            ) : displayedHistory.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-32 text-slate-400 border-2 border-dashed border-slate-100 rounded-lg">
-                <p className="text-sm">결과 없음</p>
-              </div>
-            ) : (
-              displayedHistory.map((item, index) => (
-                <div 
-                  key={item.id} 
-                  className={`bg-white rounded-xl border overflow-hidden shadow-sm animate-slide-in transition-all duration-300 ${editingContentId === item.id ? 'border-brand-black ring-1 ring-brand-black' : 'border-slate-200'}`}
-                >
-                  <div className="bg-slate-50 px-4 py-3 border-b border-slate-100 flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase">{item.contentType}</span>
-                      <span className="text-xs text-slate-400">
-                        {new Date(item.createdAt).toLocaleDateString()}
-                      </span>
-                      {/* Character Count Display */}
-                      <span className="text-[10px] font-medium text-slate-500 border border-slate-200 px-1.5 py-0.5 rounded bg-white">
-                        {item.content.length.toLocaleString()}자
-                      </span>
-                      {isGenerating && index === 0 && (
-                        <span className="flex h-2 w-2 relative ml-1">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-sage opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-sage"></span>
-                        </span>
-                      )}
-                    </div>
-                    
-                    <div className="flex items-center gap-1">
-                      {editingContentId === item.id ? (
+               <div className="flex justify-between items-center mt-3">
+                  <div className="text-xs text-slate-400 font-medium">
+                     {profile ? (
+                       <span className="text-brand-sage flex items-center gap-1">
+                         <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
+                         Style DNA 적용됨
+                       </span>
+                     ) : (
+                       <span className="text-slate-400">스타일 분석 전 (기본 모드)</span>
+                     )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button 
+                       onClick={handleSaveDraft}
+                       className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded transition-colors"
+                       disabled={isGenerating || isExpired || !topic}
+                    >
+                       {draftSaved ? '저장됨!' : '임시저장'}
+                    </button>
+                    <button
+                      id="tutorial-gen-submit"
+                      onClick={handleSubmit}
+                      disabled={isGenerating || isExpired || !topic}
+                      className="px-4 py-1.5 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-all flex items-center gap-2 shadow-lg shadow-brand-sage/20"
+                    >
+                      {isGenerating ? (
                         <>
-                          <button onClick={() => handleSaveEdit(item)} className="text-xs px-2 py-1 bg-brand-black text-white rounded">저장</button>
-                          <button onClick={() => setEditingContentId(null)} className="text-xs px-2 py-1 bg-white border rounded">취소</button>
+                          <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                          생성 중...
                         </>
                       ) : (
                         <>
-                          <button onClick={() => handleEditClick(item)} className="p-1.5 text-slate-500 hover:text-brand-black hover:bg-slate-100 rounded" title="편집">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                          </button>
-                          <button onClick={() => handleCopy(item.content, item.id)} className={`p-1.5 rounded ${copiedId === item.id ? 'text-brand-sage' : 'text-slate-500 hover:text-brand-black hover:bg-slate-100'}`} title="복사">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                          </button>
-                          <button 
-                            onClick={() => handleShare(item)} 
-                            disabled={!!sharingId}
-                            className={`p-1.5 rounded transition-colors ${sharedId === item.id ? 'text-brand-sage bg-brand-sage/10' : 'text-slate-500 hover:text-brand-black hover:bg-slate-100'}`}
-                            title="공유"
-                          >
-                            {sharingId === item.id ? (
-                                <svg className="animate-spin h-3.5 w-3.5 text-brand-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                            ) : sharedId === item.id ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                            )}
-                          </button>
-                          <button onClick={() => handleExportPdf(item)} className="p-1.5 text-slate-500 hover:text-brand-black hover:bg-slate-100 rounded" title="PDF 저장">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                          </button>
-                          <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded" title="삭제">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                          </button>
+                           <span>작성하기</span>
+                           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                         </>
                       )}
+                    </button>
+                  </div>
+               </div>
+            </div>
+          </div>
+
+          {/* Recent Generation / Output Area */}
+          <div className="flex-1 overflow-y-auto mt-6 pr-2">
+            {!isWidget && (
+               <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
+                  <h3 className="font-bold text-slate-700">Recent Generated</h3>
+                  <div className="flex gap-2">
+                    <button 
+                       onClick={() => setFilterType('ALL')} 
+                       className={`text-xs px-2 py-0.5 rounded ${filterType === 'ALL' ? 'bg-brand-black text-white' : 'text-slate-400 hover:bg-slate-100'}`}
+                    >
+                       All
+                    </button>
+                    <button 
+                       onClick={() => setFilterType(selectedType)} 
+                       className={`text-xs px-2 py-0.5 rounded ${filterType === selectedType ? 'bg-brand-black text-white' : 'text-slate-400 hover:bg-slate-100'}`}
+                    >
+                       Current Type
+                    </button>
+                  </div>
+               </div>
+            )}
+            
+            {displayedHistory.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-40 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl">
+                 <p className="text-sm">생성된 콘텐츠가 여기에 표시됩니다.</p>
+              </div>
+            ) : (
+              <div className="space-y-6 pb-10">
+                 {displayedHistory.map((item) => (
+                    <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow group">
+                       <div className="flex justify-between items-start mb-3">
+                          <div className="flex items-center gap-2">
+                             <span className="text-[10px] font-bold px-2 py-0.5 bg-brand-light text-brand-black rounded uppercase">{item.contentType}</span>
+                             <span className="text-xs text-slate-400">{new Date(item.createdAt).toLocaleDateString()} {new Date(item.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                          </div>
+                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                             <button onClick={() => handleCopy(item.content, item.id)} className="p-1.5 text-slate-400 hover:text-brand-sage rounded hover:bg-brand-sage/10 transition-colors" title="복사">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                             </button>
+                             <button onClick={() => handleShare(item)} className="p-1.5 text-slate-400 hover:text-brand-black rounded hover:bg-slate-100 transition-colors" title="공유">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                             </button>
+                             <button onClick={() => handleExportPdf(item)} className="p-1.5 text-slate-400 hover:text-brand-black rounded hover:bg-slate-100 transition-colors" title="PDF 저장">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                             </button>
+                             <button onClick={() => handleEditClick(item)} className="p-1.5 text-slate-400 hover:text-brand-black rounded hover:bg-slate-100 transition-colors" title="수정">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                             </button>
+                             <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-red-500 rounded hover:bg-red-50 transition-colors" title="삭제">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                             </button>
+                          </div>
+                       </div>
+                       
+                       <h4 className="font-bold text-brand-black mb-2 line-clamp-1">{item.originalTopic}</h4>
+                       
+                       {editingContentId === item.id ? (
+                         <div className="mt-2 animate-[fadeIn_0.2s_ease-out]">
+                           <textarea 
+                             value={editedContent}
+                             onChange={(e) => setEditedContent(e.target.value)}
+                             className="w-full h-40 p-2 border rounded text-sm bg-slate-50 focus:ring-1 focus:ring-brand-sage outline-none resize-y"
+                           />
+                           <div className="flex justify-end gap-2 mt-2">
+                              <button onClick={() => setEditingContentId(null)} className="px-3 py-1 text-xs font-bold text-slate-500 bg-white border border-slate-300 rounded hover:bg-slate-50">취소</button>
+                              <button onClick={() => handleSaveEdit(item)} className="px-3 py-1 text-xs font-bold text-white bg-brand-black rounded hover:bg-slate-800">저장</button>
+                           </div>
+                         </div>
+                       ) : (
+                         <div className="relative">
+                            <div className="prose prose-sm max-w-none text-slate-600 line-clamp-4 leading-relaxed text-sm">
+                               <ReactMarkdown>{item.content}</ReactMarkdown>
+                            </div>
+                            <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+                         </div>
+                       )}
+
+                       {copiedId === item.id && (
+                          <div className="mt-2 text-[10px] text-brand-sage font-bold flex items-center gap-1 animate-[fadeIn_0.2s_ease-out]">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                             클립보드에 복사되었습니다.
+                          </div>
+                       )}
+                       {sharedId === item.id && (
+                          <div className="mt-2 text-[10px] text-brand-black font-bold flex items-center gap-1 animate-[fadeIn_0.2s_ease-out]">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                             링크가 복사되었습니다.
+                          </div>
+                       )}
                     </div>
-                  </div>
-                  <div className="p-5">
-                    <p className="text-xs font-semibold text-slate-400 mb-2 uppercase">TOPIC: {item.originalTopic}</p>
-                    {editingContentId === item.id ? (
-                      <textarea value={editedContent} onChange={(e) => setEditedContent(e.target.value)} className="w-full h-64 p-3 border rounded text-sm resize-y focus:outline-none focus:ring-1 focus:ring-brand-sage" />
-                    ) : (
-                      <div className="prose prose-sm max-w-none text-brand-black leading-relaxed">
-                        <ReactMarkdown>
-                          {item.content}
-                        </ReactMarkdown>
-                        {isGenerating && index === 0 && (
-                          <span className="inline-block w-2 h-4 bg-brand-sage ml-1 animate-pulse align-middle"></span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))
+                 ))}
+              </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Custom Modal for Delete Confirmation */}
+      {/* Delete Confirmation Modal */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={cancelDelete}></div>
-          <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-md w-full p-6 animate-[slideIn_0.2s_ease-out]">
-            <div className="flex items-start gap-4 mb-4">
-              <div className="p-3 bg-red-100 rounded-full flex-shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-red"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-brand-black">콘텐츠 삭제</h3>
-                <p className="text-sm text-slate-600 mt-1">
-                  {itemToDeleteObj ? (
-                    <>
-                      '<span className="font-bold text-brand-black">{itemToDeleteObj.originalTopic}</span>' 콘텐츠를 정말 삭제하시겠습니까?
-                    </>
-                  ) : (
-                    "정말로 이 콘텐츠를 삭제하시겠습니까?"
-                  )}
-                  <br/>삭제된 데이터는 복구할 수 없습니다.
-                </p>
-              </div>
-            </div>
+          <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-sm w-full p-6 animate-[slideIn_0.2s_ease-out]">
+            <h3 className="text-lg font-bold text-brand-black mb-2">콘텐츠 삭제</h3>
+            <p className="text-sm text-slate-600 mb-6">
+              정말로 이 콘텐츠를 삭제하시겠습니까?<br/>
+              삭제된 내용은 복구할 수 없습니다.
+            </p>
             <div className="flex justify-end gap-3">
               <button 
                 onClick={cancelDelete}

@@ -1,3 +1,4 @@
+
 export enum ContentType {
   BLOG = 'BLOG',
   INSTAGRAM = 'INSTAGRAM',
@@ -48,13 +49,17 @@ export interface GeneratedContent {
 
 export type PlanTier = 'FREE' | 'PRO' | 'TEAM' | 'ADMIN';
 
+export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'EXPIRED';
+
 export interface UserSubscription {
   tier: PlanTier;
+  status: SubscriptionStatus;
   trialStartDate: number; 
   usageCount: number;
   usageLimit: number;
   maxProfiles: number;
   lastReset?: number;
+  dataWiped?: boolean; // New field to track if data retention policy has run
 }
 
 export interface BlogPost {
