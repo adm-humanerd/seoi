@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 
 interface TutorialStep {
@@ -18,18 +19,23 @@ const STEPS: TutorialStep[] = [
     content: '먼저 [지식 베이스]에 평소 작성했던 글이나 참고 자료를 입력하세요. "말투 학습용"으로 설정하면 AI가 내 스타일을 배웁니다.',
   },
   {
+    targetId: 'tutorial-profile-tabs',
+    title: '2. 페르소나 선택 (Profiles)',
+    content: '여기서 분석할 프로필(페르소나)을 선택하거나, \'+\' 버튼을 눌러 새 프로필(예: 업무용/개인용)을 만들 수 있습니다.',
+  },
+  {
     targetId: 'tutorial-style-btn',
-    title: '2. 스타일 분석 (Style DNA)',
-    content: '소스가 충분히 모였다면 이 버튼을 눌러주세요. AI가 당신의 문체(Tone & Manner)를 분석하여 디지털 트윈 프로필을 생성합니다.',
+    title: '3. 스타일 분석 (Style DNA)',
+    content: '소스가 충분히 모였다면 [분석 실행] 버튼을 눌러주세요. AI가 선택된 페르소나의 문체(Tone & Manner)를 학습하여 프로필을 완성합니다.',
   },
   {
     targetId: 'tutorial-gen-input',
-    title: '3. 주제 입력 (Topic)',
+    title: '4. 주제 입력 (Topic)',
     content: '분석이 완료되었다면, 생성하고 싶은 콘텐츠의 주제나 아이디어를 간단히 입력하세요.',
   },
   {
     targetId: 'tutorial-gen-submit',
-    title: '4. 콘텐츠 생성 (Action)',
+    title: '5. 콘텐츠 생성 (Action)',
     content: '원하는 플랫폼(블로그, 인스타 등)을 선택하고 [작성하기]를 누르면, 내 말투 그대로 콘텐츠가 완성됩니다!',
   },
 ];
