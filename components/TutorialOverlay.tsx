@@ -20,13 +20,13 @@ const STEPS: TutorialStep[] = [
   },
   {
     targetId: 'tutorial-profile-tabs',
-    title: '2. 페르소나 선택 (Profiles)',
-    content: '여기서 분석할 프로필(페르소나)을 선택하거나, \'+\' 버튼을 눌러 새 프로필(예: 업무용/개인용)을 만들 수 있습니다.',
+    title: '2. 페르소나 설정 (Persona)',
+    content: '업무용(LinkedIn)과 개인용(Instagram) 등 상황에 맞는 여러 페르소나(부캐)를 만들어보세요. "+" 버튼으로 새 프로필을 추가할 수 있습니다.',
   },
   {
     targetId: 'tutorial-style-btn',
     title: '3. 스타일 분석 (Style DNA)',
-    content: '소스가 충분히 모였다면 [분석 실행] 버튼을 눌러주세요. AI가 선택된 페르소나의 문체(Tone & Manner)를 학습하여 프로필을 완성합니다.',
+    content: '소스가 충분히 모였다면 [분석 시작] 버튼을 눌러주세요. AI가 선택된 페르소나의 문체(Tone & Manner)를 학습하여 프로필을 완성합니다.',
   },
   {
     targetId: 'tutorial-gen-input',
