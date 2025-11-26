@@ -19,9 +19,9 @@ const STEPS: TutorialStep[] = [
     content: '먼저 [지식 베이스]에 평소 작성했던 글이나 참고 자료를 입력하세요. "말투 학습용"으로 설정하면 AI가 내 스타일을 배웁니다.',
   },
   {
-    targetId: 'tutorial-profile-tabs',
+    targetId: 'tutorial-persona-section',
     title: '2. 페르소나 설정 (Persona)',
-    content: '업무용(LinkedIn)과 개인용(Instagram) 등 상황에 맞는 여러 페르소나(부캐)를 만들어보세요. "+" 버튼으로 새 프로필을 추가할 수 있습니다.',
+    content: '사이드바에서 업무용(LinkedIn)과 개인용(Instagram) 등 목적에 따라 여러 페르소나(부캐)를 만들고 전환할 수 있습니다. 각 페르소나는 서로 다른 말투를 가집니다.',
   },
   {
     targetId: 'tutorial-style-btn',
