@@ -21,15 +21,12 @@ export const PublicNavbar: React.FC = () => {
 
       <div className="flex items-center gap-4">
         {user ? (
-          <>
-            <Link to="/app" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">대시보드</Link>
-            <Link 
-              to="/app" 
-              className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
-            >
-              스튜디오로 이동
-            </Link>
-          </>
+          <Link 
+            to="/app" 
+            className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
+          >
+            스튜디오로 이동
+          </Link>
         ) : (
           <>
             <Link to="/login" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">로그인</Link>

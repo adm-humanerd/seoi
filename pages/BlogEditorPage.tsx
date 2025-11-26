@@ -161,16 +161,8 @@ const renderItems = () => {
 const getSuggestionItems = ({ query }: { query: string }) => {
   return [
     {
-      title: 'Heading 1',
-      description: '섹션 제목 (대)',
-      icon: <span className="font-bold">H1</span>,
-      command: ({ editor, range }: any) => {
-        editor.chain().focus().deleteRange(range).setNode('heading', { level: 1 }).run();
-      },
-    },
-    {
       title: 'Heading 2',
-      description: '섹션 제목 (중)',
+      description: '섹션 제목 (대)',
       icon: <span className="font-bold">H2</span>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).setNode('heading', { level: 2 }).run();
@@ -178,7 +170,7 @@ const getSuggestionItems = ({ query }: { query: string }) => {
     },
     {
       title: 'Heading 3',
-      description: '섹션 제목 (소)',
+      description: '섹션 제목 (중)',
       icon: <span className="font-bold">H3</span>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run();
@@ -364,7 +356,11 @@ export const BlogEditorPage: React.FC = () => {
           setTitle(post.title);
           // Only set content if editor is empty to avoid overwriting
           if (editor.isEmpty) {
-            editor.commands.setContent(post.content);
+            // Auto-convert H1 to H2 on load to ensure document structure (Title is H1)
+            const safeContent = post.content
+              .replace(/<h1\b[^>]*>/gi, '<h2>')
+              .replace(/<\/h1>/gi, '</h2>');
+            editor.commands.setContent(safeContent);
           }
         }
       });
@@ -529,11 +525,11 @@ export const BlogEditorPage: React.FC = () => {
               {/* Floating Menu: Quick Block Elements */}
               <FloatingMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex gap-1 bg-white border border-slate-200 shadow-lg rounded-lg p-1">
                 <button
-                  onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-                  className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('heading', { level: 1 }) ? 'bg-slate-100 text-brand-black font-bold' : ''}`}
-                  title="Heading 1"
+                  onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+                  className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('heading', { level: 2 }) ? 'bg-slate-100 text-brand-black font-bold' : ''}`}
+                  title="Heading 2"
                 >
-                  <span className="font-bold text-xs">H1</span>
+                  <span className="font-bold text-xs">H2</span>
                 </button>
                 <button
                   onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -557,7 +553,7 @@ export const BlogEditorPage: React.FC = () => {
         </div>
         
         <div className="mt-12 pt-6 border-t border-slate-100 text-center text-xs text-slate-400">
-           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H1, H2, 목록, 인용, 구분선, 이미지 등)
+           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H2, H3, 목록, 인용, 구분선, 이미지 등)
         </div>
       </div>
     </div>

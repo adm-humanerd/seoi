@@ -1,9 +1,99 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 
+// 비교 시연을 위한 시나리오 데이터
+const COMPARISON_SCENARIOS = [
+  {
+    role: "Founder & Leader",
+    topic: "우리 팀의 일하는 방식(Culture) 소개",
+    generic: {
+      label: "일반 AI",
+      text: "우리 회사는 수평적인 문화를 지향합니다. 자율적인 근무 환경을 제공하며, 구성원 간의 소통을 중요하게 생각합니다. 또한 성과에 따른 공정한 보상 체계를 갖추고 있어 누구나 성장할 수 있는 기회가 열려 있습니다.",
+      tag: "Generic Model"
+    },
+    seoi: {
+      label: "나의 디지털 트윈",
+      style: "Style DNA: 비전 제시, 스토리텔링",
+      text: "\"우리는 '나이스'한 사람보다 '치열한' 사람을 원합니다.\"\n\n솔직히 말씀드릴게요. 우리 팀은 워라밸보다 '성취'에 미친 사람들입니다. 대신 약속합니다. 당신의 1년이 다른 곳의 3년보다 값지게 만들어 드릴게요. 가슴 뛰는 일을 하고 싶다면, 지금 합류하세요.",
+      tags: ["#강렬한훅", "#비전제시", "#솔직함"]
+    }
+  },
+  {
+    role: "Marketer",
+    topic: "신제품 '에코 텀블러' 출시 30% 할인 알림",
+    generic: {
+      label: "일반 AI",
+      text: "신제품 에코 텀블러가 출시되었습니다. 출시 기념으로 30% 할인 이벤트를 진행합니다. 우수한 보온력과 세련된 디자인을 자랑합니다. 많은 관심 부탁드립니다. 구매 링크는 아래를 참고하세요.",
+      tag: "Generic Model"
+    },
+    seoi: {
+      label: "나의 디지털 트윈",
+      style: "Style DNA: 위트, 고객 공감",
+      text: "\"사장님이 미쳤어요? 아니요, 제가 졸랐습니다.\"\n\n마케터 인생 걸고 가져온 30% 할인입니다. (진짜 혼나면서 따냈어요...😭)\n이 텀블러, 얼음이 아침부터 밤까지 안 녹아서 문제입니다. 딱 3일만 이 가격이니 놓치면 저도 몰라요!",
+      tags: ["#위트", "#너스레", "#구매유도"]
+    }
+  },
+  {
+    role: "Creator",
+    topic: "유튜브 업로드가 늦어진 이유에 대한 해명",
+    generic: {
+      label: "일반 AI",
+      text: "안녕하세요 구독자 여러분. 개인적인 사정으로 인해 영상 업로드가 지연되었습니다. 기다려주신 분들께 진심으로 사과드립니다. 앞으로는 일정 관리에 더욱 신경 써서 좋은 콘텐츠로 보답하겠습니다.",
+      tag: "Generic Model"
+    },
+    seoi: {
+      label: "나의 디지털 트윈",
+      style: "Style DNA: 친근함, 구어체",
+      text: "\"저 살아있습니다! (생존신고 👋)\"\n\n영상 왜 안 올라오냐고 DM이 폭발했네요... 사실 편집하다가 파일 통째로 날려서 멘탈 바사삭 됐었습니다. 🤯\n밤새 복구하느라 다크서클이 턱밑까지 왔지만, 이번 영상 진짜 역대급이니까 조금만 기다려주세요!",
+      tags: ["#생존신고", "#친근함", "#팬덤소통"]
+    }
+  }
+];
+
 export const LandingPage: React.FC = () => {
+  const [scenarioIndex, setScenarioIndex] = useState(0);
+  const [typedTopic, setTypedTopic] = useState("");
+  const [isTyping, setIsTyping] = useState(true);
+  const [showResult, setShowResult] = useState(false);
+
+  // Typing Effect Logic
+  useEffect(() => {
+    const currentScenario = COMPARISON_SCENARIOS[scenarioIndex];
+    const fullTopic = `"${currentScenario.topic}"`;
+    let typingTimeout: any;
+
+    if (isTyping) {
+      if (typedTopic.length < fullTopic.length) {
+        // Typing...
+        typingTimeout = setTimeout(() => {
+          setTypedTopic(fullTopic.slice(0, typedTopic.length + 1));
+        }, 50); // Typing speed
+      } else {
+        // Typing finished, show result after a brief pause
+        typingTimeout = setTimeout(() => {
+          setIsTyping(false);
+          setShowResult(true);
+        }, 600);
+      }
+    } else {
+      // Result is shown. Wait, then reset for next scenario
+      if (showResult) {
+        typingTimeout = setTimeout(() => {
+          setShowResult(false);
+          setTypedTopic("");
+          setScenarioIndex((prev) => (prev + 1) % COMPARISON_SCENARIOS.length);
+          setIsTyping(true);
+        }, 5000); // How long to show the result
+      }
+    }
+
+    return () => clearTimeout(typingTimeout);
+  }, [typedTopic, isTyping, showResult, scenarioIndex]);
+
+  const currentScenario = COMPARISON_SCENARIOS[scenarioIndex];
+
   return (
     <div className="min-h-screen bg-white font-sans text-brand-black selection:bg-brand-sage/30">
       <PublicNavbar />
@@ -162,55 +252,87 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Comparison Section (New Example) */}
+      {/* 3. Comparison Section (Dynamic Live Demo) */}
       <section className="py-24 bg-brand-light/30">
          <div className="max-w-7xl mx-auto px-6 text-center mb-16">
             <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-6">
                차이를 느껴보세요
             </h2>
-            <p className="text-xl text-slate-600">
-               주제: <span className="font-bold text-brand-black bg-white px-2 py-1 rounded border border-slate-200">"이번 프로젝트 실패에 대한 회고"</span>
-            </p>
+            <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm">
+               <span className="text-xs font-bold text-slate-400 uppercase">Input Topic</span>
+               <span className="text-lg font-bold text-brand-black min-w-[200px] md:min-w-[400px] text-left">
+                 {typedTopic}
+                 <span className="animate-pulse ml-0.5 text-brand-sage">|</span>
+               </span>
+            </div>
          </div>
 
-         <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-8">
+         <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-8 relative min-h-[400px]">
             {/* Left: Generic */}
-            <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm opacity-70 hover:opacity-100 transition-opacity">
+            <div 
+              className={`bg-white p-8 rounded-2xl border border-slate-200 shadow-sm transition-all duration-700 ${showResult ? 'opacity-100 translate-y-0' : 'opacity-50 translate-y-4'}`}
+            >
                <div className="flex items-center gap-4 mb-6">
                   <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-2xl">🤖</div>
                   <div className="text-left">
-                     <div className="font-bold text-slate-700">일반 AI</div>
-                     <div className="text-xs text-slate-400">Generic Model</div>
+                     <div className="font-bold text-slate-700">{currentScenario.generic.label}</div>
+                     <div className="text-xs text-slate-400">{currentScenario.generic.tag}</div>
                   </div>
                </div>
                <div className="space-y-4">
-                  <div className="bg-slate-50 p-4 rounded-tl-xl rounded-tr-xl rounded-br-xl text-sm leading-relaxed text-slate-600">
-                     이번 프로젝트는 아쉽게도 목표를 달성하지 못했습니다. 원인은 일정 관리 부족과 리소스 배분 문제였습니다. 다음번에는 더 철저한 계획을 세워 같은 실수를 반복하지 않도록 주의하겠습니다. 실패를 교훈 삼아 더 발전하겠습니다.
+                  <div className="bg-slate-50 p-6 rounded-tl-xl rounded-tr-xl rounded-br-xl text-sm leading-relaxed text-slate-600 min-h-[160px]">
+                    {showResult ? (
+                       currentScenario.generic.text
+                    ) : (
+                       <div className="flex items-center gap-2 text-slate-400">
+                         <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></span>
+                         <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce delay-100"></span>
+                         <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce delay-200"></span>
+                       </div>
+                    )}
                   </div>
                </div>
             </div>
 
             {/* Right: SEO-i */}
-            <div className="bg-white p-8 rounded-2xl border-2 border-brand-sage shadow-xl relative overflow-hidden">
+            <div 
+               className={`bg-white p-8 rounded-2xl border-2 border-brand-sage shadow-xl relative overflow-hidden transition-all duration-700 delay-100 ${showResult ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
+            >
                <div className="absolute top-0 right-0 bg-brand-sage text-white text-xs font-bold px-3 py-1 rounded-bl-lg">SEO-i Applied</div>
                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 bg-brand-black text-white rounded-full flex items-center justify-center font-bold border-2 border-brand-sage">Me</div>
+                  <div className="w-12 h-12 bg-brand-black text-white rounded-full flex items-center justify-center font-bold border-2 border-brand-sage text-sm">Me</div>
                   <div className="text-left">
-                     <div className="font-bold text-brand-black">나의 디지털 트윈</div>
-                     <div className="text-xs text-brand-sage font-bold">Style DNA: 솔직함, 성찰적</div>
+                     <div className="font-bold text-brand-black">{currentScenario.seoi.label}</div>
+                     <div className="text-xs text-brand-sage font-bold">{currentScenario.seoi.style}</div>
                   </div>
                </div>
                <div className="space-y-4">
-                  <div className="bg-brand-sage/10 p-5 rounded-tl-xl rounded-tr-xl rounded-br-xl text-sm leading-relaxed text-brand-black font-medium border border-brand-sage/20">
-                     "솔직히 말해서, 이번 프로젝트는 완전히 망했습니다. 변명의 여지가 없죠."<br/><br/>
-                     처음엔 팀원 탓도 해보고, 일정 탓도 해봤습니다. 그런데 곰곰이 생각해보니 문제는 제 '욕심'이었더라고요. 뼈아픈 실수였지만, 덕분에 진짜 중요한 게 뭔지 깨달았습니다. 그게 뭐냐고요?
+                  <div className="bg-brand-sage/10 p-6 rounded-tl-xl rounded-tr-xl rounded-br-xl text-sm leading-relaxed text-brand-black font-medium border border-brand-sage/20 min-h-[160px] whitespace-pre-wrap">
+                     {showResult ? (
+                        currentScenario.seoi.text
+                     ) : (
+                        <div className="flex items-center gap-2 text-brand-sage">
+                          <span className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></span>
+                          <span className="w-2 h-2 bg-brand-sage rounded-full animate-bounce delay-100"></span>
+                          <span className="w-2 h-2 bg-brand-sage rounded-full animate-bounce delay-200"></span>
+                        </div>
+                     )}
                   </div>
                </div>
-               <div className="mt-4 flex gap-2">
-                  <span className="text-[10px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-500">#두괄식</span>
-                  <span className="text-[10px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-500">#구어체</span>
-                  <span className="text-[10px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-500">#독자참여유도</span>
-               </div>
+               {showResult && (
+                 <div className="mt-4 flex gap-2 animate-[fadeIn_0.5s_ease-out]">
+                    {currentScenario.seoi.tags.map((tag, i) => (
+                      <span key={i} className="text-[10px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-500">{tag}</span>
+                    ))}
+                 </div>
+               )}
+            </div>
+            
+            {/* Persona Label Overlay (Optional) */}
+            <div className="absolute -top-12 left-0 right-0 flex justify-center pointer-events-none">
+               <span className={`text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-500 transition-opacity duration-300 ${isTyping ? 'opacity-100' : 'opacity-0'}`}>
+                 Typing as: {currentScenario.role}...
+               </span>
             </div>
          </div>
       </section>
