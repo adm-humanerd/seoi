@@ -404,7 +404,8 @@ const callAnthropic = async (apiKey: string, model: string, systemPrompt: string
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
         'content-type': 'application/json',
-        'dangerously-allow-browser': 'true' // Client-side call
+        // IMPORTANT: This header is required for client-side calls to Anthropic
+        'anthropic-dangerously-allow-browser-requests': 'true' 
       },
       body: JSON.stringify({
         model: model,
@@ -451,7 +452,10 @@ const callOllama = async (host: string, model: string, systemPrompt: string, use
     return data.message.content;
   } catch (e: any) {
     console.error("Ollama Error:", e);
-    throw new Error("Failed to connect to Ollama. Ensure it's running and CORS is configured.");
+    if (e.message.includes("Failed to fetch")) {
+      throw new Error("Ollama 연결 실패. Ollama가 실행 중인지 확인하고, OLLAMA_ORIGINS 환경 변수를 설정해주세요.");
+    }
+    throw new Error(e.message);
   }
 };
 
@@ -738,4 +742,50 @@ export const generateContent = async (
   }
 
   return "Provider not supported";
+};
+
+/**
+ * TEST API CONNECTION
+ * Used to verify if the custom API key works.
+ */
+export const testApiConnection = async (provider: AiProvider, apiKey: string): Promise<boolean> => {
+  if (!apiKey) return false;
+
+  const testSystem = "You are a test bot. Reply with 'OK'.";
+  const testUser = "Test connection.";
+
+  try {
+    if (provider === 'GEMINI') {
+      const ai = new GoogleGenAI({ apiKey });
+      await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: 'test',
+      });
+      return true;
+    } 
+    else if (provider === 'OPENAI') {
+      await callOpenAICompatible(apiKey, 'https://api.openai.com/v1', 'gpt-3.5-turbo', testSystem, testUser);
+      return true;
+    }
+    else if (provider === 'CLAUDE') {
+      await callAnthropic(apiKey, 'claude-3-haiku-20240307', testSystem, testUser);
+      return true;
+    }
+    else if (provider === 'GROK') {
+      await callOpenAICompatible(apiKey, 'https://api.x.ai/v1', 'grok-beta', testSystem, testUser);
+      return true;
+    }
+    else if (provider === 'PERPLEXITY') {
+      await callOpenAICompatible(apiKey, 'https://api.perplexity.ai', 'llama-3-sonar-small-32k-online', testSystem, testUser);
+      return true;
+    }
+    else if (provider === 'OLLAMA') {
+      await callOllama(apiKey, 'llama3', testSystem, testUser);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error("Connection Test Failed:", error);
+    throw error;
+  }
 };

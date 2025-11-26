@@ -489,7 +489,7 @@ export const LandingPage: React.FC = () => {
                <div className="bg-white p-6 rounded-xl border border-slate-200">
                   <h3 className="font-bold text-lg mb-2 text-brand-black">Q. 무료 체험이 끝나면 자동 결제되나요?</h3>
                   <p className="text-slate-600 text-sm leading-relaxed">
-                     아니요. 무료 체험 기간에는 결제 정보를 받지 않습니다. 체험 종료 후 계속 사용을 원하실 때만 결제를 진행하시면 됩니다.
+                     아니요, 자동 결제되지 않습니다. 체험 기간에는 카드 정보를 등록하지 않기 때문입니다. 단, 체험 종료 후 <strong>7일(유예 기간)</strong>이 지나면 보안상의 이유로 등록하신 프로필과 학습 데이터가 모두 <strong>영구 삭제</strong>되니 유의해 주세요.
                   </p>
                </div>
                <div className="bg-white p-6 rounded-xl border border-slate-200">

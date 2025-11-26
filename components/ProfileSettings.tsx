@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { AiProvider } from '../types.ts';
 import { encryptData } from '../utils/secureStorage.ts';
+import { testApiConnection } from '../services/geminiService.ts';
 
 interface ProfileSettingsProps {
   isOpen: boolean;
@@ -31,6 +32,10 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
   const [activeProvider, setActiveProvider] = useState<AiProvider>('GEMINI');
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [isKeySaved, setIsKeySaved] = useState(false);
+  
+  // Test Connection State
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState<'SUCCESS' | 'FAILURE' | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -45,6 +50,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
   }, [isOpen, selectedProvider]);
 
   const loadKeyForProvider = (provider: AiProvider) => {
+    setTestResult(null); // Reset test result on provider switch
     // Note: We check if the encrypted key exists. We don't decrypt it for display security.
     const savedKey = localStorage.getItem(`custom_api_key_${provider}`);
     if (savedKey) {
@@ -65,17 +71,38 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
     
     setApiKeyInput('');
     setIsKeySaved(true);
+    setTestResult(null);
   };
 
   const handleRemoveApiKey = () => {
     if (confirm(`저장된 ${selectedProvider} API Key를 삭제하시겠습니까?`)) {
       localStorage.removeItem(`custom_api_key_${selectedProvider}`);
       setIsKeySaved(false);
+      setTestResult(null);
       // If removing active provider's key, revert to Gemini default logic implicitly handled by service
       if (activeProvider === selectedProvider && selectedProvider !== 'GEMINI') {
          localStorage.setItem('selected_ai_provider', 'GEMINI');
          setActiveProvider('GEMINI');
       }
+    }
+  };
+
+  const handleTestConnection = async () => {
+    if (!apiKeyInput.trim()) return;
+    
+    setIsTesting(true);
+    setTestResult(null);
+    try {
+      const success = await testApiConnection(selectedProvider, apiKeyInput.trim());
+      if (success) {
+        setTestResult('SUCCESS');
+      } else {
+        setTestResult('FAILURE');
+      }
+    } catch (e) {
+      setTestResult('FAILURE');
+    } finally {
+      setIsTesting(false);
     }
   };
 
@@ -307,6 +334,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                              disabled={isKeySaved}
                              className={`flex-1 text-sm border rounded px-3 py-1.5 outline-none focus:ring-1 focus:ring-brand-black ${isKeySaved ? 'bg-slate-100 text-slate-400' : 'bg-white'}`}
                            />
+                           
                            {isKeySaved ? (
                              <button 
                                onClick={handleRemoveApiKey}
@@ -315,14 +343,42 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                삭제
                              </button>
                            ) : (
-                             <button 
-                               onClick={handleSaveApiKey}
-                               className="px-3 py-1.5 bg-brand-black text-white rounded text-xs font-bold hover:bg-slate-800 whitespace-nowrap"
-                             >
-                               저장
-                             </button>
+                             <>
+                              <button
+                                onClick={handleTestConnection}
+                                disabled={isTesting || !apiKeyInput}
+                                className={`px-3 py-1.5 rounded text-xs font-bold border whitespace-nowrap flex items-center gap-1 transition-all ${
+                                  testResult === 'SUCCESS' ? 'bg-green-50 text-green-600 border-green-200' : 
+                                  testResult === 'FAILURE' ? 'bg-red-50 text-red-600 border-red-200' :
+                                  'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                }`}
+                              >
+                                {isTesting ? (
+                                  <svg className="animate-spin h-3 w-3 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                ) : (
+                                  testResult === 'SUCCESS' ? '연결 성공' : (testResult === 'FAILURE' ? '연결 실패' : 'Test')
+                                )}
+                              </button>
+                               <button 
+                                 onClick={handleSaveApiKey}
+                                 className="px-3 py-1.5 bg-brand-black text-white rounded text-xs font-bold hover:bg-slate-800 whitespace-nowrap"
+                               >
+                                 저장
+                               </button>
+                             </>
                            )}
                         </div>
+                        {/* Test Message */}
+                        {testResult === 'FAILURE' && !isKeySaved && (
+                          <p className="text-[10px] text-red-500 mt-1">
+                            연결에 실패했습니다. API Key가 올바른지 확인해주세요. (브라우저 직접 호출 제한이 있을 수 있습니다)
+                          </p>
+                        )}
+                        {testResult === 'SUCCESS' && !isKeySaved && (
+                          <p className="text-[10px] text-green-600 mt-1">
+                            연결이 확인되었습니다. '저장' 버튼을 눌러 설정을 완료하세요.
+                          </p>
+                        )}
                      </div>
                      
                      {/* Action Buttons */}
