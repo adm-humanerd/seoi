@@ -37,7 +37,7 @@ const defaultSubscription: UserSubscription = {
   trialStartDate: Date.now(),
   usageCount: 0,
   usageLimit: TRIAL_LIMIT,
-  maxProfiles: 1,
+  maxProfiles: 3, // Increased from 1 to 3 to match PRO plan strategy
   lastReset: Date.now(),
   dataWiped: false,
 };
@@ -81,6 +81,12 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
            sub.usageLimit = TRIAL_LIMIT;
            if (!sub.trialStartDate) sub.trialStartDate = Date.now();
         }
+        
+        // Migration: Upgrade existing profiles limit to 3 if it was 1
+        if (sub.tier === 'PRO' && (sub.maxProfiles === undefined || sub.maxProfiles < 3)) {
+           sub.maxProfiles = 3;
+        }
+
         if (!sub.lastReset) sub.lastReset = sub.trialStartDate || Date.now();
       } else {
         // New User: Start 14 Day Trial
@@ -90,7 +96,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
           lastReset: Date.now(),
           tier: 'PRO',
           status: 'TRIAL',
-          usageLimit: TRIAL_LIMIT 
+          usageLimit: TRIAL_LIMIT,
+          maxProfiles: 3 // Ensure new trials get 3 profiles
         };
       }
 
@@ -158,10 +165,10 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
       if (tier === 'PRO') {
         newSub.usageLimit = PRO_LIMIT;
-        newSub.maxProfiles = 1;
+        newSub.maxProfiles = 3; // PRO now gets 3 profiles
       } else if (tier === 'TEAM') {
         newSub.usageLimit = 9999; 
-        newSub.maxProfiles = 10;
+        newSub.maxProfiles = 999; // TEAM is practically unlimited
       }
       
       setGraceDaysRemaining(null);

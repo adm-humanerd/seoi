@@ -338,6 +338,7 @@ export const LandingPage: React.FC = () => {
             
             <ul className="text-left space-y-4 mb-8 max-w-xs mx-auto text-sm font-medium text-slate-700">
                <li className="flex gap-2">✓ <b>스타일 DNA 분석</b> 무제한</li>
+               <li className="flex gap-2">✓ <b>3개</b>의 디지털 트윈(페르소나)</li>
                <li className="flex gap-2">✓ <b>모든 콘텐츠 포맷</b> 지원</li>
                <li className="flex gap-2">✓ <b>지식 베이스(PDF, URL)</b> 연동</li>
             </ul>

@@ -41,6 +41,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   // Delete Modal State
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
+  // View Modal State
+  const [viewingItem, setViewingItem] = useState<GeneratedContent | null>(null);
+
   const isWidget = viewMode === 'widget';
   const isExpired = subscription.status === 'EXPIRED';
 
@@ -124,6 +127,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
     if (itemToDelete) {
       onDeleteContent(itemToDelete);
       setItemToDelete(null);
+      // If deleting the item currently being viewed, close the modal
+      if (viewingItem?.id === itemToDelete) {
+        setViewingItem(null);
+      }
     }
   };
 
@@ -159,6 +166,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   const handleEditClick = (item: GeneratedContent) => {
     setEditingContentId(item.id);
     setEditedContent(item.content);
+    // Close view modal if open
+    setViewingItem(null);
   };
 
   const handleSaveEdit = (item: GeneratedContent) => {
@@ -310,18 +319,18 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
                   <h3 className="font-bold text-slate-700">Recent Generated</h3>
                   <div className="flex gap-2">
-                    <button 
-                       onClick={() => setFilterType('ALL')} 
-                       className={`text-xs px-2 py-0.5 rounded ${filterType === 'ALL' ? 'bg-brand-black text-white' : 'text-slate-400 hover:bg-slate-100'}`}
-                    >
-                       All
-                    </button>
-                    <button 
-                       onClick={() => setFilterType(selectedType)} 
-                       className={`text-xs px-2 py-0.5 rounded ${filterType === selectedType ? 'bg-brand-black text-white' : 'text-slate-400 hover:bg-slate-100'}`}
-                    >
-                       Current Type
-                    </button>
+                     <select
+                        value={filterType}
+                        onChange={(e) => setFilterType(e.target.value as ContentType | 'ALL')}
+                        className="text-xs px-2 py-1.5 border border-slate-200 rounded-md bg-white text-slate-600 focus:outline-none focus:ring-1 focus:ring-brand-black cursor-pointer"
+                     >
+                        <option value="ALL">All Types</option>
+                        {typeOptions.map((type) => (
+                           <option key={type.id} value={type.id}>
+                              {type.label}
+                           </option>
+                        ))}
+                     </select>
                   </div>
                </div>
             )}
@@ -373,11 +382,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                            </div>
                          </div>
                        ) : (
-                         <div className="relative">
-                            <div className="prose prose-sm max-w-none text-slate-600 line-clamp-4 leading-relaxed text-sm">
+                         <div className="relative cursor-pointer group/content" onClick={() => setViewingItem(item)}>
+                            <div className="prose prose-sm max-w-none text-slate-600 line-clamp-4 leading-relaxed text-sm group-hover/content:text-slate-800 transition-colors">
                                <ReactMarkdown>{item.content}</ReactMarkdown>
                             </div>
-                            <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+                            <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none group-hover/content:from-brand-light/20"></div>
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/30 backdrop-blur-[1px]">
+                               <span className="text-xs font-bold bg-brand-black text-white px-3 py-1.5 rounded-full shadow-lg">전체 보기</span>
+                            </div>
                          </div>
                        )}
 
@@ -425,6 +437,68 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                 삭제하기
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Details Modal */}
+      {viewingItem && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingItem(null)}></div>
+          <div className="relative bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[slideIn_0.2s_ease-out]">
+            
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+               <div>
+                  <div className="flex items-center gap-2 mb-1">
+                     <span className="text-[10px] font-bold text-brand-black bg-slate-100 px-2 py-0.5 rounded uppercase tracking-wide">
+                        {viewingItem.contentType}
+                     </span>
+                     <span className="text-xs text-slate-400">
+                        {new Date(viewingItem.createdAt).toLocaleDateString()}
+                     </span>
+                  </div>
+                  <h3 className="text-lg font-bold text-brand-black line-clamp-1">{viewingItem.originalTopic}</h3>
+               </div>
+               <div className="flex gap-2">
+                  <button onClick={() => handleEditClick(viewingItem)} className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-full transition-colors" title="수정">
+                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  </button>
+                  <button onClick={() => setViewingItem(null)} className="p-2 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded-full transition-colors">
+                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+               </div>
+            </div>
+            
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto flex-1">
+               <div className="prose prose-slate max-w-none">
+                  <ReactMarkdown>{viewingItem.content}</ReactMarkdown>
+               </div>
+            </div>
+            
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-xl flex justify-between items-center shrink-0">
+               <div className="text-xs text-slate-400">
+                  {viewingItem.content.length} characters
+               </div>
+               <div className="flex gap-2">
+                  <button 
+                     onClick={() => handleCopy(viewingItem.content, viewingItem.id)} 
+                     className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-lg hover:bg-slate-50 flex items-center gap-2"
+                  >
+                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                     {copiedId === viewingItem.id ? '복사됨!' : '내용 복사'}
+                  </button>
+                  <button 
+                     onClick={() => setViewingItem(null)}
+                     className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800"
+                  >
+                     닫기
+                  </button>
+               </div>
+            </div>
+
           </div>
         </div>
       )}

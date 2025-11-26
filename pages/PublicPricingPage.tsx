@@ -80,7 +80,7 @@ export const PublicPricingPage: React.FC = () => {
               <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
               <li className="flex gap-2">✓ <b>월 50회</b> 콘텐츠 생성</li>
               <li className="flex gap-2">✓ 스타일 분석 무제한</li>
-              <li className="flex gap-2">✓ 1개의 디지털 트윈 프로필</li>
+              <li className="flex gap-2">✓ <b>3개</b>의 디지털 트윈 프로필</li>
               <li className="flex gap-2 text-brand-sage font-semibold">✓ 초과 시 개인 API Key 연동 가능</li>
             </ul>
           </div>
@@ -96,7 +96,7 @@ export const PublicPricingPage: React.FC = () => {
             <ul className="mt-8 space-y-3 text-sm text-slate-700">
               <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
               <li className="flex gap-2">✓ <b>무제한</b> 콘텐츠 생성</li>
-              <li className="flex gap-2">✓ <b>최대 10개</b>의 멀티 프로필</li>
+              <li className="flex gap-2">✓ <b>무제한</b> 멀티 프로필</li>
               <li className="flex gap-2">✓ 우선 고객 지원</li>
               <li className="flex gap-2">✓ 팀원 초대 및 권한 관리 (준비중)</li>
             </ul>
