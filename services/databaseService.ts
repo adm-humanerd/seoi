@@ -62,22 +62,58 @@ export const deleteSourcesFromDB = async (userId: string, ids: string[]) => {
 };
 
 /**
- * 2. PROFILE (스타일 분석 결과)
+ * 2. PROFILES (스타일 분석 결과 - 멀티 프로필 지원)
  */
-export const fetchProfile = async (userId: string): Promise<DigitalTwinProfile | null> => {
+
+// Fetch ALL profiles for a user
+export const fetchProfiles = async (userId: string): Promise<DigitalTwinProfile[]> => {
   const { data, error } = await supabase
     .from('profiles')
     .select('*')
     .eq('user_id', userId)
-    .single();
+    .order('created_at', { ascending: true }); // 생성 순서대로 정렬
 
   if (error) {
-    if (error.code === 'PGRST116') return null; // 데이터 없음
-    console.error('Error fetching profile:', error);
+    console.error('Error fetching profiles:', error);
     throw error;
   }
 
+  return data.map((item: any) => ({
+    id: item.id,
+    name: item.name || '기본 프로필', // 이름이 없으면 기본값
+    tone: item.tone || [],
+    keywords: item.keywords || [],
+    sentenceStructure: item.sentence_structure || '',
+    targetAudience: item.target_audience || '',
+    analysisRaw: item.analysis_raw || '',
+    analyzedAt: item.analyzed_at
+  }));
+};
+
+// Create a new empty profile
+export const createProfileInDB = async (userId: string, name: string): Promise<DigitalTwinProfile> => {
+  const newProfile = {
+    user_id: userId,
+    name: name,
+    tone: [],
+    keywords: [],
+    sentence_structure: '',
+    target_audience: '',
+    analysis_raw: '',
+    analyzed_at: null
+  };
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .insert(newProfile)
+    .select()
+    .single();
+
+  if (error) throw error;
+
   return {
+    id: data.id,
+    name: data.name,
     tone: data.tone,
     keywords: data.keywords,
     sentenceStructure: data.sentence_structure,
@@ -87,20 +123,36 @@ export const fetchProfile = async (userId: string): Promise<DigitalTwinProfile |
   };
 };
 
+// Update/Save an existing profile (Analysis result or Name change)
 export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfile) => {
+  if (!profile.id) throw new Error("Profile ID is missing for update.");
+
   const payload = {
-    user_id: userId,
+    name: profile.name,
     tone: profile.tone,
     keywords: profile.keywords,
     sentence_structure: profile.sentenceStructure,
     target_audience: profile.targetAudience,
     analysis_raw: profile.analysisRaw,
-    analyzed_at: profile.analyzedAt || Date.now()
+    analyzed_at: profile.analyzedAt
   };
 
   const { error } = await supabase
     .from('profiles')
-    .upsert(payload, { onConflict: 'user_id' });
+    .update(payload)
+    .eq('id', profile.id)
+    .eq('user_id', userId);
+
+  if (error) throw error;
+};
+
+// Delete a profile
+export const deleteProfileFromDB = async (userId: string, profileId: string) => {
+  const { error } = await supabase
+    .from('profiles')
+    .delete()
+    .eq('id', profileId)
+    .eq('user_id', userId);
 
   if (error) throw error;
 };

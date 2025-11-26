@@ -9,7 +9,7 @@ import { HistoryPage } from './components/HistoryPage.tsx';
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
-  fetchProfile, saveProfileToDB,
+  fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB, // Updated imports
   fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB,
   wipeUserData
 } from './services/databaseService.ts';
@@ -35,13 +35,17 @@ import { BillingNotification } from './components/BillingNotification.tsx';
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
-  const { canGenerate, incrementUsage, upgradeToPlan, subscription, daysRemaining, graceDaysRemaining, markDataAsWiped } = useSubscription();
+  const { canGenerate, incrementUsage, upgradeToPlan, subscription, daysRemaining, graceDaysRemaining, markDataAsWiped, canAddProfile } = useSubscription();
   const navigate = useNavigate();
   const location = useLocation();
 
   // --- State ---
   const [sources, setSources] = useState<SourceMaterial[]>([]);
-  const [profile, setProfile] = useState<DigitalTwinProfile | null>(null);
+  
+  // Multi-Profile State
+  const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+
   const [history, setHistory] = useState<GeneratedContent[]>([]);
   const [lastStyleUpdate, setLastStyleUpdate] = useState<number>(0);
   const [toast, setToast] = useState<{ show: boolean; message: string }>({ show: false, message: '' });
@@ -66,7 +70,6 @@ const Dashboard: React.FC = () => {
       
       try {
         // --- Data Retention Policy Check ---
-        // Trial (14 days) + Grace (7 days) = 21 Days total retention before wipe
         const RETENTION_MS = 21 * 24 * 60 * 60 * 1000;
         const timeSinceStart = Date.now() - subscription.trialStartDate;
         
@@ -82,7 +85,8 @@ const Dashboard: React.FC = () => {
             const dbHistory = await fetchHistory(user.id);
             setHistory(dbHistory);
             setSources([]);
-            setProfile(null);
+            setProfiles([]);
+            setActiveProfileId(null);
             setIsLoadingData(false);
             return; // Stop here, don't load sources/profile
           } catch (e) {
@@ -101,9 +105,19 @@ const Dashboard: React.FC = () => {
           .reduce((max, s) => Math.max(max, s.lastModified || s.dateAdded), 0);
         setLastStyleUpdate(latest);
 
-        // 2. Load Profile
-        const dbProfile = await fetchProfile(user.id);
-        setProfile(dbProfile);
+        // 2. Load Profiles (Multi-Profile)
+        const dbProfiles = await fetchProfiles(user.id);
+        setProfiles(dbProfiles);
+        
+        // Set Active Profile
+        if (dbProfiles.length > 0) {
+          // Restore last used or default to first
+          const lastUsedId = localStorage.getItem(`last_active_profile_${user.id}`);
+          const targetProfile = dbProfiles.find(p => p.id === lastUsedId) || dbProfiles[0];
+          setActiveProfileId(targetProfile.id || null);
+        } else {
+          setActiveProfileId(null);
+        }
 
         // 3. Load History
         const dbHistory = await fetchHistory(user.id);
@@ -118,7 +132,7 @@ const Dashboard: React.FC = () => {
     };
 
     loadData();
-  }, [user, subscription.status]); // Depend on status to re-check if it changes
+  }, [user, subscription.status]); 
 
   // Check tutorial status on mount
   useEffect(() => {
@@ -159,7 +173,6 @@ const Dashboard: React.FC = () => {
     } catch (error) {
       console.error("Failed to add source to DB", error);
       showToast("저장에 실패했습니다.");
-      // Rollback logic could be added here
     }
   };
 
@@ -197,21 +210,106 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleAnalyzeStyle = async () => {
+  // --- Profile Management Handlers ---
+
+  const handleAddProfile = async () => {
     if (!user) return;
+    if (!canAddProfile) {
+      if (confirm("프로필 추가 한도에 도달했습니다. 더 많은 페르소나를 관리하려면 요금제를 업그레이드하세요.")) {
+        navigate('/pricing');
+      }
+      return;
+    }
+    
+    // Prompt for name
+    const name = window.prompt("새 프로필 이름을 입력하세요 (예: 인스타그램 부계정):");
+    if (!name || !name.trim()) return;
+
+    try {
+      const newProfile = await createProfileInDB(user.id, name.trim());
+      setProfiles(prev => [...prev, newProfile]);
+      setActiveProfileId(newProfile.id || null); // Switch to new profile
+      showToast(`'${name}' 프로필이 생성되었습니다.`);
+    } catch (error) {
+      console.error("Failed to create profile", error);
+      showToast("프로필 생성에 실패했습니다.");
+    }
+  };
+
+  const handleUpdateProfileName = async (id: string, newName: string) => {
+    if (!user) return;
+    const target = profiles.find(p => p.id === id);
+    if (!target) return;
+
+    const updated = { ...target, name: newName };
+    setProfiles(prev => prev.map(p => p.id === id ? updated : p));
+
+    try {
+      await saveProfileToDB(user.id, updated);
+    } catch (error) {
+      console.error("Failed to update profile name", error);
+    }
+  };
+
+  const handleDeleteProfile = async (id: string) => {
+    if (!user) return;
+    if (!confirm("정말로 이 프로필을 삭제하시겠습니까? 분석된 스타일 데이터가 사라집니다.")) return;
+
+    try {
+      await deleteProfileFromDB(user.id, id);
+      setProfiles(prev => prev.filter(p => p.id !== id));
+      
+      // If deleted active profile, switch to another
+      if (activeProfileId === id) {
+        const remaining = profiles.filter(p => p.id !== id);
+        setActiveProfileId(remaining.length > 0 ? remaining[0].id || null : null);
+      }
+      showToast("프로필이 삭제되었습니다.");
+    } catch (error) {
+      console.error("Failed to delete profile", error);
+      showToast("삭제에 실패했습니다.");
+    }
+  };
+
+  const handleSelectProfile = (id: string) => {
+    setActiveProfileId(id);
+    if (user) {
+      localStorage.setItem(`last_active_profile_${user.id}`, id);
+    }
+  };
+
+  const handleAnalyzeStyle = async () => {
+    if (!user || !activeProfileId) {
+      alert("프로필을 선택해주세요.");
+      return;
+    }
 
     const styleSources = sources.filter(s => s.category === 'STYLE');
     if (styleSources.length === 0) {
       alert("분석할 '말투 학습용(Style)' 소스가 없습니다.");
       return;
     }
+
     setIsAnalyzing(true);
     try {
-      const newProfile = await analyzeStyle(sources);
-      setProfile(newProfile);
+      // 1. Analyze
+      const analyzedData = await analyzeStyle(sources);
       
-      // Save to DB
-      await saveProfileToDB(user.id, newProfile);
+      // 2. Merge with current active profile
+      const activeProfile = profiles.find(p => p.id === activeProfileId);
+      if (!activeProfile) throw new Error("Active profile not found");
+
+      const updatedProfile: DigitalTwinProfile = {
+        ...activeProfile,
+        ...analyzedData,
+        analyzedAt: Date.now()
+      };
+
+      // 3. Save to DB
+      await saveProfileToDB(user.id, updatedProfile);
+      
+      // 4. Update State
+      setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
       
       showToast("스타일 분석 완료!");
     } catch (error: any) {
@@ -221,10 +319,19 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  // Get Current Active Profile Object
+  const activeProfile = profiles.find(p => p.id === activeProfileId) || null;
+  const isProfileOutdated = activeProfile ? (lastStyleUpdate > (activeProfile.analyzedAt || 0)) : false;
+
   const handleGenerateContent = async (topic: string, type: ContentType) => {
-    if (!user || !profile) {
+    if (!user || !activeProfile) {
       alert("먼저 스타일 분석을 진행해주세요.");
       return;
+    }
+
+    if (!activeProfile.analyzedAt) {
+       alert("선택된 프로필의 스타일 분석이 필요합니다. [분석 실행] 버튼을 눌러주세요.");
+       return;
     }
 
     if (!canGenerate) {
@@ -235,9 +342,8 @@ const Dashboard: React.FC = () => {
     }
 
     setIsGenerating(true);
-    const tempId = Date.now().toString(); // Temporary ID
+    const tempId = Date.now().toString(); 
 
-    // 1. Create a placeholder item immediately
     const tempItem: GeneratedContent = {
       id: tempId,
       originalTopic: topic,
@@ -249,17 +355,15 @@ const Dashboard: React.FC = () => {
     setHistory(prev => [tempItem, ...prev]);
 
     try {
-      // 2. Call generate with streaming callback
       let finalContent = "";
       
       await generateContent(
-        profile, 
+        activeProfile, 
         sources, 
         topic, 
         type, 
         (chunk) => {
           finalContent += chunk;
-          // Update local state for streaming effect
           setHistory(prev => prev.map(item => {
             if (item.id === tempId) {
               return { ...item, content: finalContent };
@@ -269,10 +373,9 @@ const Dashboard: React.FC = () => {
         }
       );
       
-      // 3. Save completed generation to DB
       const completedItem = { ...tempItem, content: finalContent };
       await addHistoryToDB(user.id, completedItem);
-      incrementUsage(); // Track usage on success
+      incrementUsage(); 
       
     } catch (error) {
       console.error(error);
@@ -307,7 +410,6 @@ const Dashboard: React.FC = () => {
   };
 
   const hasSources = sources.filter(s => s.category === 'STYLE').length > 0;
-  const isProfileOutdated = profile ? (lastStyleUpdate > (profile.analyzedAt || 0)) : false;
 
   // Render Helpers
   const renderSources = (viewMode: 'widget' | 'full' = 'full') => (
@@ -322,18 +424,24 @@ const Dashboard: React.FC = () => {
 
   const renderStyle = (viewMode: 'widget' | 'full' = 'full') => (
     <StyleAnalysis 
-      profile={profile} 
+      profiles={profiles}
+      activeProfileId={activeProfileId}
+      onSelectProfile={handleSelectProfile}
+      onAddProfile={handleAddProfile}
+      onUpdateProfileName={handleUpdateProfileName}
+      onDeleteProfile={handleDeleteProfile}
       isAnalyzing={isAnalyzing} 
       onAnalyze={handleAnalyzeStyle}
       hasSources={hasSources}
       isOutdated={isProfileOutdated}
       viewMode={viewMode}
+      canAddProfile={canAddProfile}
     />
   );
 
   const renderGenerator = (viewMode: 'widget' | 'full' = 'full') => (
     <ContentGenerator 
-      profile={profile}
+      profile={activeProfile}
       onGenerate={handleGenerateContent}
       isGenerating={isGenerating}
       history={history}
@@ -541,8 +649,12 @@ const Dashboard: React.FC = () => {
 
           <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-sm">
              <div className="flex items-center gap-2">
-               <h1 className="text-lg font-bold text-brand-black">Project: My Persona</h1>
-               <span className="text-xs px-2 py-0.5 bg-brand-sage/10 text-brand-sage rounded font-medium border border-brand-sage/20">v1.1</span>
+               <h1 className="text-lg font-bold text-brand-black">Project: {activeProfile?.name || 'Default Persona'}</h1>
+               {activeProfile && (
+                 <span className="text-[10px] px-2 py-0.5 bg-brand-sage/10 text-brand-sage rounded font-bold border border-brand-sage/20 uppercase tracking-wide">
+                   Active Persona
+                 </span>
+               )}
              </div>
              
              <div className="flex items-center gap-3">

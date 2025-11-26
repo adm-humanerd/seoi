@@ -274,9 +274,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                <div className="flex justify-between items-center mt-3">
                   <div className="text-xs text-slate-400 font-medium">
                      {profile ? (
-                       <span className="text-brand-sage flex items-center gap-1">
+                       <span className="text-brand-sage flex items-center gap-1 font-bold">
                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
-                         Style DNA 적용됨
+                         적용된 페르소나: {profile.name}
                        </span>
                      ) : (
                        <span className="text-slate-400">스타일 분석 전 (기본 모드)</span>
