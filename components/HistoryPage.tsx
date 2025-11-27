@@ -68,7 +68,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            히스토리 (History)
+            히스토리 (기록)
           </h2>
           <p className="text-sm text-slate-500 mt-1">지금까지 생성된 모든 콘텐츠를 관리합니다.</p>
         </div>
@@ -150,7 +150,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
 
                 <div className="p-4 flex-1 flex flex-col">
                   <div className="mb-3">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Topic</p>
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">주제</p>
                     <h3 className="font-bold text-brand-black line-clamp-2 leading-snug">{item.originalTopic}</h3>
                   </div>
                   
@@ -228,7 +228,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
                      className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-lg hover:bg-slate-50 flex items-center gap-2"
                   >
                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                     {copiedId === viewingItem.id ? '복사됨!' : '내용 복사'}
+                     {copiedId === viewingItem.id ? '복사됨!' : '텍스트 복사'}
                   </button>
                   <button 
                      onClick={() => setViewingItem(null)}

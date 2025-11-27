@@ -73,7 +73,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   const addOutlineItem = () => {
     setState(prev => ({
       ...prev,
-      outline: [...prev.outline, { id: Date.now().toString(), title: "New Section", description: "Details here..." }]
+      outline: [...prev.outline, { id: Date.now().toString(), title: "새로운 챕터", description: "내용을 입력하세요..." }]
     }));
   };
 
@@ -110,7 +110,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     }
 
     // Finalize: Intro/Outro/Title
-    setCurrentProcessingSection("Finalizing (Intro, Outro, Title)...");
+    setCurrentProcessingSection("마무리 중 (서론, 결론, 제목)...");
     try {
       const meta = await generateBlogMetadata(completedText, activeProfile!);
       setState(prev => ({
@@ -123,7 +123,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       }));
 
       // Generate Thumbnail
-      setCurrentProcessingSection("Generating Thumbnail...");
+      setCurrentProcessingSection("썸네일 생성 중...");
       const thumb = await generateBlogThumbnail(state.topic, meta.summary);
       
       setState(prev => ({
@@ -151,7 +151,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
 ${state.thumbnailUrl ? `<img src="${state.thumbnailUrl}" alt="${state.topic}" />` : ''}
 
-> **Summary**
+> **요약 (Summary)**
 > ${state.summary}
 
 ---
@@ -168,7 +168,7 @@ ${state.generatedSections[item.id] || ''}
 
 ---
 
-## Conclusion
+## 결론 (Conclusion)
 ${state.finalOutro}
     `.trim();
 
@@ -183,13 +183,7 @@ ${state.finalOutro}
     await addHistoryToDB(user.id, historyItem);
     incrementUsage();
 
-    // 2. Navigate to Editor (passing content via state)
-    // We can't directly inject into BlogEditorPage without saving first usually,
-    // but we can utilize the history or a draft mechanism. 
-    // For simplicity, we'll save as a "Draft Post" in the blog table.
     try {
-       // Ideally use savePost from blogService, but let's just redirect user to History or Dashboard
-       // Or better: Redirect to /blog/new with state
        navigate('/app/history'); // User can copy/edit from history for now
     } catch (e) {
        console.error(e);
@@ -215,7 +209,7 @@ ${state.finalOutro}
       <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">✍️</span> Long-Form Writer
+            <span className="text-2xl">✍️</span> 긴 글 작가 (Long-Form)
           </h2>
           <p className="text-xs text-slate-500 mt-1">AI와 함께 호흡하며 완성하는 심층 블로그 작성기</p>
         </div>
@@ -324,7 +318,7 @@ ${state.finalOutro}
                 onClick={handleStartGeneration}
                 className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg"
               >
-                집필 시작하기 (Start Writing)
+                글쓰기 시작하기
               </button>
             </div>
           </div>
@@ -374,7 +368,7 @@ ${state.finalOutro}
                  <h1 className="text-4xl font-extrabold text-brand-black mb-6 leading-tight">{state.finalTitle}</h1>
                  
                  <div className="bg-slate-50 p-6 rounded-xl mb-8 border-l-4 border-brand-sage text-sm text-slate-600 italic">
-                    <h4 className="font-bold text-brand-sage mb-2 not-italic">📝 Key Takeaways</h4>
+                    <h4 className="font-bold text-brand-sage mb-2 not-italic">📝 핵심 요약 (Key Takeaways)</h4>
                     <ReactMarkdown>{state.summary || ''}</ReactMarkdown>
                  </div>
 
@@ -395,7 +389,7 @@ ${state.finalOutro}
                     <hr className="my-8 border-slate-100" />
                     
                     <div className="bg-brand-black/5 p-6 rounded-xl">
-                       <h3 className="text-xl font-bold mb-3">Conclusion</h3>
+                       <h3 className="text-xl font-bold mb-3">결론 (Conclusion)</h3>
                        <ReactMarkdown>{state.finalOutro || ''}</ReactMarkdown>
                     </div>
                  </div>

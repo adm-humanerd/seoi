@@ -198,14 +198,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                {/* Context Header - The Stage */}
                <div className="px-4 py-2 bg-brand-black text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                     <span className="text-[10px] font-bold opacity-60 uppercase tracking-widest">Writing as</span>
+                     <span className="text-[10px] font-bold opacity-60 uppercase tracking-widest">현재 페르소나</span>
                      {profile ? (
                        <span className="text-xs font-bold flex items-center gap-1.5 bg-white/10 px-2 py-0.5 rounded-full">
                          <div className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse"></div>
                          {profile.name}
                        </span>
                      ) : (
-                       <span className="text-xs font-bold text-white/40">No Persona</span>
+                       <span className="text-xs font-bold text-white/40">선택 안됨</span>
                      )}
                   </div>
                   <div className="flex gap-2">
@@ -214,11 +214,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                        className="text-[10px] font-bold text-white/60 hover:text-white transition-colors"
                        disabled={isGenerating || isExpired || !topic}
                     >
-                       {draftSaved ? 'SAVED' : 'SAVE DRAFT'}
+                       {draftSaved ? '저장됨' : '임시 저장'}
                     </button>
                     {draftExists && !topic && (
                         <button onClick={handleLoadDraft} className="text-[10px] font-bold text-brand-sage hover:underline">
-                           LOAD
+                           불러오기
                         </button>
                      )}
                   </div>
@@ -257,11 +257,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                       {isGenerating ? (
                         <>
                           <span className="animate-spin h-3 w-3 border-2 border-white/30 border-t-white rounded-full"></span>
-                          Generating...
+                          생성 중...
                         </>
                       ) : (
                         <>
-                           <span>Generate</span>
+                           <span>작성하기</span>
                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
                         </>
                       )}
@@ -275,13 +275,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
         <div className="flex-1 overflow-y-auto mt-2 pr-2">
             {!isWidget && (
                <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
-                  <h3 className="font-bold text-slate-700 text-sm">Recent Activity</h3>
+                  <h3 className="font-bold text-slate-700 text-sm">최근 생성 기록</h3>
                   <select
                     value={filterType}
                     onChange={(e) => setFilterType(e.target.value as ContentType | 'ALL')}
                     className="text-xs px-2 py-1 border border-slate-200 rounded bg-white text-slate-600 focus:outline-none"
                   >
-                    <option value="ALL">All Types</option>
+                    <option value="ALL">모든 형식</option>
                     {typeOptions.map((type) => (
                         <option key={type.id} value={type.id}>{type.label}</option>
                     ))}
@@ -291,7 +291,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
             
             {displayedHistory.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl">
-                 <p className="text-sm">No content generated yet.</p>
+                 <p className="text-sm">아직 생성된 콘텐츠가 없습니다.</p>
               </div>
             ) : (
               <div className="space-y-4 pb-10">
@@ -303,10 +303,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                              <span className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleDateString()}</span>
                           </div>
                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                             <button onClick={() => handleCopy(item.content, item.id)} className="p-1 text-slate-400 hover:text-brand-sage" title="Copy">
+                             <button onClick={() => handleCopy(item.content, item.id)} className="p-1 text-slate-400 hover:text-brand-sage" title="복사">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                              </button>
-                             <button onClick={() => handleDeleteClick(item.id)} className="p-1 text-slate-400 hover:text-red-500" title="Delete">
+                             <button onClick={() => handleDeleteClick(item.id)} className="p-1 text-slate-400 hover:text-red-500" title="삭제">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                              </button>
                           </div>
@@ -322,8 +322,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                              className="w-full h-32 p-2 border rounded text-xs bg-slate-50 focus:ring-1 focus:ring-brand-sage outline-none resize-y"
                            />
                            <div className="flex justify-end gap-2 mt-2">
-                              <button onClick={() => setEditingContentId(null)} className="px-2 py-1 text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded hover:bg-slate-50">Cancel</button>
-                              <button onClick={() => handleSaveEdit(item)} className="px-2 py-1 text-xs font-bold text-white bg-brand-black rounded hover:bg-slate-800">Save</button>
+                              <button onClick={() => setEditingContentId(null)} className="px-2 py-1 text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded hover:bg-slate-50">취소</button>
+                              <button onClick={() => handleSaveEdit(item)} className="px-2 py-1 text-xs font-bold text-white bg-brand-black rounded hover:bg-slate-800">저장</button>
                            </div>
                          </div>
                        ) : (
@@ -332,14 +332,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                                <ReactMarkdown>{item.content}</ReactMarkdown>
                             </div>
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/50 backdrop-blur-[1px]">
-                               <span className="text-[10px] font-bold bg-brand-black text-white px-2 py-1 rounded shadow-sm">View Full</span>
+                               <span className="text-[10px] font-bold bg-brand-black text-white px-2 py-1 rounded shadow-sm">전체 보기</span>
                             </div>
                          </div>
                        )}
 
                        {copiedId === item.id && (
                           <div className="mt-2 text-[10px] text-brand-sage font-bold flex items-center gap-1 animate-[fadeIn_0.2s_ease-out]">
-                             Copied!
+                             복사됨!
                           </div>
                        )}
                     </div>
@@ -367,7 +367,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                   <h3 className="text-lg font-bold text-brand-black line-clamp-1">{viewingItem.originalTopic}</h3>
                </div>
                <div className="flex gap-2">
-                  <button onClick={() => handleEditClick(viewingItem)} className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-full transition-colors" title="Edit">
+                  <button onClick={() => handleEditClick(viewingItem)} className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-full transition-colors" title="수정">
                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   </button>
                   <button onClick={() => setViewingItem(null)} className="p-2 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded-full transition-colors">
@@ -391,7 +391,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                      onClick={() => handleCopy(viewingItem.content, viewingItem.id)} 
                      className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-lg hover:bg-slate-50 flex items-center gap-2"
                   >
-                     {copiedId === viewingItem.id ? 'Copied!' : 'Copy Text'}
+                     {copiedId === viewingItem.id ? '복사됨!' : '텍스트 복사'}
                   </button>
                </div>
             </div>
@@ -404,11 +404,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={cancelDelete}></div>
           <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-sm w-full p-6">
-            <h3 className="text-lg font-bold text-brand-black mb-2">Delete Content?</h3>
-            <p className="text-sm text-slate-600 mb-6">This action cannot be undone.</p>
+            <h3 className="text-lg font-bold text-brand-black mb-2">콘텐츠 삭제?</h3>
+            <p className="text-sm text-slate-600 mb-6">이 작업은 되돌릴 수 없습니다.</p>
             <div className="flex justify-end gap-3">
-              <button onClick={cancelDelete} className="px-4 py-2 bg-white text-slate-700 border border-slate-300 rounded-md text-sm font-bold">Cancel</button>
-              <button onClick={confirmDelete} className="px-4 py-2 bg-brand-red text-white rounded-md text-sm font-bold">Delete</button>
+              <button onClick={cancelDelete} className="px-4 py-2 bg-white text-slate-700 border border-slate-300 rounded-md text-sm font-bold">취소</button>
+              <button onClick={confirmDelete} className="px-4 py-2 bg-brand-red text-white rounded-md text-sm font-bold">삭제</button>
             </div>
           </div>
         </div>

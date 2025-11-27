@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -7,7 +6,7 @@ import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
 import { ContentGenerator } from './components/ContentGenerator.tsx';
 import { HistoryPage } from './components/HistoryPage.tsx';
-import { LongFormGenerator } from './components/LongFormGenerator.tsx'; // Import new component
+import { LongFormGenerator } from './components/LongFormGenerator.tsx'; 
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
@@ -59,6 +58,10 @@ const Dashboard: React.FC = () => {
   const [showProfile, setShowProfile] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  
+  // Header Profile Renaming State
+  const [isRenamingProfile, setIsRenamingProfile] = useState(false);
+  const [tempProfileName, setTempProfileName] = useState('');
 
   useEffect(() => {
     initPaddleService();
@@ -248,20 +251,27 @@ const Dashboard: React.FC = () => {
       localStorage.setItem(`last_active_profile_${user.id}`, id);
     }
   };
+  
+  // Helper to get sources for the active profile (or global ones)
+  const getActiveSources = () => {
+    return sources.filter(s => !s.metadata?.profileId || s.metadata?.profileId === activeProfileId);
+  };
 
   const handleAnalyzeStyle = async () => {
     if (!user || !activeProfileId) {
       alert("프로필을 선택해주세요.");
       return;
     }
-    const styleSources = sources.filter(s => s.category === 'STYLE');
-    if (styleSources.length === 0) {
-      alert("분석할 '말투 학습용(Style)' 소스가 없습니다.");
+    // Filter sources relevant to active profile
+    const relevantSources = getActiveSources().filter(s => s.category === 'STYLE');
+    
+    if (relevantSources.length === 0) {
+      alert("분석할 '말투 학습용(Style)' 소스가 없습니다. 먼저 소스를 추가해주세요.");
       return;
     }
     setIsAnalyzing(true);
     try {
-      const analyzedData = await analyzeStyle(sources);
+      const analyzedData = await analyzeStyle(relevantSources);
       const activeProfile = profiles.find(p => p.id === activeProfileId);
       if (!activeProfile) throw new Error("Active profile not found");
 
@@ -279,6 +289,21 @@ const Dashboard: React.FC = () => {
       setIsAnalyzing(false);
     }
   };
+  
+  // Header Renaming Logic
+  const startHeaderRenaming = () => {
+     if (activeProfile) {
+        setTempProfileName(activeProfile.name || '');
+        setIsRenamingProfile(true);
+     }
+  };
+  
+  const saveHeaderRenaming = async () => {
+     if (activeProfile && tempProfileName.trim() && tempProfileName !== activeProfile.name) {
+        await handleUpdateProfileName(activeProfile.id || '', tempProfileName.trim());
+     }
+     setIsRenamingProfile(false);
+  };
 
   const activeProfile = profiles.find(p => p.id === activeProfileId) || null;
   const isProfileOutdated = activeProfile ? (lastStyleUpdate > (activeProfile.analyzedAt || 0)) : false;
@@ -289,7 +314,7 @@ const Dashboard: React.FC = () => {
       return;
     }
     if (!activeProfile.analyzedAt) {
-       alert("선택된 프로필의 스타일 분석이 필요합니다. [분석 실행] 버튼을 눌러주세요.");
+       alert("선택된 프로필의 스타일 분석이 필요합니다. [분석 시작] 버튼을 눌러주세요.");
        return;
     }
     if (!canGenerate) {
@@ -311,9 +336,10 @@ const Dashboard: React.FC = () => {
 
     try {
       let finalContent = "";
+      // Use filtered sources
       await generateContent(
         activeProfile, 
-        sources, 
+        getActiveSources(), 
         topic, 
         type, 
         (chunk) => {
@@ -358,17 +384,20 @@ const Dashboard: React.FC = () => {
       console.error("Failed to delete history from DB", error);
     }
   };
-
-  const hasSources = sources.filter(s => s.category === 'STYLE').length > 0;
+  
+  // Use filtered sources for display
+  const relevantSources = getActiveSources();
+  const hasSources = relevantSources.filter(s => s.category === 'STYLE').length > 0;
 
   // Render Helpers
   const renderSources = (viewMode: 'widget' | 'full' = 'full') => (
     <KnowledgeBase 
-      sources={sources} 
+      sources={sources} // Pass all sources, filtering happens inside based on activeProfileId
       onAddSource={handleAddSource} 
       onUpdateSource={handleUpdateSource}
       onDeleteSources={handleDeleteSources}
       viewMode={viewMode}
+      activeProfileId={activeProfileId}
     />
   );
 
@@ -404,7 +433,7 @@ const Dashboard: React.FC = () => {
   const renderLongForm = () => (
     <LongFormGenerator 
       profiles={profiles}
-      sources={sources}
+      sources={sources.filter(s => !s.metadata?.profileId || s.metadata?.profileId === activeProfileId)}
       activeProfileId={activeProfileId}
     />
   );
@@ -516,22 +545,22 @@ const Dashboard: React.FC = () => {
                 <div className="space-y-1">
                    <SidebarLink 
                      to="/app" 
-                     label="Dashboard" 
+                     label="대시보드" 
                      icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>}
                    />
                    <SidebarLink 
                      to="/app/long-form" 
-                     label="Long-Form Writer" 
+                     label="긴 글 쓰기 (Long-Form)" 
                      icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>}
                    />
                    <SidebarLink 
                      to="/app/sources" 
-                     label="Knowledge" 
+                     label="지식 베이스" 
                      icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>}
                    />
                    <SidebarLink 
                      to="/app/history" 
-                     label="History" 
+                     label="히스토리" 
                      icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>}
                    />
                 </div>
@@ -542,7 +571,7 @@ const Dashboard: React.FC = () => {
                 {!isSidebarCollapsed && (
                   <div className="px-3 mb-2 flex justify-between items-center">
                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Personas</span>
-                     <button onClick={handleAddProfile} disabled={!canAddProfile} className="text-slate-400 hover:text-brand-black p-1 hover:bg-slate-100 rounded transition-colors" title="Add Persona">
+                     <button onClick={handleAddProfile} disabled={!canAddProfile} className="text-slate-400 hover:text-brand-black p-1 hover:bg-slate-100 rounded transition-colors" title="페르소나 추가">
                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                      </button>
                   </div>
@@ -599,7 +628,7 @@ const Dashboard: React.FC = () => {
                       <button
                         onClick={handleAddProfile}
                         className="w-full flex justify-center p-2 mt-2 rounded-lg text-slate-400 hover:text-brand-sage hover:bg-brand-sage/10 transition-colors border border-dashed border-slate-300"
-                        title="Add Persona"
+                        title="페르소나 추가"
                       >
                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                       </button>
@@ -643,7 +672,7 @@ const Dashboard: React.FC = () => {
              <div className="flex flex-col gap-2">
                <Link to="/pricing" className={`w-full flex items-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-50 text-brand-black' : ''}`} title="Upgrade">
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                  {!isSidebarCollapsed && <span>{subscription.status === 'EXPIRED' ? 'Upgrade Now' : 'Upgrade Plan'}</span>}
+                  {!isSidebarCollapsed && <span>{subscription.status === 'EXPIRED' ? '지금 업그레이드' : '요금제 업그레이드'}</span>}
                </Link>
              </div>
           </div>
@@ -660,10 +689,34 @@ const Dashboard: React.FC = () => {
                  <span>Project</span>
                  <span className="text-slate-300">/</span>
                </div>
-               <div className="flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-full border border-slate-200">
-                  <div className={`w-2 h-2 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-500' : 'bg-slate-400'}`}></div>
-                  <span className="text-sm font-bold text-brand-black">{activeProfile?.name || 'Default Persona'}</span>
-               </div>
+               {/* EDITABLE HEADER PROFILE NAME */}
+               {activeProfile ? (
+                 <div 
+                   onClick={startHeaderRenaming}
+                   className="flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-full border border-slate-200 hover:bg-slate-100 hover:border-slate-300 transition-all cursor-pointer group"
+                   title="이름 변경"
+                 >
+                    <div className={`w-2 h-2 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-500' : 'bg-slate-400'}`}></div>
+                    {isRenamingProfile ? (
+                      <input 
+                        type="text" 
+                        value={tempProfileName}
+                        onChange={(e) => setTempProfileName(e.target.value)}
+                        onBlur={saveHeaderRenaming}
+                        onKeyDown={(e) => e.key === 'Enter' && saveHeaderRenaming()}
+                        className="bg-transparent text-sm font-bold text-brand-black outline-none w-32 border-b border-brand-black"
+                        autoFocus
+                      />
+                    ) : (
+                      <>
+                         <span className="text-sm font-bold text-brand-black">{activeProfile.name}</span>
+                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-300 group-hover:text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      </>
+                    )}
+                 </div>
+               ) : (
+                 <div className="text-sm font-bold text-slate-400">선택된 프로필 없음</div>
+               )}
              </div>
              
              <div className="flex items-center gap-3">
@@ -694,7 +747,7 @@ const Dashboard: React.FC = () => {
                          <div className="flex-[3] min-h-0 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
                            {renderSources('widget')}
                          </div>
-                         <div className="flex-[2] min-h-[320px]">
+                         <div className="flex-[2] min-h-[250px]">
                            {renderStyle('widget')}
                          </div>
                       </div>
