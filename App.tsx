@@ -1,5 +1,3 @@
-
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -82,7 +80,9 @@ const Dashboard: React.FC = () => {
   // --- Data Fetching from DB ---
   useEffect(() => {
     const loadData = async () => {
-      if (!user) return;
+      // user.id가 없으면 실행하지 않음 (로그인 전)
+      if (!user?.id) return;
+      
       setIsLoadingData(true);
       
       try {
@@ -142,7 +142,8 @@ const Dashboard: React.FC = () => {
     };
 
     loadData();
-  }, [user, subscription.status]); 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, subscription.status]); // user 객체가 아닌 user.id만 감시하여 토큰 갱신 시 리로딩 방지
 
   useEffect(() => {
     const isCompleted = localStorage.getItem('tutorial_completed');
@@ -848,7 +849,7 @@ const Dashboard: React.FC = () => {
   );
 };
 
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
   const { user, loading } = useAuth();
   
   if (loading) {

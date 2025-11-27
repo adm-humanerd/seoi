@@ -47,7 +47,7 @@ const defaultSubscription: UserSubscription = {
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
-export const SubscriptionProvider = ({ children }: { children: React.ReactNode }) => {
+export const SubscriptionProvider = ({ children }: { children?: React.ReactNode }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [subscription, setSubscription] = useState<UserSubscription>(defaultSubscription);
@@ -55,7 +55,7 @@ export const SubscriptionProvider = ({ children }: { children: React.ReactNode }
   const [graceDaysRemaining, setGraceDaysRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    if (user) {
+    if (user?.id) {
       // 1. Super Admin Check
       if (SUPER_ADMIN_UIDS.includes(user.id)) {
         const adminSub: UserSubscription = {
@@ -162,7 +162,8 @@ export const SubscriptionProvider = ({ children }: { children: React.ReactNode }
       setSubscription(sub);
       localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]); // user 객체가 아닌 user.id만 감시하여 토큰 갱신 시 리로딩 방지
 
   const saveSubscription = (sub: UserSubscription) => {
     setSubscription(sub);
