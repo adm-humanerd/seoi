@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -149,7 +150,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
       groupName: '비즈니스',
       options: [
         { id: ContentType.EMAIL, label: '이메일', icon: '📧' },
-        { id: ContentType.SUMMARY, label: '핵심 요약', icon: '⚡' },
       ]
     },
     {
@@ -223,9 +223,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                
                {/* Type Selector - Grouped & Pinned */}
                <div className="border-b border-slate-100 bg-slate-50/50">
-                 <div className="px-4 py-3 flex gap-2 overflow-x-auto no-scrollbar mask-gradient-right">
+                 <div className="px-4 py-3 flex flex-wrap gap-x-6 gap-y-3">
                     {typeGroups.map((group, gIdx) => (
-                      <div key={gIdx} className="flex items-center gap-2 pr-4 border-r border-slate-200 last:border-0 last:pr-0 shrink-0">
+                      <div key={gIdx} className="flex items-center gap-2">
                          {group.options.map((type) => (
                             <button
                               key={type.id}
