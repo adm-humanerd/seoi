@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
@@ -9,9 +10,30 @@ interface HistoryPageProps {
   onDeleteContent: (id: string) => void;
 }
 
+// Helper to determine the group label for a timestamp
+const getRelativeTimeGroup = (timestamp: number) => {
+  const date = new Date(timestamp);
+  const now = new Date();
+  
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const itemDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  
+  const diffTime = today.getTime() - itemDate.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return "오늘";
+  if (diffDays === 1) return "어제";
+  if (diffDays < 7) return "이번 주";
+  if (diffDays < 30) return "이번 달";
+  
+  return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+};
+
 export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = [], onUpdateContent, onDeleteContent }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<ContentType | 'ALL'>('ALL');
+  const [filterProfileId, setFilterProfileId] = useState<string | 'ALL'>('ALL'); // Added Profile Filter
+  
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -29,12 +51,33 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
   }, [profiles]);
 
   // Filter Logic
-  const filteredHistory = history.filter(item => {
-    const matchesType = filterType === 'ALL' || item.contentType === filterType;
-    const matchesSearch = item.originalTopic.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          item.content.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesType && matchesSearch;
-  });
+  const filteredHistory = useMemo(() => {
+    return history.filter(item => {
+      const matchesType = filterType === 'ALL' || item.contentType === filterType;
+      const matchesProfile = filterProfileId === 'ALL' || item.profileId === filterProfileId;
+      const matchesSearch = !searchQuery || 
+                            item.originalTopic.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            item.content.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesType && matchesProfile && matchesSearch;
+    });
+  }, [history, filterType, filterProfileId, searchQuery]);
+
+  // Grouping Logic
+  const groupedHistory = useMemo(() => {
+    const groups: { name: string; items: GeneratedContent[] }[] = [];
+    let currentGroup: { name: string; items: GeneratedContent[] } | null = null;
+
+    filteredHistory.forEach(item => {
+      const groupName = getRelativeTimeGroup(item.createdAt);
+      if (!currentGroup || currentGroup.name !== groupName) {
+        currentGroup = { name: groupName, items: [] };
+        groups.push(currentGroup);
+      }
+      currentGroup.items.push(item);
+    });
+
+    return groups;
+  }, [filteredHistory]);
 
   const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -67,134 +110,172 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
     { id: ContentType.SOCIAL_MEDIA_POST, label: 'SNS' },
     { id: ContentType.PRESS_RELEASE, label: '보도자료' },
     { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브' },
+    { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본' },
     { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트' },
     { id: ContentType.EMAIL, label: '메일' },
   ];
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 h-full flex flex-col">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center px-6 py-5 border-b border-slate-100 gap-4 bg-white z-20">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            히스토리 (기록)
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            히스토리
           </h2>
-          <p className="text-sm text-slate-500 mt-1">지금까지 생성된 모든 콘텐츠를 관리합니다.</p>
+          <p className="text-xs text-slate-500 mt-1">생성된 모든 콘텐츠를 날짜별로 모아봅니다.</p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+        <div className="flex flex-wrap gap-2 w-full md:w-auto items-center">
+          {/* Profile Filter */}
+          <select
+            value={filterProfileId}
+            onChange={(e) => setFilterProfileId(e.target.value)}
+            className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-brand-black transition-all cursor-pointer min-w-[100px]"
+          >
+            <option value="ALL">모든 페르소나</option>
+            {profiles.map(p => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+
+          {/* Type Filter */}
           <select 
             value={filterType} 
             onChange={(e) => setFilterType(e.target.value as ContentType | 'ALL')}
-            className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-brand-black"
+            className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-brand-black transition-all cursor-pointer"
           >
             <option value="ALL">모든 형식</option>
             {typeOptions.map(opt => (
               <option key={opt.id} value={opt.id}>{opt.label}</option>
             ))}
           </select>
-          <div className="relative">
+
+          {/* Search */}
+          <div className="relative flex-1 md:flex-none md:w-60">
             <input 
               type="text" 
-              placeholder="검색어 입력..." 
+              placeholder="주제 또는 내용 검색..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm w-full focus:outline-none focus:ring-1 focus:ring-brand-black"
+              className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-black transition-all"
             />
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+      {/* Content List */}
+      <div className="flex-1 overflow-y-auto px-6 pb-10 pt-2 custom-scrollbar bg-[#FAFAFA] relative">
         {history.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-slate-400">
-             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
+          <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4">
+             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
              </div>
-             <p>생성된 콘텐츠가 없습니다.</p>
+             <p className="text-sm font-medium">아직 생성된 콘텐츠가 없습니다.</p>
           </div>
         ) : filteredHistory.length === 0 ? (
-          <div className="flex items-center justify-center h-64 text-slate-500">
-            검색 결과가 없습니다.
+          <div className="flex flex-col items-center justify-center h-64 text-slate-500 gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-slate-300"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <p className="text-sm">검색 결과가 없습니다.</p>
+            <button onClick={() => {setSearchQuery(''); setFilterType('ALL'); setFilterProfileId('ALL');}} className="text-xs text-brand-sage font-bold hover:underline">필터 초기화</button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-10">
-            {filteredHistory.map((item) => (
-              <div 
-                key={item.id} 
-                className={`bg-white rounded-xl border flex flex-col shadow-sm hover:shadow-md transition-shadow ${editingId === item.id ? 'border-brand-black ring-1 ring-brand-black col-span-1 lg:col-span-2' : 'border-slate-200'}`}
-              >
-                <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex justify-between items-center rounded-t-xl">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {/* Content Type Badge */}
-                    <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide flex-shrink-0">
-                      {item.contentType}
-                    </span>
-                    
-                    {/* Profile Badge (Enhanced Visibility) */}
-                    {item.profileId && (
-                      <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded flex items-center gap-1 truncate max-w-[120px]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-                        {profileMap[item.profileId] || 'Unknown'}
-                      </span>
-                    )}
-
-                    <span className="text-xs text-slate-400 flex-shrink-0">
-                      {new Date(item.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center gap-1">
-                    {editingId === item.id ? (
-                      <>
-                        <button onClick={() => handleSaveEdit(item)} className="text-xs px-3 py-1 bg-brand-black text-white rounded font-bold hover:bg-slate-800">저장</button>
-                        <button onClick={() => setEditingId(null)} className="text-xs px-3 py-1 bg-white border border-slate-300 rounded font-medium hover:bg-slate-50">취소</button>
-                      </>
-                    ) : (
-                      <>
-                        <button onClick={() => handleEditClick(item)} className="p-1.5 text-slate-500 hover:text-brand-black hover:bg-slate-200 rounded transition-colors" title="수정">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                        </button>
-                        <button onClick={() => handleCopy(item.content, item.id)} className={`p-1.5 rounded transition-colors ${copiedId === item.id ? 'text-brand-sage bg-brand-sage/10' : 'text-slate-500 hover:text-brand-black hover:bg-slate-200'}`} title="복사">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
-                        <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded transition-colors" title="삭제">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        </button>
-                      </>
-                    )}
-                  </div>
+          <div className="space-y-8 animate-[fadeIn_0.3s_ease-out]">
+            {groupedHistory.map((group) => (
+              <section key={group.name} className="relative">
+                {/* Sticky Group Header */}
+                <div className="sticky top-0 bg-[#FAFAFA]/95 backdrop-blur-sm py-4 z-10 flex items-center gap-3 border-b border-slate-100 mb-4">
+                   <div className="w-2 h-2 rounded-full bg-brand-sage"></div>
+                   <h3 className="text-sm font-bold text-slate-700">{group.name}</h3>
+                   <span className="text-[10px] font-bold bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full">{group.items.length}</span>
                 </div>
 
-                <div className="p-4 flex-1 flex flex-col">
-                  <div className="mb-3">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">주제</p>
-                    <h3 className="font-bold text-brand-black line-clamp-2 leading-snug">{item.originalTopic}</h3>
-                  </div>
-                  
-                  {editingId === item.id ? (
-                    <textarea 
-                      value={editContent} 
-                      onChange={(e) => setEditContent(e.target.value)} 
-                      className="w-full h-64 p-3 border rounded-md text-sm resize-y focus:outline-none focus:ring-1 focus:ring-brand-sage font-mono bg-slate-50" 
-                    />
-                  ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {group.items.map((item) => (
                     <div 
-                      className="relative cursor-pointer group/content flex-1" 
-                      onClick={() => setViewingItem(item)}
+                      key={item.id} 
+                      className={`bg-white rounded-2xl border flex flex-col shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_16px_rgba(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300 group/card ${editingId === item.id ? 'border-brand-sage ring-1 ring-brand-sage col-span-1 lg:col-span-2 z-10' : 'border-slate-100'}`}
                     >
-                        <div className="prose prose-sm max-w-none text-slate-600 leading-relaxed line-clamp-[10] group-hover/content:text-slate-800 transition-colors">
-                           <ReactMarkdown>{item.content}</ReactMarkdown>
+                      {/* Card Header */}
+                      <div className="px-5 py-3 border-b border-slate-50 flex justify-between items-center bg-white rounded-t-2xl">
+                        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                          {/* Content Type Badge */}
+                          <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wide flex-shrink-0 border ${
+                             item.contentType === ContentType.BLOG ? 'bg-orange-50 text-orange-600 border-orange-100' :
+                             item.contentType.includes('SCRIPT') ? 'bg-red-50 text-red-600 border-red-100' :
+                             'bg-blue-50 text-blue-600 border-blue-100'
+                          }`}>
+                            {item.contentType.replace('_', ' ')}
+                          </span>
+                          
+                          {/* Profile Badge */}
+                          {item.profileId && (
+                            <span className="text-[9px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                              {profileMap[item.profileId] || 'Unknown'}
+                            </span>
+                          )}
                         </div>
-                        <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none group-hover/content:from-brand-light/20"></div>
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/30 backdrop-blur-[1px]">
-                           <span className="text-xs font-bold bg-brand-black text-white px-3 py-1.5 rounded-full shadow-lg">전체 보기</span>
+                        
+                        {/* Actions */}
+                        <div className="flex items-center gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                          {editingId === item.id ? (
+                            <div className="flex gap-2">
+                              <button onClick={() => setEditingId(null)} className="text-[10px] px-2 py-1 bg-white border border-slate-200 text-slate-500 rounded hover:bg-slate-50 font-bold">취소</button>
+                              <button onClick={() => handleSaveEdit(item)} className="text-[10px] px-2 py-1 bg-brand-sage text-white rounded hover:bg-opacity-90 font-bold">저장</button>
+                            </div>
+                          ) : (
+                            <>
+                              <button onClick={() => handleEditClick(item)} className="p-1.5 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-lg transition-colors" title="수정">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                              </button>
+                              <button onClick={() => handleCopy(item.content, item.id)} className={`p-1.5 rounded-lg transition-colors ${copiedId === item.id ? 'text-brand-sage bg-brand-sage/10' : 'text-slate-400 hover:text-brand-black hover:bg-slate-100'}`} title="복사">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                              </button>
+                              <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="삭제">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                              </button>
+                            </>
+                          )}
                         </div>
+                      </div>
+
+                      {/* Card Content */}
+                      <div className="p-5 flex-1 flex flex-col min-h-[180px]">
+                        <div className="mb-3">
+                          <h3 className="font-bold text-brand-black leading-snug line-clamp-2 text-sm group-hover/card:text-brand-sage transition-colors">{item.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}</h3>
+                          <p className="text-[10px] text-slate-400 mt-1 font-medium">{new Date(item.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                        </div>
+                        
+                        {editingId === item.id ? (
+                          <textarea 
+                            value={editContent} 
+                            onChange={(e) => setEditContent(e.target.value)} 
+                            className="w-full h-48 p-3 border border-slate-200 rounded-lg text-xs resize-y focus:outline-none focus:border-brand-sage bg-slate-50 leading-relaxed" 
+                            autoFocus
+                          />
+                        ) : (
+                          <div 
+                            className="relative cursor-pointer group/content flex-1 overflow-hidden" 
+                            onClick={() => setViewingItem(item)}
+                          >
+                              <div className="prose prose-sm max-w-none text-slate-600 text-xs leading-relaxed line-clamp-[6] opacity-80 group-hover/card:opacity-100 transition-opacity">
+                                 <ReactMarkdown>{item.content}</ReactMarkdown>
+                              </div>
+                              <div className="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-white via-white/80 to-transparent pointer-events-none"></div>
+                              
+                              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/card:opacity-100 transition-all bg-white/10 backdrop-blur-[1px]">
+                                 <span className="text-xs font-bold bg-white text-brand-black border border-slate-200 px-4 py-2 rounded-full shadow-lg transform translate-y-2 group-hover/card:translate-y-0 transition-transform">전체 보기</span>
+                              </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </div>
-              </div>
+              </section>
             ))}
           </div>
         )}
@@ -204,13 +285,13 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
       {viewingItem && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingItem(null)}></div>
-          <div className="relative bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[slideIn_0.2s_ease-out]">
+          <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[slideIn_0.2s_ease-out]">
             
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50 rounded-t-2xl">
                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                     <span className="text-[10px] font-bold text-brand-black bg-slate-100 px-2 py-0.5 rounded uppercase tracking-wide">
+                  <div className="flex items-center gap-2 mb-1.5">
+                     <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
                         {viewingItem.contentType}
                      </span>
                      {viewingItem.profileId && (
@@ -220,44 +301,47 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
                         </span>
                      )}
                      <span className="text-xs text-slate-400">
-                        {new Date(viewingItem.createdAt).toLocaleDateString()}
+                        {new Date(viewingItem.createdAt).toLocaleString()}
                      </span>
                   </div>
-                  <h3 className="text-lg font-bold text-brand-black line-clamp-1">{viewingItem.originalTopic}</h3>
+                  <h3 className="text-lg font-extrabold text-brand-black line-clamp-1">{viewingItem.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}</h3>
                </div>
                <div className="flex gap-2">
                   <button onClick={() => handleEditClick(viewingItem)} className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-full transition-colors" title="수정">
-                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   </button>
                   <button onClick={() => setViewingItem(null)} className="p-2 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded-full transition-colors">
-                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                   </button>
                </div>
             </div>
             
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto flex-1">
-               <div className="prose prose-slate max-w-none">
+            <div className="p-8 overflow-y-auto flex-1 bg-white">
+               <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-brand-sage prose-blockquote:border-brand-sage">
                   <ReactMarkdown>{viewingItem.content}</ReactMarkdown>
                </div>
             </div>
             
             {/* Modal Footer */}
-            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-xl flex justify-between items-center shrink-0">
-               <div className="text-xs text-slate-400">
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-between items-center shrink-0">
+               <div className="text-xs text-slate-400 font-bold">
                   {viewingItem.content.length} characters
                </div>
-               <div className="flex gap-2">
+               <div className="flex gap-3">
                   <button 
                      onClick={() => handleCopy(viewingItem.content, viewingItem.id)} 
-                     className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-lg hover:bg-slate-50 flex items-center gap-2"
+                     className={`px-5 py-2.5 border text-sm font-bold rounded-xl flex items-center gap-2 transition-all ${copiedId === viewingItem.id ? 'bg-brand-sage text-white border-brand-sage' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'}`}
                   >
-                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                     {copiedId === viewingItem.id ? '복사됨!' : '텍스트 복사'}
+                     {copiedId === viewingItem.id ? (
+                        <><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg> 복사됨!</>
+                     ) : (
+                        <><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 텍스트 복사</>
+                     )}
                   </button>
                   <button 
                      onClick={() => setViewingItem(null)}
-                     className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800"
+                     className="px-5 py-2.5 bg-slate-200 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-300 transition-colors"
                   >
                      닫기
                   </button>
