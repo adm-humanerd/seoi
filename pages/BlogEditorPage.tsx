@@ -35,8 +35,8 @@ const editorStyles = `
   .ProseMirror a { color: #97A07C; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; transition: color 0.2s; }
   .ProseMirror a:hover { color: #2d3748; }
   .ProseMirror hr { border: 0; border-top: 2px solid #e2e8f0; margin: 2rem 0; }
-  .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
-  .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; }
+  .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 1.5rem 0; }
+  .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; font-family: monospace; }
   
   /* Placeholder Styling */
   .ProseMirror p.is-editor-empty:first-child::before {

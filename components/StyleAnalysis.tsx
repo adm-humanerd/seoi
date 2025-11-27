@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { DigitalTwinProfile } from '../types.ts';
 
@@ -29,6 +30,13 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 }) => {
   const isWidget = viewMode === 'widget';
   const activeProfile = profiles.find(p => p.id === activeProfileId) || null;
+  const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
+
+  const toggleLevel = (level: number) => {
+    setExpandedLevel(expandedLevel === level ? null : level);
+  };
+
+  const hasDeepAnalysis = !!activeProfile?.deepAnalysis;
 
   return (
     <div id="tutorial-style-panel" className="bg-brand-black rounded-2xl shadow-lg text-white h-full flex flex-col relative overflow-hidden transition-all duration-300">
@@ -44,7 +52,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
             </h2>
             {activeProfile && (
                <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider ${activeProfile.analyzedAt ? 'bg-brand-sage/20 border-brand-sage text-brand-sage' : 'bg-slate-700/50 border-slate-600 text-slate-400'}`}>
-                  {activeProfile.analyzedAt ? 'Analyzed' : 'Setup Required'}
+                  {activeProfile.analyzedAt ? (hasDeepAnalysis ? 'Deep DNA' : 'Analyzed') : 'Setup Required'}
                </div>
             )}
          </div>
@@ -99,21 +107,18 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
             </div>
          ) : (
             <div className="flex flex-col h-full overflow-y-auto px-5 py-5 custom-scrollbar space-y-4">
-               {/* 1. Attributes Grid */}
+               
+               {/* Summary Card */}
+               <div className="relative bg-gradient-to-br from-brand-sage/20 to-transparent rounded-2xl p-5 border border-brand-sage/20">
+                  <div className="absolute top-4 left-4 text-brand-sage opacity-50 text-4xl font-serif">"</div>
+                  <h3 className="text-[10px] uppercase tracking-wider text-brand-sage font-bold mb-2 pl-4">AI 분석 요약</h3>
+                  <p className="text-sm text-slate-200 italic leading-relaxed pl-4 font-serif">
+                     {activeProfile.analysisRaw}
+                  </p>
+               </div>
+
+               {/* Standard Attributes */}
                <div className="grid grid-cols-2 gap-4">
-                  {/* Tone Card */}
-                  <div className="bg-white/5 rounded-2xl p-5 border border-white/10 hover:border-brand-sage/40 transition-all hover:bg-white/10 group">
-                     <h3 className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-3 group-hover:text-brand-sage transition-colors">어조 (Tone)</h3>
-                     <div className="flex flex-wrap gap-2">
-                        {activeProfile.tone.map((t, idx) => (
-                           <span key={idx} className="px-2.5 py-1 bg-brand-black/40 text-white border border-white/10 rounded-lg text-xs font-medium shadow-sm">
-                              {t}
-                           </span>
-                        ))}
-                     </div>
-                  </div>
-                  
-                  {/* Keywords Card */}
                   <div className="bg-white/5 rounded-2xl p-5 border border-white/10 hover:border-brand-sage/40 transition-all hover:bg-white/10 group">
                      <h3 className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-3 group-hover:text-brand-sage transition-colors">주요 키워드</h3>
                      <div className="flex flex-wrap gap-2">
@@ -124,24 +129,122 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                         ))}
                      </div>
                   </div>
+                  <div className="bg-white/5 rounded-2xl p-5 border border-white/10 hover:border-brand-sage/40 transition-all hover:bg-white/10 group">
+                     <h3 className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-3 group-hover:text-brand-sage transition-colors">문장 리듬</h3>
+                     <p className="text-sm text-slate-300 leading-relaxed font-light line-clamp-3">
+                        {activeProfile.sentenceStructure}
+                     </p>
+                  </div>
                </div>
 
-               {/* 2. Structure Card */}
-               <div className="bg-white/5 rounded-2xl p-5 border border-white/10 hover:border-brand-sage/40 transition-all hover:bg-white/10 group">
-                  <h3 className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-3 group-hover:text-brand-sage transition-colors">문장 구조 및 리듬</h3>
-                  <p className="text-sm text-slate-300 leading-relaxed font-light">
-                     {activeProfile.sentenceStructure}
-                  </p>
-               </div>
+               {/* Deep Analysis Accordion (If available) */}
+               {hasDeepAnalysis && !isWidget && (
+                 <div className="space-y-2 pt-2 animate-[fadeIn_0.3s_ease-out]">
+                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-1 mb-2">Deep Profile Analysis</div>
+                    
+                    {/* Level 1 */}
+                    <div className="bg-white/5 rounded-xl border border-white/5 overflow-hidden">
+                       <button onClick={() => toggleLevel(1)} className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors">
+                          <span className="text-sm font-bold text-slate-200">Level 1: Core Identity (핵심 정체성)</span>
+                          <span className={`text-slate-400 transform transition-transform ${expandedLevel === 1 ? 'rotate-180' : ''}`}>▼</span>
+                       </button>
+                       {expandedLevel === 1 && (
+                          <div className="p-4 pt-0 text-sm text-slate-300 space-y-3 bg-black/20 border-t border-white/5">
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Core Values</span>
+                                <div className="flex flex-wrap gap-1">
+                                   {activeProfile.deepAnalysis?.level1_core.coreValues.map((v, i) => (
+                                      <span key={i} className="px-2 py-0.5 bg-white/10 rounded text-xs">{v}</span>
+                                   ))}
+                                </div>
+                             </div>
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Worldview</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level1_core.worldview}</p>
+                             </div>
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Self-Concept</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level1_core.selfConcept}</p>
+                             </div>
+                          </div>
+                       )}
+                    </div>
 
-               {/* 3. Analysis Summary (Quote Style) */}
-               <div className="relative bg-gradient-to-br from-brand-sage/20 to-transparent rounded-2xl p-5 border border-brand-sage/20">
-                  <div className="absolute top-4 left-4 text-brand-sage opacity-50 text-4xl font-serif">"</div>
-                  <h3 className="text-[10px] uppercase tracking-wider text-brand-sage font-bold mb-2 pl-4">AI 분석 요약</h3>
-                  <p className="text-sm text-slate-200 italic leading-relaxed pl-4 font-serif">
-                     {activeProfile.analysisRaw}
-                  </p>
-               </div>
+                    {/* Level 2 */}
+                    <div className="bg-white/5 rounded-xl border border-white/5 overflow-hidden">
+                       <button onClick={() => toggleLevel(2)} className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors">
+                          <span className="text-sm font-bold text-slate-200">Level 2: Expression Style (표현 양식)</span>
+                          <span className={`text-slate-400 transform transition-transform ${expandedLevel === 2 ? 'rotate-180' : ''}`}>▼</span>
+                       </button>
+                       {expandedLevel === 2 && (
+                          <div className="p-4 pt-0 text-sm text-slate-300 space-y-3 bg-black/20 border-t border-white/5">
+                             <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                   <span className="text-xs font-bold text-brand-sage block mb-1">Tone Attitude</span>
+                                   <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level2_style.tone.attitude}</p>
+                                </div>
+                                <div>
+                                   <span className="text-xs font-bold text-brand-sage block mb-1">Engagement</span>
+                                   <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level2_style.tone.engagement}</p>
+                                </div>
+                             </div>
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Diction Complexity</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level2_style.diction.complexity}</p>
+                             </div>
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Rhythm</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level2_style.rhythm}</p>
+                             </div>
+                          </div>
+                       )}
+                    </div>
+
+                    {/* Level 3 */}
+                    <div className="bg-white/5 rounded-xl border border-white/5 overflow-hidden">
+                       <button onClick={() => toggleLevel(3)} className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors">
+                          <span className="text-sm font-bold text-slate-200">Level 3: Structural Patterns (구조)</span>
+                          <span className={`text-slate-400 transform transition-transform ${expandedLevel === 3 ? 'rotate-180' : ''}`}>▼</span>
+                       </button>
+                       {expandedLevel === 3 && (
+                          <div className="p-4 pt-0 text-sm text-slate-300 space-y-3 bg-black/20 border-t border-white/5">
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Logical Structure</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level3_structure.logic}</p>
+                             </div>
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Persuasion Strategies</span>
+                                <div className="flex flex-wrap gap-1">
+                                   {activeProfile.deepAnalysis?.level3_structure.persuasion.map((v, i) => (
+                                      <span key={i} className="px-2 py-0.5 bg-white/10 rounded text-xs">{v}</span>
+                                   ))}
+                                </div>
+                             </div>
+                          </div>
+                       )}
+                    </div>
+
+                    {/* Level 4 */}
+                    <div className="bg-white/5 rounded-xl border border-white/5 overflow-hidden">
+                       <button onClick={() => toggleLevel(4)} className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors">
+                          <span className="text-sm font-bold text-slate-200">Level 4: Context (맥락적 변이)</span>
+                          <span className={`text-slate-400 transform transition-transform ${expandedLevel === 4 ? 'rotate-180' : ''}`}>▼</span>
+                       </button>
+                       {expandedLevel === 4 && (
+                          <div className="p-4 pt-0 text-sm text-slate-300 space-y-3 bg-black/20 border-t border-white/5">
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Audience Design</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level4_context.audienceDesign}</p>
+                             </div>
+                             <div>
+                                <span className="text-xs font-bold text-brand-sage block mb-1">Adaptability</span>
+                                <p className="text-xs opacity-80">{activeProfile.deepAnalysis?.level4_context.situationalAdaptability}</p>
+                             </div>
+                          </div>
+                       )}
+                    </div>
+                 </div>
+               )}
 
                {/* Delete Action */}
                {!isWidget && (

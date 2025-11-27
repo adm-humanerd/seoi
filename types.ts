@@ -31,14 +31,57 @@ export interface SourceMaterial {
   };
 }
 
+// --- Deep Analysis Types (Academic Framework) ---
+
+export interface CoreIdentity {
+  coreValues: string[]; // Schwartz, Rokeach
+  worldview: string; // Koltko-Rivera
+  selfConcept: string; // Higgins
+}
+
+export interface ExpressionStyle {
+  tone: {
+    attitude: string; // Affect, Judgement
+    engagement: string; // Engagement level
+  };
+  diction: {
+    complexity: string; // Lexical sophistication
+    preferredSemantics: string[]; // Semantic fields
+  };
+  rhythm: string; // Syntactic & Prosodic rhythm
+}
+
+export interface StructuralPatterns {
+  logic: string; // Toulmin, Argumentation
+  narrative: string; // Labov, Storytelling structure
+  persuasion: string[]; // Aristotle (Ethos/Pathos/Logos) & Cialdini
+}
+
+export interface ContextualVariations {
+  situationalAdaptability: string; // Hymes
+  audienceDesign: string; // Bell (Audience Design)
+}
+
+export interface DeepProfileAnalysis {
+  level1_core: CoreIdentity;
+  level2_style: ExpressionStyle;
+  level3_structure: StructuralPatterns;
+  level4_context: ContextualVariations;
+}
+
 export interface DigitalTwinProfile {
   id?: string;
   name?: string;
+  // Legacy/Simple Fields for Quick Use
   tone: string[];
   keywords: string[];
   sentenceStructure: string;
   targetAudience: string;
-  analysisRaw: string;
+  
+  // New Deep Analysis Field
+  deepAnalysis?: DeepProfileAnalysis;
+  
+  analysisRaw: string; // Summary text
   analyzedAt?: number;
 }
 

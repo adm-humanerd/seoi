@@ -1,4 +1,5 @@
 
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -468,6 +469,7 @@ const callOllama = async (host: string, model: string, systemPrompt: string, use
 
 /**
  * Analyzes style using the active provider.
+ * Implements the 4-Level Persona Database Hierarchy (Academic Framework)
  */
 export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTwinProfile> => {
   const styleSources = sources.filter(s => s.category === 'STYLE');
@@ -476,34 +478,88 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
   const combinedText = styleSources.map(s => `[Title: ${s.title}]\n${s.content}`).join("\n\n---\n\n");
   const { provider, apiKey } = getProviderConfig();
 
+  // MASTER PROMPT: Based on 4-Level Persona Database Hierarchy
   const systemInstruction = `
-    You are an expert content analyst. 
-    Analyze the provided texts to create a "Digital Twin" author profile.
-    Focus deeply on the nuances of tone, sentence rhythm, and vocabulary choice.
-    Return ONLY a valid JSON object matching the requested schema.
+    You are an expert Psycholinguist and Discourse Analyst specializing in creating "Digital Twins".
+    Your task is to analyze the provided text samples to construct a comprehensive Persona Database based on the 4-Level Hierarchy Academic Framework.
+
+    ### The Framework:
+    
+    **Level 1: Core Identity (The Psychological Root)**
+    Based on Erik Erikson & Schwartz's Value Theory.
+    - Core Values: Self-direction, Relational, Achievement, Universal values.
+    - Worldview: Ontological/Epistemological beliefs (Optimism vs Cynicism, Determinism vs Free Will).
+    - Self-Concept: Private vs Public self.
+
+    **Level 2: Expression Style (The Surface Layer)**
+    Based on Halliday's Systemic Functional Linguistics & Biber's Multi-Dimensional Analysis.
+    - Tone: Attitude (Affect, Judgement), Engagement (Monogloss/Heterogloss).
+    - Diction: Lexical sophistication, Preferred semantic fields (Abstract vs Concrete), Stylistic choices (Formal/Informal).
+    - Rhythm: Sentence length variation, Prosodic rhythm (breathing, pauses).
+
+    **Level 3: Structural Patterns (The Discourse Layer)**
+    Based on Toulmin's Argumentation & Labov's Narrative Analysis.
+    - Logic: Deductive/Inductive reasoning, Argumentation schemes.
+    - Narrative: Storytelling structure, Temporal configuration.
+    - Persuasion: Rhetorical appeals (Ethos/Pathos/Logos), Framing strategies.
+
+    **Level 4: Contextual Variations (The Adaptive Layer)**
+    Based on Hymes' SPEAKING model.
+    - Adaptability: How the style shifts based on Audience (Convergence/Divergence) and Situation.
+
+    ### Instruction:
+    Analyze the texts deeply. Look beyond surface-level words to find the author's soul and cognitive patterns.
+    Return a strictly structured JSON object.
   `;
 
   const userPrompt = `
-    Texts to analyze:
+    Analyze the following texts (max 50000 chars):
     ${combinedText.substring(0, 50000)}
 
-    Output JSON Format:
+    Output JSON matching this schema:
     {
-      "tone": ["string", "string"],
-      "keywords": ["string", "string"],
-      "sentenceStructure": "string",
-      "targetAudience": "string",
-      "analysisRaw": "string"
+      "tone": ["string", "string"], // Legacy simple summary (e.g. "Witty", "Professional")
+      "keywords": ["string", "string"], // Legacy simple keywords
+      "sentenceStructure": "string", // Legacy simple summary
+      "targetAudience": "string", // Legacy simple summary
+      "analysisRaw": "string", // A 3-sentence executive summary of the persona
+      "deepAnalysis": {
+        "level1_core": {
+          "coreValues": ["string"],
+          "worldview": "string",
+          "selfConcept": "string"
+        },
+        "level2_style": {
+          "tone": {
+            "attitude": "string",
+            "engagement": "string"
+          },
+          "diction": {
+            "complexity": "string",
+            "preferredSemantics": ["string"]
+          },
+          "rhythm": "string"
+        },
+        "level3_structure": {
+          "logic": "string",
+          "narrative": "string",
+          "persuasion": ["string"]
+        },
+        "level4_context": {
+          "situationalAdaptability": "string",
+          "audienceDesign": "string"
+        }
+      }
     }
   `;
 
   let responseText = "";
 
-  // 1. Gemini
+  // 1. Gemini (Recommended for this complex task)
   if (provider === 'GEMINI') {
     const ai = getGenAI();
     const response = await ai.models.generateContent({
-      model: 'gemini-3-pro-preview',
+      model: 'gemini-3-pro-preview', // High reasoning model required
       contents: userPrompt,
       config: {
         systemInstruction: systemInstruction,
@@ -517,37 +573,76 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
             sentenceStructure: { type: Type.STRING },
             targetAudience: { type: Type.STRING },
             analysisRaw: { type: Type.STRING },
+            deepAnalysis: {
+              type: Type.OBJECT,
+              properties: {
+                level1_core: {
+                  type: Type.OBJECT,
+                  properties: {
+                    coreValues: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    worldview: { type: Type.STRING },
+                    selfConcept: { type: Type.STRING }
+                  }
+                },
+                level2_style: {
+                  type: Type.OBJECT,
+                  properties: {
+                    tone: {
+                      type: Type.OBJECT,
+                      properties: {
+                        attitude: { type: Type.STRING },
+                        engagement: { type: Type.STRING }
+                      }
+                    },
+                    diction: {
+                      type: Type.OBJECT,
+                      properties: {
+                        complexity: { type: Type.STRING },
+                        preferredSemantics: { type: Type.ARRAY, items: { type: Type.STRING } }
+                      }
+                    },
+                    rhythm: { type: Type.STRING }
+                  }
+                },
+                level3_structure: {
+                  type: Type.OBJECT,
+                  properties: {
+                    logic: { type: Type.STRING },
+                    narrative: { type: Type.STRING },
+                    persuasion: { type: Type.ARRAY, items: { type: Type.STRING } }
+                  }
+                },
+                level4_context: {
+                  type: Type.OBJECT,
+                  properties: {
+                    situationalAdaptability: { type: Type.STRING },
+                    audienceDesign: { type: Type.STRING }
+                  }
+                }
+              }
+            }
           },
-          required: ["tone", "keywords", "sentenceStructure", "targetAudience", "analysisRaw"]
+          required: ["tone", "keywords", "sentenceStructure", "targetAudience", "analysisRaw", "deepAnalysis"]
         }
       }
     });
     responseText = response.text || "";
   } 
   
-  // 2. OpenAI
+  // 2. Other Providers (Fallback to JSON Mode)
   else if (provider === 'OPENAI') {
     responseText = await callOpenAICompatible(apiKey || '', 'https://api.openai.com/v1', 'gpt-4o', systemInstruction, userPrompt, true);
   }
-  
-  // 3. Claude
   else if (provider === 'CLAUDE') {
     responseText = await callAnthropic(apiKey || '', 'claude-3-5-sonnet-latest', systemInstruction, userPrompt);
   }
-
-  // 4. Grok
   else if (provider === 'GROK') {
     responseText = await callOpenAICompatible(apiKey || '', 'https://api.x.ai/v1', 'grok-2-latest', systemInstruction, userPrompt, true);
   }
-
-  // 5. Perplexity
   else if (provider === 'PERPLEXITY') {
     responseText = await callOpenAICompatible(apiKey || '', 'https://api.perplexity.ai', 'llama-3.1-sonar-large-128k-online', systemInstruction, userPrompt, false);
   }
-
-  // 6. Ollama
   else if (provider === 'OLLAMA') {
-    // apiKey acts as host url for ollama
     responseText = await callOllama(apiKey || '', 'llama3', systemInstruction, userPrompt, true);
   }
 
@@ -625,17 +720,43 @@ export const generateContent = async (
     .map(s => `[Style Example: ${s.title}]\n${s.content.substring(0, 2000)}`)
     .join("\n\n");
 
+  // Deep Analysis Injection
+  let profileContext = "";
+  if (profile.deepAnalysis) {
+    profileContext = `
+      === DEEP STYLE DNA (Strictly adhere to this) ===
+      1. Core Identity:
+         - Values: ${profile.deepAnalysis.level1_core.coreValues.join(', ')}
+         - Worldview: ${profile.deepAnalysis.level1_core.worldview}
+      2. Expression Style:
+         - Tone: ${profile.deepAnalysis.level2_style.tone.attitude} (Engagement: ${profile.deepAnalysis.level2_style.tone.engagement})
+         - Diction: ${profile.deepAnalysis.level2_style.diction.complexity} (Semantics: ${profile.deepAnalysis.level2_style.diction.preferredSemantics.join(', ')})
+         - Rhythm: ${profile.deepAnalysis.level2_style.rhythm}
+      3. Structure:
+         - Logic: ${profile.deepAnalysis.level3_structure.logic}
+         - Persuasion: ${profile.deepAnalysis.level3_structure.persuasion.join(', ')}
+      4. Context:
+         - Audience Design: ${profile.deepAnalysis.level4_context.audienceDesign}
+    `;
+  } else {
+    // Fallback for old profiles
+    profileContext = `
+      Tone: ${profile.tone.join(", ")}
+      Keywords: ${profile.keywords.join(", ")}
+      Structure: ${profile.sentenceStructure}
+      Audience: ${profile.targetAudience}
+    `;
+  }
+
   const systemPrompt = `
     Act as the "Digital Twin" of the author. 
     You MUST mimic their specific tone, vocabulary, and sentence structure perfectly.
+    Use the provided 'Deep Style DNA' to guide your psychological and linguistic choices.
   `;
 
   const userPrompt = `
     === PROFILE ===
-    Tone: ${profile.tone.join(", ")}
-    Keywords: ${profile.keywords.join(", ")}
-    Structure: ${profile.sentenceStructure}
-    Audience: ${profile.targetAudience}
+    ${profileContext}
 
     === STYLE SAMPLES ===
     ${styleSample}

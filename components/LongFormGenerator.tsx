@@ -1,7 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
 import { 
   DigitalTwinProfile, 
   SourceMaterial, 
@@ -51,8 +50,8 @@ const editorStyles = `
   .ProseMirror a { color: #97A07C; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; transition: color 0.2s; }
   .ProseMirror a:hover { color: #2d3748; }
   .ProseMirror hr { border: 0; border-top: 2px solid #e2e8f0; margin: 2rem 0; }
-  .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
-  .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; }
+  .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 1.5rem 0; }
+  .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; font-family: monospace; }
   
   /* Placeholder Styling */
   .ProseMirror p.is-editor-empty:first-child::before {
@@ -291,17 +290,59 @@ interface LongFormGeneratorProps {
   activeProfileId: string | null;
 }
 
-// Basic Markdown to HTML converter for initial load
-const simpleMarkdownToHtml = (markdown: string): string => {
-  let html = markdown
-    .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-    .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-    .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-    .replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>')
-    .replace(/\*\*(.*)\*\*/gim, '<b>$1</b>')
-    .replace(/\*(.*)\*/gim, '<i>$1</i>')
-    .replace(/\n/gim, '<br />');
-  return html;
+// Improved Markdown to HTML converter that preserves structure
+const markdownToHtml = (markdown: string): string => {
+  if (!markdown) return '';
+  
+  // Split into blocks based on double newlines
+  const blocks = markdown.split(/\n\n+/);
+  
+  return blocks.map(block => {
+    let text = block.trim();
+    if (!text) return '';
+
+    // Headers
+    if (/^### /.test(text)) return `<h3>${text.replace(/^### /, '')}</h3>`;
+    if (/^## /.test(text)) return `<h2>${text.replace(/^## /, '')}</h2>`;
+    if (/^# /.test(text)) return `<h1>${text.replace(/^# /, '')}</h1>`;
+    
+    // Blockquote
+    if (/^> /.test(text)) return `<blockquote>${text.replace(/^> /, '')}</blockquote>`;
+    
+    // Code Block (Simple detection)
+    if (text.startsWith('```')) {
+        // Remove ``` markers
+        const code = text.replace(/^```.*?\n?/, '').replace(/\n?```$/, '');
+        return `<pre><code>${code}</code></pre>`;
+    }
+
+    // Unordered List
+    if (/^[-*] /.test(text)) {
+      const items = text.split('\n')
+        .filter(l => l.trim().match(/^[-*] /))
+        .map(line => `<li>${line.replace(/^[-*] /, '')}</li>`)
+        .join('');
+      return `<ul>${items}</ul>`;
+    }
+    
+    // Ordered List
+    if (/^\d+\. /.test(text)) {
+      const items = text.split('\n')
+        .filter(l => l.trim().match(/^\d+\. /))
+        .map(line => `<li>${line.replace(/^\d+\. /, '')}</li>`)
+        .join('');
+      return `<ol>${items}</ol>`;
+    }
+
+    // Paragraph with inline styles
+    text = text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\n/g, '<br>'); // Line breaks inside a paragraph
+      
+    return `<p>${text}</p>`;
+  }).join('');
 };
 
 export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, sources, activeProfileId }) => {
@@ -387,8 +428,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   // Populate Editor when step changes to REVIEW
   useEffect(() => {
     if (state.step === 'REVIEW' && editor) {
-      // Construct content
-      // We start with simple HTML construction because Tiptap processes HTML better than raw Markdown
+      // Construct content with structural HTML
       let contentHtml = '';
       
       if (state.thumbnailUrl) {
@@ -398,11 +438,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       contentHtml += `<h1>${state.finalTitle || 'Untitled Post'}</h1>`;
       
       if (state.summary) {
-        contentHtml += `<blockquote><strong>📝 핵심 요약</strong><br/>${simpleMarkdownToHtml(state.summary)}</blockquote>`;
+        contentHtml += `<blockquote><strong>📝 핵심 요약</strong><br/>${markdownToHtml(state.summary)}</blockquote>`;
       }
       
       if (state.finalIntro) {
-        contentHtml += `<p>${simpleMarkdownToHtml(state.finalIntro)}</p><hr/>`;
+        contentHtml += `${markdownToHtml(state.finalIntro)}<hr/>`;
       }
       
       state.outline.forEach(item => {
@@ -413,11 +453,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         // Remove strictly matching headers at start
         sectionBody = sectionBody.replace(titleRegex, '').trim();
         
-        contentHtml += simpleMarkdownToHtml(sectionBody);
+        contentHtml += markdownToHtml(sectionBody);
         contentHtml += `<br/>`;
       });
       
-      contentHtml += `<hr/><h3>결론</h3><p>${simpleMarkdownToHtml(state.finalOutro || '')}</p>`;
+      contentHtml += `<hr/><h3>결론</h3>${markdownToHtml(state.finalOutro || '')}`;
 
       editor.commands.setContent(contentHtml);
     }
