@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
@@ -7,6 +6,7 @@ import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
 interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
+  profiles?: DigitalTwinProfile[]; // Added for mapping IDs to names in history list
   onGenerate: (topic: string, type: ContentType) => Promise<void>;
   isGenerating: boolean;
   history: GeneratedContent[];
@@ -26,7 +26,7 @@ const SNS_PLATFORMS: { id: SnsPlatform; label: string; limitDesc: string; icon: 
   { id: 'LINKEDIN', label: 'LinkedIn', limitDesc: '전문적인 인사이트, 비즈니스 톤', icon: '💼' },
 ];
 
-export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent, viewMode = 'full' }) => {
+export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, profiles = [], onGenerate, isGenerating, history, onUpdateContent, onDeleteContent, viewMode = 'full' }) => {
   const { subscription } = useSubscription();
   const navigate = useNavigate();
   
@@ -45,6 +45,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
   const isWidget = viewMode === 'widget';
   const isExpired = subscription.status === 'EXPIRED';
+
+  // Profile Map for Quick Lookup
+  const profileMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    profiles.forEach(p => {
+       if (p.id) map[p.id] = p.name || 'Unknown';
+    });
+    return map;
+  }, [profiles]);
 
   useEffect(() => {
     const savedDraft = localStorage.getItem('personaTwin_draft');
@@ -366,8 +375,17 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                     return (
                     <div key={item.id} className={`bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-brand-black/20 transition-all group ${isStreaming ? 'ring-2 ring-brand-sage/50 border-brand-sage' : ''}`}>
                        <div className="flex justify-between items-start mb-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                              <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded border border-slate-200 uppercase tracking-wide">{item.contentType}</span>
+                             
+                             {/* Profile Badge in History List (Added for visibility) */}
+                             {item.profileId && (
+                                <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded flex items-center gap-1 max-w-[120px] truncate">
+                                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                                   {profileMap[item.profileId] || 'Unknown'}
+                                </span>
+                             )}
+
                              <span className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleDateString()}</span>
                              {isStreaming && (
                                 <span className="flex items-center gap-1 text-[10px] text-brand-sage font-bold bg-brand-sage/10 px-2 py-0.5 rounded-full animate-pulse">
@@ -447,6 +465,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                      <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
                         {viewingItem.contentType}
                      </span>
+                     {viewingItem.profileId && (
+                        <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded flex items-center gap-1">
+                           <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                           {profileMap[viewingItem.profileId] || 'Unknown'}
+                        </span>
+                     )}
                      <span className="text-xs text-slate-400">
                         {new Date(viewingItem.createdAt).toLocaleDateString()}
                      </span>

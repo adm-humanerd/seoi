@@ -1,5 +1,3 @@
-
-
 import React, { useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
@@ -134,10 +132,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
                       {item.contentType}
                     </span>
                     
-                    {/* Profile Badge (New) */}
+                    {/* Profile Badge (Enhanced Visibility) */}
                     {item.profileId && (
-                      <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded flex items-center gap-1 truncate max-w-[120px]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                      <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded flex items-center gap-1 truncate max-w-[120px]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
                         {profileMap[item.profileId] || 'Unknown'}
                       </span>
                     )}
@@ -216,7 +214,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
                         {viewingItem.contentType}
                      </span>
                      {viewingItem.profileId && (
-                        <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded flex items-center gap-1">
+                           <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
                            {profileMap[viewingItem.profileId] || 'Unknown'}
                         </span>
                      )}

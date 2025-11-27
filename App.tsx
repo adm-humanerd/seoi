@@ -467,6 +467,7 @@ const Dashboard: React.FC = () => {
   const renderGenerator = (viewMode: 'widget' | 'full' = 'full') => (
     <ContentGenerator 
       profile={activeProfile}
+      profiles={profiles} // Added profiles prop to display profile badge in list
       onGenerate={handleGenerateContent}
       isGenerating={isGenerating}
       history={viewMode === 'widget' ? activeProfileHistory : history} // Widget gets filtered, Full gets all
