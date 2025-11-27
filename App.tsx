@@ -58,7 +58,15 @@ const Dashboard: React.FC = () => {
   const [showProfile, setShowProfile] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  
+  // Sidebar State: Pinned (Fixed) vs Hover (Overlay)
+  const [isPinned, setIsPinned] = useState(true); // Default to pinned for better UX on larger screens
+  const [isHovered, setIsHovered] = useState(false);
+  
+  // Derived State: Expanded if Pinned OR Hovered
+  const isSidebarExpanded = isPinned || isHovered;
+  // Legacy variable mapping for compatibility with existing render logic
+  const isSidebarCollapsed = !isSidebarExpanded; 
   
   // Header Profile Renaming State
   const [isRenamingProfile, setIsRenamingProfile] = useState(false);
@@ -477,17 +485,17 @@ const Dashboard: React.FC = () => {
     return (
       <Link 
         to={to} 
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group relative duration-200
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative duration-200
           ${active 
-            ? 'bg-slate-100 text-brand-black font-bold' 
-            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+            ? 'bg-brand-black text-white font-bold shadow-md' 
+            : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
           }
           ${isSidebarCollapsed ? 'justify-center' : ''}
         `}
         title={isSidebarCollapsed ? label : undefined}
       >
-        <div className={`flex-shrink-0 transition-colors ${active ? 'text-brand-black' : 'text-slate-400 group-hover:text-slate-600'}`}>{icon}</div>
-        {!isSidebarCollapsed && <span className="whitespace-nowrap overflow-hidden">{label}</span>}
+        <div className={`flex-shrink-0 transition-colors ${active ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'}`}>{icon}</div>
+        {!isSidebarCollapsed && <span className="whitespace-nowrap overflow-hidden text-sm">{label}</span>}
       </Link>
     );
   };
@@ -533,22 +541,18 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen bg-brand-light font-sans text-brand-black overflow-hidden relative">
+    <div className="flex h-screen bg-[#F8F9FA] font-sans text-brand-black overflow-hidden relative">
        {/* Sidebar */}
        <aside 
-          className={`bg-white border-r border-slate-200 flex-shrink-0 flex flex-col z-20 transition-all duration-300 relative group
-            ${isSidebarCollapsed ? 'w-20' : 'w-64'}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          className={`bg-white border-r border-slate-200 flex-shrink-0 flex flex-col z-20 transition-all duration-300 ease-in-out group
+            ${isPinned ? 'relative' : 'absolute h-full shadow-2xl'}
+            ${isSidebarExpanded ? 'w-[260px]' : 'w-[80px]'}
           `}
        >
-          <button 
-            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className={`absolute -right-3 top-6 z-50 w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-400 hover:text-brand-sage hover:border-brand-sage shadow-sm transition-all duration-300 transform ${isSidebarCollapsed ? 'rotate-180' : ''}`}
-            title={isSidebarCollapsed ? "메뉴 펼치기" : "메뉴 접기"}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-
-          <div className={`h-16 flex items-center border-b border-slate-100 ${isSidebarCollapsed ? 'justify-center' : 'justify-start px-6'}`}>
+          {/* Header Logo Area */}
+          <div className={`h-20 flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between px-6'}`}>
              <div className="flex items-center justify-center">
                 {isSidebarCollapsed ? (
                   <AppLogo variant="icon" className="w-8 h-8" />
@@ -556,47 +560,59 @@ const Dashboard: React.FC = () => {
                   <AppLogo variant="full" className="h-7 w-auto" />
                 )}
              </div>
+             
+             {isSidebarExpanded && (
+               <button 
+                 onClick={() => setIsPinned(!isPinned)}
+                 className={`w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-brand-black transition-colors ${isPinned ? 'text-brand-sage' : ''}`}
+                 title={isPinned ? "사이드바 고정 해제" : "사이드바 고정"}
+               >
+                 {isPinned ? (
+                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19.824 12.336a9.96 9.96 0 0 0-1.896-5.83 10.038 10.038 0 0 0-1.686-1.78l-.348-.288a.333.333 0 0 1-.09-.372l.444-1.128a1.216 1.216 0 0 0-2.256-.9l-.444 1.104a.34.34 0 0 1-.36.216l-3.324-.348a1.185 1.185 0 0 0-1.02.432l-1.992 2.652a.332.332 0 0 1-.264.132h-3.48a1.218 1.218 0 0 0-.864 2.076l2.1 2.1a.338.338 0 0 1 0 .48l-2.1 2.1a1.218 1.218 0 0 0 .864 2.076h3.48a.342.342 0 0 1 .264.132l1.992 2.652a1.185 1.185 0 0 0 1.248.372l3.324-1.104a.338.338 0 0 1 .372.09l1.104.444a1.218 1.218 0 0 0 1.584-1.584l-.444-1.104a.34.34 0 0 1 .09-.372l.288-.348c.552-.66 1.02-1.392 1.392-2.172a10.006 10.006 0 0 0 .432-4.044z"></path></svg>
+                 ) : (
+                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/></svg>
+                 )}
+               </button>
+             )}
           </div>
 
-          <nav className="flex-1 p-3 space-y-4 overflow-y-auto overflow-x-hidden custom-scrollbar">
-             <div>
-                {!isSidebarCollapsed && <div className="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Studio</div>}
-                <div className="space-y-1">
-                   <SidebarLink 
-                     to="/app" 
-                     label="대시보드" 
-                     icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>}
-                   />
-                   <SidebarLink 
-                     to="/app/long-form" 
-                     label="긴 글 쓰기 (Long-Form)" 
-                     icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>}
-                   />
-                   <SidebarLink 
-                     to="/app/sources" 
-                     label="지식 베이스 (전체)" 
-                     icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>}
-                   />
-                   <SidebarLink 
-                     to="/app/history" 
-                     label="히스토리" 
-                     icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>}
-                   />
-                </div>
+          <nav className="flex-1 px-4 space-y-6 overflow-y-auto overflow-x-hidden custom-scrollbar py-2">
+             <div className="space-y-1">
+                {!isSidebarCollapsed && <div className="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Workspace</div>}
+                <SidebarLink 
+                   to="/app" 
+                   label="대시보드" 
+                   icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>}
+                />
+                <SidebarLink 
+                   to="/app/long-form" 
+                   label="긴 글 쓰기" 
+                   icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>}
+                />
+                <SidebarLink 
+                   to="/app/sources" 
+                   label="지식 베이스" 
+                   icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>}
+                />
+                <SidebarLink 
+                   to="/app/history" 
+                   label="히스토리" 
+                   icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>}
+                />
              </div>
 
-             {/* Persona Section (Separated visually) */}
-             <div id="tutorial-persona-section" className="pt-2 border-t border-slate-100">
+             {/* Persona Section */}
+             <div id="tutorial-persona-section" className="pt-4 border-t border-slate-100">
                 {!isSidebarCollapsed && (
-                  <div className="px-3 mb-2 flex justify-between items-center">
+                  <div className="px-3 mb-3 flex justify-between items-center">
                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Personas</span>
                      <button onClick={handleAddProfile} disabled={!canAddProfile} className="text-slate-400 hover:text-brand-black p-1 hover:bg-slate-100 rounded transition-colors" title="페르소나 추가">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                      </button>
                   </div>
                 )}
                 
-                <div className="space-y-1">
+                <div className="space-y-2">
                    {profiles.map(profile => {
                       const isActive = activeProfileId === profile.id;
                       const avatarColor = getAvatarColor(profile.name || 'P');
@@ -607,36 +623,35 @@ const Dashboard: React.FC = () => {
                          <button
                            key={profile.id}
                            onClick={() => handleSelectProfile(profile.id || '')}
-                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group relative border
+                           className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-all group relative border border-transparent
                               ${isActive 
-                                 ? 'bg-brand-black border-brand-black text-white shadow-md' 
-                                 : 'bg-white border-transparent text-slate-600 hover:bg-slate-50'
+                                 ? 'bg-white shadow-md border-slate-100' 
+                                 : 'hover:bg-slate-50'
                               }
                               ${isSidebarCollapsed ? 'justify-center p-2' : ''}
                            `}
                            title={isSidebarCollapsed ? profile.name : undefined}
                          >
-                           <div className="relative">
-                               <div className={`w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-xs font-bold transition-all shadow-sm ${isActive ? 'bg-white text-brand-black' : `${avatarColor} text-white`}`}>
+                           <div className="relative flex-shrink-0">
+                               <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all shadow-sm ${isActive ? `${avatarColor} text-white` : 'bg-slate-100 text-slate-500'}`}>
                                   {initials}
                                </div>
                                {isAnalyzed && (
-                                 <div className={`absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-full border-2 ${isActive ? 'border-brand-black bg-brand-sage' : 'border-white bg-green-500'}`} title="Ready"></div>
+                                 <div className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white bg-green-500" title="Ready"></div>
                                )}
                            </div>
                            
                            {!isSidebarCollapsed && (
                               <div className="flex-1 text-left overflow-hidden">
-                                  <div className={`text-xs font-bold truncate ${isActive ? 'text-white' : 'text-slate-700'}`}>{profile.name}</div>
-                                  <div className={`text-[10px] truncate flex items-center gap-1 ${isActive ? 'text-white/60' : 'text-slate-400'}`}>
-                                    {isAnalyzed ? <span className="text-brand-sage">● Ready</span> : '○ Setup'}
+                                  <div className={`text-xs font-bold truncate ${isActive ? 'text-brand-black' : 'text-slate-600'}`}>{profile.name}</div>
+                                  <div className="text-[10px] truncate flex items-center gap-1 text-slate-400">
+                                    {isAnalyzed ? <span className="text-green-600">● Ready</span> : '○ Setup'}
                                   </div>
                               </div>
                            )}
 
-                           {/* Active Indicator Strip */}
-                           {isActive && (
-                              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-brand-sage rounded-r-full"></div>
+                           {isActive && !isSidebarCollapsed && (
+                             <div className="w-1.5 h-1.5 rounded-full bg-brand-black"></div>
                            )}
                          </button>
                       );
@@ -646,7 +661,7 @@ const Dashboard: React.FC = () => {
                    {isSidebarCollapsed && canAddProfile && (
                       <button
                         onClick={handleAddProfile}
-                        className="w-full flex justify-center p-2 mt-2 rounded-lg text-slate-400 hover:text-brand-sage hover:bg-brand-sage/10 transition-colors border border-dashed border-slate-300"
+                        className="w-full flex justify-center p-2 mt-2 rounded-xl text-slate-400 hover:text-brand-sage hover:bg-brand-sage/10 transition-colors border border-dashed border-slate-300"
                         title="페르소나 추가"
                       >
                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -661,8 +676,8 @@ const Dashboard: React.FC = () => {
              {!isSidebarCollapsed && (
                 <div className="mb-4">
                   {subscription.status === 'TRIAL' && (
-                    <div className={`mb-3 p-2.5 rounded-lg border ${trialBgColor} ${trialBorderColor}`}>
-                      <div className="flex justify-between items-center mb-1.5">
+                    <div className={`mb-3 p-3 rounded-xl border ${trialBgColor} ${trialBorderColor}`}>
+                      <div className="flex justify-between items-center mb-2">
                          <span className={`text-[10px] font-extrabold uppercase ${trialTextColor}`}>Free Trial</span>
                          <span className={`text-[10px] font-bold ${isTrialCritical ? 'text-orange-600' : 'text-slate-600'}`}>{daysRemaining}일 남음</span>
                       </div>
@@ -688,39 +703,32 @@ const Dashboard: React.FC = () => {
                 </div>
              )}
              
-             <div className="flex flex-col gap-2">
-               {/* Feedback Button */}
-               <button 
-                  onClick={() => setShowFeedback(true)}
-                  className={`w-full flex items-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-50 text-brand-black' : ''}`} 
-                  title="피드백 보내기"
-               >
-                  <span className="text-base">💬</span>
-                  {!isSidebarCollapsed && <span>피드백 보내기</span>}
-               </button>
-             </div>
+             <button 
+                onClick={() => setShowFeedback(true)}
+                className={`w-full flex items-center gap-2 px-3 py-2.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-50 hover:text-brand-black transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-50 text-brand-black' : ''}`} 
+                title="피드백 보내기"
+             >
+                <span className="text-base">💬</span>
+                {!isSidebarCollapsed && <span>피드백 보내기</span>}
+             </button>
           </div>
        </aside>
 
        {/* Main Content */}
-       <main className="flex-1 flex flex-col min-w-0 bg-brand-light relative z-0">
+       <main className={`flex-1 flex flex-col min-w-0 bg-[#F8F9FA] relative z-0 transition-all duration-300 ${isPinned ? '' : 'ml-[80px]'}`}>
           
           <BillingNotification />
 
-          <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-sm sticky top-0">
+          <header className="h-20 bg-transparent flex items-center justify-between px-6 md:px-8 flex-shrink-0 z-10 sticky top-0 backdrop-blur-sm">
              <div className="flex items-center gap-3">
-               <div className="flex items-center gap-2 text-sm text-slate-500 font-medium">
-                 <span>Project</span>
-                 <span className="text-slate-300">/</span>
-               </div>
                {/* EDITABLE HEADER PROFILE NAME */}
                {activeProfile ? (
                  <div 
                    onClick={startHeaderRenaming}
-                   className="flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-full border border-slate-200 hover:bg-slate-100 hover:border-slate-300 transition-all cursor-pointer group"
+                   className="flex items-center gap-3 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-200 hover:border-slate-300 transition-all cursor-pointer group"
                    title="이름 변경"
                  >
-                    <div className={`w-2 h-2 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-500' : 'bg-slate-400'}`}></div>
+                    <div className={`w-2.5 h-2.5 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]' : 'bg-slate-300'}`}></div>
                     {isRenamingProfile ? (
                       <input 
                         type="text" 
@@ -739,39 +747,43 @@ const Dashboard: React.FC = () => {
                     )}
                  </div>
                ) : (
-                 <div className="text-sm font-bold text-slate-400">선택된 프로필 없음</div>
+                 <div className="text-sm font-bold text-slate-400 bg-white px-4 py-2 rounded-full border border-slate-100">프로필을 선택하세요</div>
                )}
              </div>
              
-             <div className="flex items-center gap-3">
+             <div className="flex items-center gap-4">
                 {/* Tutorial Restart */}
                 <button
                   onClick={handleRestartTutorial}
-                  className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-brand-black hover:bg-slate-100 transition-colors"
+                  className="w-10 h-10 flex items-center justify-center rounded-full text-slate-400 hover:text-brand-black hover:bg-white transition-all"
                   title="튜토리얼 다시보기"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </button>
 
                 <button 
                   onClick={() => setShowProfile(true)}
-                  className="w-8 h-8 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-xs shadow-sm hover:scale-105 transition-transform"
+                  className="flex items-center gap-2 pl-1 pr-3 py-1 bg-white rounded-full border border-slate-200 hover:border-slate-300 transition-all shadow-sm"
                 >
-                  {user?.email?.charAt(0).toUpperCase()}
+                   <div className="w-8 h-8 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-xs">
+                     {user?.email?.charAt(0).toUpperCase()}
+                   </div>
+                   <span className="text-xs font-bold text-slate-700 hidden md:block max-w-[100px] truncate">{user?.email?.split('@')[0]}</span>
+                   <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-400"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
              </div>
           </header>
 
-          <div className="flex-1 overflow-hidden p-4 md:p-6 transition-all">
+          <div className="flex-1 overflow-hidden p-6 md:p-8 pt-0 transition-all">
              <Routes>
                 {/* Widget Mode (Default) */}
                 <Route path="/" element={
                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-full">
                       <div className="md:col-span-5 lg:col-span-4 flex flex-col gap-6 h-full overflow-hidden">
-                         <div className="flex-[3] min-h-0 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                         <div className="flex-[3] min-h-0">
                            {renderSources('widget')}
                          </div>
-                         <div className="flex-[2] min-h-[250px]">
+                         <div className="flex-[2] min-h-[280px]">
                            {renderStyle('widget')}
                          </div>
                       </div>
@@ -793,9 +805,11 @@ const Dashboard: React.FC = () => {
 
        {/* Toast */}
        {toast.show && (
-         <div className="fixed bottom-6 right-6 bg-brand-black text-white px-4 py-3 rounded-lg shadow-2xl flex items-center gap-3 animate-[slideIn_0.3s_ease-out] z-50">
-           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><polyline points="20 6 9 17 4 12"/></svg>
-           <span className="text-sm font-medium">{toast.message}</span>
+         <div className="fixed bottom-8 right-8 bg-brand-black text-white px-5 py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-[slideIn_0.3s_ease-out] z-50">
+           <div className="w-6 h-6 bg-brand-sage rounded-full flex items-center justify-center text-brand-black">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+           </div>
+           <span className="text-sm font-bold">{toast.message}</span>
          </div>
        )}
 
@@ -806,18 +820,17 @@ const Dashboard: React.FC = () => {
   );
 };
 
-// Protected Route Component
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-brand-light">
-         <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-sage"></div>
-      </div>
-    );
+     return (
+        <div className="flex h-screen items-center justify-center bg-[#F8F9FA]">
+           <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-sage"></div>
+        </div>
+     );
   }
-  
+
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -825,7 +838,6 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <>{children}</>;
 };
 
-// Main App Component
 const App: React.FC = () => {
   return (
     <Router>
@@ -836,38 +848,14 @@ const App: React.FC = () => {
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/pricing" element={<PublicPricingPage />} />
             <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/new" element={<BlogEditorPage />} />
+            <Route path="/blog/edit/:id" element={<BlogEditorPage />} />
             <Route path="/blog/:id" element={<BlogPostPage />} />
-            
-            <Route 
-              path="/blog/new" 
-              element={
-                <ProtectedRoute>
-                  <BlogEditorPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/blog/edit/:id" 
-              element={
-                <ProtectedRoute>
-                  <BlogEditorPage />
-                </ProtectedRoute>
-              } 
-            />
-
             <Route path="/login" element={<LoginPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/upgrade-success" element={<UpgradeSuccessPage />} />
             
-            <Route 
-              path="/upgrade-success" 
-              element={
-                <ProtectedRoute>
-                  <UpgradeSuccessPage />
-                </ProtectedRoute>
-              } 
-            />
-
             <Route 
               path="/app/*" 
               element={
@@ -876,7 +864,7 @@ const App: React.FC = () => {
                 </ProtectedRoute>
               } 
             />
-
+            
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </SubscriptionProvider>

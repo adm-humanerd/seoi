@@ -117,6 +117,7 @@ const QUESTIONS: Question[] = [
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
   const { user } = useAuth();
+  const [showIntro, setShowIntro] = useState(true);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -130,17 +131,33 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       if (savedDraft) {
         try {
           const parsed = JSON.parse(savedDraft);
+          const hasAnswers = Object.keys(parsed.answers || {}).length > 0;
+          
           setAnswers(parsed.answers || {});
-          // If previously completed, just show fresh or completed state? 
-          // Let's assume fresh start if completed, otherwise resume.
-          if (!parsed.completed) {
+          
+          // If we have saved answers, skip intro and go to last step
+          if (hasAnswers && !parsed.completed) {
+            setShowIntro(false);
             const nextStep = Object.keys(parsed.answers || {}).length;
             setCurrentStepIndex(Math.min(nextStep, QUESTIONS.length - 1));
+          } else {
+            // Fresh start
+            setShowIntro(true);
+            setCurrentStepIndex(0);
           }
         } catch (e) {
           console.error("Failed to load feedback draft", e);
+          setShowIntro(true);
         }
+      } else {
+        setShowIntro(true);
+        setCurrentStepIndex(0);
+        setAnswers({});
       }
+    } else {
+      // Reset when closed
+      setIsCompleted(false);
+      setIsSubmitting(false);
     }
   }, [isOpen, user?.id]);
 
@@ -154,6 +171,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       }));
     }
   }, [answers, isCompleted, user?.id]);
+
+  const handleStart = () => {
+    setShowIntro(false);
+  };
 
   const handleAnswer = async (value: any) => {
     const currentQ = QUESTIONS[currentStepIndex];
@@ -190,6 +211,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         setIsCompleted(false); // Reset for next time
         setCurrentStepIndex(0);
         setAnswers({});
+        setShowIntro(true);
       }, 2500);
     } catch (e) {
       console.error("Feedback submit failed", e);
@@ -200,6 +222,42 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   if (!isOpen) return null;
 
+  // 1. INTRO SCREEN
+  if (showIntro && !isCompleted) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
+        <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-[slideIn_0.3s_ease-out] p-8 text-center">
+            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">
+              👋
+            </div>
+            <h2 className="text-2xl font-extrabold text-brand-black mb-3">
+              SEO-i를 더 좋게 만들어주세요
+            </h2>
+            <p className="text-slate-500 mb-8 leading-relaxed">
+              사용자님의 솔직한 경험담이 필요합니다.<br/>
+              약 1분 정도 소요되는 짧은 설문입니다.
+            </p>
+            <div className="space-y-3">
+              <button 
+                onClick={handleStart}
+                className="w-full py-3.5 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5"
+              >
+                설문 시작하기 (1분 소요)
+              </button>
+              <button 
+                onClick={onClose}
+                className="w-full py-3 text-slate-400 font-bold hover:text-slate-600 transition-colors text-sm"
+              >
+                나중에 하기
+              </button>
+            </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. MAIN SURVEY & COMPLETION
   const currentQ = QUESTIONS[currentStepIndex];
   const progress = ((currentStepIndex + 1) / QUESTIONS.length) * 100;
 

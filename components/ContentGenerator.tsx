@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -22,8 +21,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
   const [topic, setTopic] = useState('');
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [sharedId, setSharedId] = useState<string | null>(null);
-  const [sharingId, setSharingId] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<ContentType | 'ALL'>('ALL');
   const [draftExists, setDraftExists] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
@@ -77,29 +74,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleShare = async (item: GeneratedContent) => {
-    setSharingId(item.id);
-    await new Promise(resolve => setTimeout(resolve, 600));
-    const shareUrl = `https://seo-i.app/s/${item.id.slice(-8)}`;
-    
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `Content: ${item.originalTopic}`,
-          text: item.content.substring(0, 300) + (item.content.length > 300 ? '...' : ''),
-          url: shareUrl,
-        });
-      } catch (err) {}
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        setSharedId(item.id);
-        setTimeout(() => setSharedId(null), 2000);
-      } catch (e) {}
-    }
-    setSharingId(null);
-  };
-
   const handleDeleteClick = (id: string) => {
     setItemToDelete(id);
   };
@@ -116,31 +90,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
   const cancelDelete = () => {
     setItemToDelete(null);
-  };
-
-  const handleExportPdf = (item: GeneratedContent) => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>${item.originalTopic}</title>
-          <style>
-            body { font-family: sans-serif; padding: 40px; color: #333; line-height: 1.6; }
-            h1 { color: #313A41; border-bottom: 2px solid #97A07C; padding-bottom: 10px; }
-            .content { white-space: pre-wrap; font-size: 14px; }
-            .meta { color: #888; font-size: 12px; margin-bottom: 30px; }
-          </style>
-        </head>
-        <body>
-          <h1>${item.originalTopic}</h1>
-          <div class="meta">Type: ${item.contentType} | Generated: ${new Date(item.createdAt).toLocaleString()}</div>
-          <div class="content">${item.content}</div>
-          <script>setTimeout(() => window.print(), 500);</script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
   };
 
   const handleEditClick = (item: GeneratedContent) => {
@@ -170,11 +119,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
       ? history.slice(0, 3) 
       : (filterType === 'ALL' ? history : history.filter(item => item.contentType === filterType));
   
-  const isUnlimited = subscription.tier === 'ADMIN' || subscription.tier === 'TEAM';
-  
   return (
     <>
-      <div className={`bg-white rounded-xl shadow-sm border border-slate-200 h-full flex flex-col relative overflow-hidden ${isWidget ? 'p-0 border-0 shadow-none' : 'p-6'}`}>
+      <div className={`bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col relative overflow-hidden ${isWidget ? 'p-0 border-0 shadow-none' : 'p-6'}`}>
         
         {isExpired && (
           <div className="absolute inset-0 z-50 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 animate-[fadeIn_0.5s_ease-out]">
@@ -191,24 +138,24 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
           </div>
         )}
 
-        {/* Input Area */}
+        {/* INPUT AREA */}
         <div className={`flex-shrink-0 ${isWidget ? '' : 'mb-8'}`}>
-            <div id="tutorial-gen-input" className="bg-white rounded-xl border border-slate-200 shadow-sm relative overflow-hidden group focus-within:ring-2 focus-within:ring-brand-black focus-within:border-brand-black transition-all">
+            <div id="tutorial-gen-input" className="bg-white rounded-2xl border border-slate-200 shadow-lg shadow-slate-200/50 relative overflow-hidden group focus-within:ring-2 focus-within:ring-brand-black focus-within:border-brand-black transition-all">
                
-               {/* Context Header - The Stage */}
-               <div className="px-4 py-2 bg-brand-black text-white flex items-center justify-between">
+               {/* Header - Persona & Actions */}
+               <div className="px-5 py-3 bg-brand-black text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                     <span className="text-[10px] font-bold opacity-60 uppercase tracking-widest">현재 페르소나</span>
+                     <span className="text-[10px] font-bold opacity-60 uppercase tracking-widest">Active Persona</span>
                      {profile ? (
-                       <span className="text-xs font-bold flex items-center gap-1.5 bg-white/10 px-2 py-0.5 rounded-full">
-                         <div className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse"></div>
+                       <span className="text-xs font-bold flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full border border-white/10">
+                         <div className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse shadow-[0_0_8px_rgba(151,160,124,1)]"></div>
                          {profile.name}
                        </span>
                      ) : (
                        <span className="text-xs font-bold text-white/40">선택 안됨</span>
                      )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-3">
                     <button 
                        onClick={handleSaveDraft}
                        className="text-[10px] font-bold text-white/60 hover:text-white transition-colors"
@@ -224,45 +171,50 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                   </div>
                </div>
                
-               {/* Type Selector - Pinned Top */}
-               <div className="px-3 pt-3 flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar border-b border-slate-50">
+               {/* Type Selector - Pinned */}
+               <div className="px-4 pt-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar mask-gradient-right">
                   {typeOptions.map((type) => (
                     <button
                       key={type.id}
                       onClick={() => setSelectedType(type.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap border ${selectedType === type.id ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border select-none ${
+                        selectedType === type.id 
+                           ? 'bg-brand-sage/10 text-brand-black border-brand-sage shadow-sm' 
+                           : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
                     >
-                      <span className={selectedType === type.id ? 'grayscale-0' : 'grayscale opacity-50'}>{type.icon}</span>
+                      <span className={selectedType === type.id ? 'grayscale-0' : 'grayscale opacity-70'}>{type.icon}</span>
                       <span>{type.label}</span>
                     </button>
                   ))}
                </div>
 
+               {/* Text Area */}
                <div className="p-4">
                  <textarea
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                     placeholder="무엇을 쓰고 싶으신가요? 주제나 핵심 내용을 입력하세요..."
-                    className="w-full h-24 bg-transparent border-0 focus:ring-0 resize-none text-base placeholder:text-slate-300 leading-relaxed font-medium"
+                    className="w-full h-28 bg-transparent border-0 focus:ring-0 resize-none text-base placeholder:text-slate-300 leading-relaxed font-medium text-slate-700"
                     disabled={isGenerating || isExpired}
                  />
                  
-                 <div className="flex justify-end mt-2 pt-2 border-t border-slate-50">
+                 <div className="flex justify-end mt-2 pt-3 border-t border-slate-50">
                     <button
                       id="tutorial-gen-submit"
                       onClick={handleSubmit}
                       disabled={isGenerating || isExpired || !topic}
-                      className="px-6 py-2 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 disabled:opacity-50 transition-all flex items-center gap-2 shadow-lg shadow-brand-black/10 hover:-translate-y-0.5"
+                      className="px-6 py-2.5 bg-brand-black text-white text-sm font-bold rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-all flex items-center gap-2 shadow-xl shadow-brand-black/10 hover:-translate-y-0.5 active:scale-95"
                     >
                       {isGenerating ? (
                         <>
-                          <span className="animate-spin h-3 w-3 border-2 border-white/30 border-t-white rounded-full"></span>
+                          <span className="animate-spin h-4 w-4 border-2 border-white/30 border-t-white rounded-full"></span>
                           생성 중...
                         </>
                       ) : (
                         <>
-                           <span>작성하기</span>
-                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+                           <span>콘텐츠 생성하기</span>
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
                         </>
                       )}
                     </button>
@@ -271,15 +223,18 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
             </div>
         </div>
 
-        {/* History List */}
-        <div className="flex-1 overflow-y-auto mt-2 pr-2">
+        {/* HISTORY LIST */}
+        <div className="flex-1 overflow-y-auto mt-4 pr-1 custom-scrollbar">
             {!isWidget && (
-               <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
-                  <h3 className="font-bold text-slate-700 text-sm">최근 생성 기록</h3>
+               <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+                  <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                     <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                     최근 생성 기록
+                  </h3>
                   <select
                     value={filterType}
                     onChange={(e) => setFilterType(e.target.value as ContentType | 'ALL')}
-                    className="text-xs px-2 py-1 border border-slate-200 rounded bg-white text-slate-600 focus:outline-none"
+                    className="text-xs px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-600 focus:outline-none focus:border-brand-black transition-colors cursor-pointer"
                   >
                     <option value="ALL">모든 형식</option>
                     {typeOptions.map((type) => (
@@ -290,55 +245,57 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
             )}
             
             {displayedHistory.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-40 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl">
-                 <p className="text-sm">아직 생성된 콘텐츠가 없습니다.</p>
+              <div className="flex flex-col items-center justify-center h-40 text-slate-400 border-2 border-dashed border-slate-100 rounded-xl bg-slate-50/50">
+                 <p className="text-sm font-medium">아직 생성된 콘텐츠가 없습니다.</p>
+                 <p className="text-xs opacity-60 mt-1">위에서 주제를 입력하고 생성을 시작하세요.</p>
               </div>
             ) : (
               <div className="space-y-4 pb-10">
                  {displayedHistory.map((item) => (
-                    <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-all group">
-                       <div className="flex justify-between items-start mb-2">
+                    <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-brand-black/20 transition-all group">
+                       <div className="flex justify-between items-start mb-3">
                           <div className="flex items-center gap-2">
-                             <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded uppercase">{item.contentType}</span>
+                             <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded border border-slate-200 uppercase tracking-wide">{item.contentType}</span>
                              <span className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleDateString()}</span>
                           </div>
                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                             <button onClick={() => handleCopy(item.content, item.id)} className="p-1 text-slate-400 hover:text-brand-sage" title="복사">
+                             <button onClick={() => handleCopy(item.content, item.id)} className="p-1.5 text-slate-400 hover:text-brand-sage hover:bg-slate-50 rounded" title="복사">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                              </button>
-                             <button onClick={() => handleDeleteClick(item.id)} className="p-1 text-slate-400 hover:text-red-500" title="삭제">
+                             <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded" title="삭제">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                              </button>
                           </div>
                        </div>
                        
-                       <h4 className="font-bold text-sm text-brand-black mb-2 line-clamp-1">{item.originalTopic}</h4>
+                       <h4 className="font-bold text-sm text-brand-black mb-3 line-clamp-1">{item.originalTopic}</h4>
                        
                        {editingContentId === item.id ? (
-                         <div className="mt-2">
+                         <div className="mt-2 animate-[fadeIn_0.2s_ease-out]">
                            <textarea 
                              value={editedContent}
                              onChange={(e) => setEditedContent(e.target.value)}
-                             className="w-full h-32 p-2 border rounded text-xs bg-slate-50 focus:ring-1 focus:ring-brand-sage outline-none resize-y"
+                             className="w-full h-40 p-3 border border-brand-sage rounded-lg text-xs bg-white focus:ring-1 focus:ring-brand-sage outline-none resize-y"
                            />
                            <div className="flex justify-end gap-2 mt-2">
-                              <button onClick={() => setEditingContentId(null)} className="px-2 py-1 text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded hover:bg-slate-50">취소</button>
-                              <button onClick={() => handleSaveEdit(item)} className="px-2 py-1 text-xs font-bold text-white bg-brand-black rounded hover:bg-slate-800">저장</button>
+                              <button onClick={() => setEditingContentId(null)} className="px-3 py-1.5 text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">취소</button>
+                              <button onClick={() => handleSaveEdit(item)} className="px-3 py-1.5 text-xs font-bold text-white bg-brand-black rounded-lg hover:bg-slate-800">저장</button>
                            </div>
                          </div>
                        ) : (
                          <div className="relative cursor-pointer group/content" onClick={() => setViewingItem(item)}>
-                            <div className="prose prose-sm max-w-none text-slate-500 line-clamp-3 text-xs group-hover/content:text-slate-700 transition-colors">
+                            <div className="prose prose-sm max-w-none text-slate-500 line-clamp-3 text-xs leading-relaxed group-hover/content:text-slate-700 transition-colors">
                                <ReactMarkdown>{item.content}</ReactMarkdown>
                             </div>
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/50 backdrop-blur-[1px]">
-                               <span className="text-[10px] font-bold bg-brand-black text-white px-2 py-1 rounded shadow-sm">전체 보기</span>
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/40 backdrop-blur-[1px]">
+                               <span className="text-xs font-bold bg-brand-black text-white px-3 py-1.5 rounded-full shadow-lg transform translate-y-2 group-hover/content:translate-y-0 transition-transform">전체 보기</span>
                             </div>
                          </div>
                        )}
 
                        {copiedId === item.id && (
                           <div className="mt-2 text-[10px] text-brand-sage font-bold flex items-center gap-1 animate-[fadeIn_0.2s_ease-out]">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
                              복사됨!
                           </div>
                        )}
@@ -353,11 +310,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
       {viewingItem && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingItem(null)}></div>
-          <div className="relative bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[slideIn_0.2s_ease-out]">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[slideIn_0.2s_ease-out]">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50 rounded-t-2xl">
                <div>
                   <div className="flex items-center gap-2 mb-1">
-                     <span className="text-[10px] font-bold text-brand-black bg-slate-100 px-2 py-0.5 rounded uppercase tracking-wide">
+                     <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
                         {viewingItem.contentType}
                      </span>
                      <span className="text-xs text-slate-400">
@@ -376,22 +333,26 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                </div>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1">
-               <div className="prose prose-slate max-w-none">
+            <div className="p-8 overflow-y-auto flex-1 bg-white">
+               <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-brand-sage">
                   <ReactMarkdown>{viewingItem.content}</ReactMarkdown>
                </div>
             </div>
             
-            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-xl flex justify-between items-center shrink-0">
-               <div className="text-xs text-slate-400">
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-between items-center shrink-0">
+               <div className="text-xs text-slate-400 font-medium">
                   {viewingItem.content.length} characters
                </div>
                <div className="flex gap-2">
                   <button 
                      onClick={() => handleCopy(viewingItem.content, viewingItem.id)} 
-                     className="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-lg hover:bg-slate-50 flex items-center gap-2"
+                     className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 flex items-center gap-2 shadow-sm"
                   >
-                     {copiedId === viewingItem.id ? '복사됨!' : '텍스트 복사'}
+                     {copiedId === viewingItem.id ? (
+                        <><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg> 복사됨</>
+                     ) : (
+                        <><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 텍스트 복사</>
+                     )}
                   </button>
                </div>
             </div>
@@ -403,12 +364,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
       {itemToDelete && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand-black/40 backdrop-blur-sm transition-opacity" onClick={cancelDelete}></div>
-          <div className="relative bg-white rounded-lg shadow-xl border border-slate-200 max-w-sm w-full p-6">
-            <h3 className="text-lg font-bold text-brand-black mb-2">콘텐츠 삭제?</h3>
-            <p className="text-sm text-slate-600 mb-6">이 작업은 되돌릴 수 없습니다.</p>
+          <div className="relative bg-white rounded-xl shadow-xl border border-slate-200 max-w-sm w-full p-6 animate-[fadeIn_0.2s_ease-out]">
+            <h3 className="text-lg font-bold text-brand-black mb-2">콘텐츠 삭제</h3>
+            <p className="text-sm text-slate-600 mb-6">정말로 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.</p>
             <div className="flex justify-end gap-3">
-              <button onClick={cancelDelete} className="px-4 py-2 bg-white text-slate-700 border border-slate-300 rounded-md text-sm font-bold">취소</button>
-              <button onClick={confirmDelete} className="px-4 py-2 bg-brand-red text-white rounded-md text-sm font-bold">삭제</button>
+              <button onClick={cancelDelete} className="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors">취소</button>
+              <button onClick={confirmDelete} className="px-4 py-2 bg-brand-red text-white rounded-lg text-sm font-bold hover:bg-red-600 shadow-lg shadow-red-200 transition-colors">삭제</button>
             </div>
           </div>
         </div>
