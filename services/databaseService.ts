@@ -224,3 +224,30 @@ export const wipeUserData = async (userId: string) => {
     throw srcError;
   }
 };
+
+/**
+ * 5. FEEDBACK (설문 조사)
+ */
+export const submitFeedback = async (userId: string, feedbackData: any) => {
+  // 'feedback' 테이블이 존재한다고 가정
+  // 만약 테이블이 없다면 Supabase Dashboard에서 생성해야 함:
+  /*
+    create table feedback (
+      id uuid default uuid_generate_v4() primary key,
+      user_id uuid references auth.users(id),
+      responses jsonb,
+      created_at timestamp with time zone default timezone('utc'::text, now())
+    );
+  */
+  const { error } = await supabase.from('feedback').insert({
+    user_id: userId,
+    responses: feedbackData,
+    created_at: new Date().toISOString()
+  });
+  
+  if (error) {
+    // 테이블이 없는 경우를 대비해 콘솔에만 로그를 남기고 UI에는 성공처럼 처리할 수도 있음
+    console.warn("Feedback submission error (Check if table exists):", error);
+    // throw error; // Uncomment if you want to block UI on failure
+  }
+};

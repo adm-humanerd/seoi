@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -28,6 +27,7 @@ import { TermsPage } from './pages/TermsPage.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
+import { FeedbackModal } from './components/FeedbackModal.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AppLogo } from './components/AppLogo.tsx';
@@ -57,6 +57,7 @@ const Dashboard: React.FC = () => {
   // UI State
   const [showProfile, setShowProfile] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   
   // Header Profile Renaming State
@@ -670,10 +671,15 @@ const Dashboard: React.FC = () => {
              )}
              
              <div className="flex flex-col gap-2">
-               <Link to="/pricing" className={`w-full flex items-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-50 text-brand-black' : ''}`} title="Upgrade">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                  {!isSidebarCollapsed && <span>{subscription.status === 'EXPIRED' ? '지금 업그레이드' : '요금제 업그레이드'}</span>}
-               </Link>
+               {/* Feedback Button */}
+               <button 
+                  onClick={() => setShowFeedback(true)}
+                  className={`w-full flex items-center gap-2 px-3 py-2 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors ${isSidebarCollapsed ? 'justify-center border-0 bg-slate-50 text-brand-black' : ''}`} 
+                  title="피드백 보내기"
+               >
+                  <span className="text-base">💬</span>
+                  {!isSidebarCollapsed && <span>피드백 보내기</span>}
+               </button>
              </div>
           </div>
        </aside>
@@ -776,30 +782,32 @@ const Dashboard: React.FC = () => {
        )}
 
        <TutorialOverlay isOpen={showTutorial} onClose={handleCloseTutorial} />
+       <FeedbackModal isOpen={showFeedback} onClose={() => setShowFeedback(false)} />
        <ProfileSettings isOpen={showProfile} onClose={() => setShowProfile(false)} />
     </div>
   );
 };
 
-const ProtectedRoute = ({ children }: { children: React.ReactElement }) => {
+// Protected Route Component
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
-  const location = useLocation();
-
+  
   if (loading) {
-     return (
-        <div className="flex h-screen items-center justify-center bg-brand-light">
-           <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-sage"></div>
-        </div>
-     );
+    return (
+      <div className="flex h-screen items-center justify-center bg-brand-light">
+         <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-sage"></div>
+      </div>
+    );
   }
-
+  
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" replace />;
   }
 
-  return children;
+  return <>{children}</>;
 };
 
+// Main App Component
 const App: React.FC = () => {
   return (
     <Router>
@@ -811,13 +819,46 @@ const App: React.FC = () => {
             <Route path="/pricing" element={<PublicPricingPage />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:id" element={<BlogPostPage />} />
+            
+            <Route 
+              path="/blog/new" 
+              element={
+                <ProtectedRoute>
+                  <BlogEditorPage />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/blog/edit/:id" 
+              element={
+                <ProtectedRoute>
+                  <BlogEditorPage />
+                </ProtectedRoute>
+              } 
+            />
+
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/blog/new" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-            <Route path="/blog/edit/:id" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-            <Route path="/upgrade-success" element={<ProtectedRoute><UpgradeSuccessPage /></ProtectedRoute>} />
-            <Route path="/app/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            
+            <Route 
+              path="/upgrade-success" 
+              element={
+                <ProtectedRoute>
+                  <UpgradeSuccessPage />
+                </ProtectedRoute>
+              } 
+            />
+
+            <Route 
+              path="/app/*" 
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </SubscriptionProvider>
