@@ -75,6 +75,28 @@ export interface BlogPost {
   author_id?: string;
 }
 
+export interface FeedbackEntry {
+  id: string;
+  user_id: string;
+  user_email?: string;
+  responses: {
+    persona?: string;
+    discovery?: string;
+    pain_point?: string;
+    first_impression?: string;
+    style_match?: string;
+    content_logic?: string;
+    efficiency?: string;
+    friction?: string;
+    retention?: string;
+    value_price?: string;
+    feature_request?: string;
+    nps?: number;
+    [key: string]: any;
+  };
+  created_at: string;
+}
+
 export type AiProvider = 'GEMINI' | 'OPENAI' | 'CLAUDE' | 'GROK' | 'PERPLEXITY' | 'OLLAMA';
 
 // --- Long Form Types ---

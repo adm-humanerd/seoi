@@ -1,7 +1,7 @@
 
 
 import { supabase } from './supabaseClient.ts';
-import { SourceMaterial, DigitalTwinProfile, GeneratedContent } from '../types.ts';
+import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry } from '../types.ts';
 
 /**
  * 1. SOURCES (지식/스타일 데이터)
@@ -231,15 +231,41 @@ export const wipeUserData = async (userId: string) => {
 /**
  * 5. FEEDBACK (설문 조사)
  */
-export const submitFeedback = async (userId: string, feedbackData: any) => {
-  // 'feedback' 테이블이 존재한다고 가정
-  const { error } = await supabase.from('feedback').insert({
+export const submitFeedback = async (userId: string, feedbackData: any, userEmail?: string) => {
+  // Store email within the responses JSON if column is missing, or adjust query if column exists
+  // Ideally, use a separate column 'user_email' if available in your schema
+  const payload = {
     user_id: userId,
-    responses: feedbackData,
+    user_email: userEmail, // Will only work if 'user_email' column exists
+    responses: { ...feedbackData, _email: userEmail }, // Redundant safety inside JSON
     created_at: new Date().toISOString()
-  });
+  };
+
+  const { error } = await supabase.from('feedback').insert(payload);
   
   if (error) {
-    console.warn("Feedback submission error (Check if table exists):", error);
+    console.warn("Feedback submission error:", error);
+    // Fallback: if 'user_email' column doesn't exist, try inserting without it
+    if (error.message?.includes('user_email')) {
+       const { error: retryError } = await supabase.from('feedback').insert({
+          user_id: userId,
+          responses: { ...feedbackData, _email: userEmail },
+          created_at: new Date().toISOString()
+       });
+       if (retryError) console.error("Retry failed:", retryError);
+    }
   }
+};
+
+export const fetchAllFeedback = async (): Promise<FeedbackEntry[]> => {
+  const { data, error } = await supabase
+    .from('feedback')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error("Error fetching feedback:", error);
+    return [];
+  }
+  return data || [];
 };

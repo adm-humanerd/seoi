@@ -34,6 +34,7 @@ import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AppLogo } from './components/AppLogo.tsx';
 import { BillingNotification } from './components/BillingNotification.tsx';
+import { AdminPage } from './pages/AdminPage.tsx';
 
 // Dashboard Component (Protected Route)
 const Dashboard: React.FC = () => {
@@ -608,6 +609,14 @@ const Dashboard: React.FC = () => {
                    label="히스토리" 
                    icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>}
                 />
+                {/* Admin Link */}
+                {subscription.tier === 'ADMIN' && (
+                  <SidebarLink 
+                     to="/app/admin" 
+                     label="관리자 피드백" 
+                     icon={<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>}
+                  />
+                )}
              </div>
 
              {/* Persona Section */}
@@ -808,6 +817,7 @@ const Dashboard: React.FC = () => {
                 <Route path="/style" element={<div className="h-full">{renderStyle('full')}</div>} />
                 <Route path="/history" element={<div className="h-full">{renderHistory()}</div>} />
                 <Route path="/long-form" element={<div className="h-full">{renderLongForm()}</div>} />
+                <Route path="/admin" element={<div className="h-full"><AdminPage /></div>} />
              </Routes>
           </div>
        </main>

@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { submitFeedback } from '../services/databaseService.ts';
@@ -202,7 +203,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     setIsSubmitting(true);
     try {
       if (user) {
-        await submitFeedback(user.id, finalAnswers);
+        await submitFeedback(user.id, finalAnswers, user.email);
       }
       setIsCompleted(true);
       localStorage.removeItem(`feedback_draft_${user?.id}`); // Clear draft
