@@ -1,3 +1,4 @@
+
 import { supabase } from './supabaseClient.ts';
 import { BlogPost } from '../types.ts';
 
@@ -91,4 +92,56 @@ export const uploadBlogImage = async (file: File): Promise<string> => {
     .getPublicUrl(fileName);
 
   return data.publicUrl;
+};
+
+// Base64 문자열을 이미지 파일로 변환하여 업로드하는 함수
+export const uploadBase64Image = async (base64Data: string): Promise<string> => {
+  try {
+    // 1. Data URI 형식 파싱 (data:image/png;base64,...)
+    const matches = base64Data.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+    if (!matches || matches.length !== 3) {
+      // Base64 형식이 아니면 그대로 반환 (이미 URL일 수 있음)
+      return base64Data;
+    }
+    const type = matches[1];
+    const data = matches[2];
+    const extension = type.split('/')[1] || 'png';
+
+    // 2. Base64 -> Blob 변환
+    const byteCharacters = atob(data);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type });
+
+    // 3. 업로드
+    const fileName = `ai_thumb_${Date.now()}_${Math.random().toString(36).substring(7)}.${extension}`;
+    
+    const { error: uploadError } = await supabase.storage
+      .from('blog-assets')
+      .upload(fileName, blob, {
+        contentType: type,
+        upsert: false
+      });
+
+    if (uploadError) {
+      console.error("Thumbnail upload error:", uploadError);
+      if (uploadError.message.includes("Bucket not found")) {
+         console.warn("Storage bucket missing. Using Base64 fallback.");
+      }
+      throw uploadError;
+    }
+
+    // 4. Public URL 획득
+    const { data: urlData } = supabase.storage
+      .from('blog-assets')
+      .getPublicUrl(fileName);
+
+    return urlData.publicUrl;
+  } catch (error) {
+    console.error("Base64 auto-upload failed:", error);
+    return base64Data; // 실패 시 원본 Base64 반환 (이미지는 깨지지 않게)
+  }
 };

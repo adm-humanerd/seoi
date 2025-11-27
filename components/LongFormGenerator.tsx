@@ -19,7 +19,7 @@ import {
 import { addHistoryToDB } from '../services/databaseService.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
-import { uploadBlogImage } from '../services/blogService.ts';
+import { uploadBlogImage, uploadBase64Image } from '../services/blogService.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent, ReactRenderer } from '@tiptap/react';
@@ -530,7 +530,17 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
       // Generate Thumbnail
       setCurrentProcessingSection("썸네일 생성 중...");
-      const thumb = await generateBlogThumbnail(state.topic, meta.summary);
+      let thumb = await generateBlogThumbnail(state.topic, meta.summary);
+      
+      // Auto-upload if thumbnail is base64 (which it usually is from Gemini)
+      if (thumb && thumb.startsWith('data:')) {
+         setCurrentProcessingSection("썸네일 클라우드 저장 중...");
+         try {
+            thumb = await uploadBase64Image(thumb);
+         } catch (err) {
+            console.error("Thumbnail upload failed, keeping base64", err);
+         }
+      }
       
       setState(prev => ({
         ...prev,
@@ -551,17 +561,6 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   const handleSaveAndEdit = async () => {
     if (!user || !editor) return;
 
-    // Get content from Editor (HTML)
-    // NOTE: History view uses ReactMarkdown. We should convert or just save HTML.
-    // ReactMarkdown usually escapes HTML by default. 
-    // Ideally we'd use a serializer, but for now we'll save the HTML content 
-    // and rely on the viewer to handle it (or user to know it's a rich text entry)
-    // To match HistoryPage expectation, we should try to save markdown if possible,
-    // but without a heavy dependency, saving HTML is the path of least resistance.
-    // The previous implementation assembled markdown manually. 
-    // Let's assume HistoryPage can render HTML if we enable rehype-raw or just accept text.
-    // Actually, Tiptap -> HTML -> History DB.
-    
     const finalContent = editor.getHTML();
 
     const historyItem: GeneratedContent = {
@@ -755,7 +754,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                 <p>✓ 페르소나 스타일 로딩</p>
                 <p>👉 섹션별 본문 생성 중 (순차 진행)</p>
                 <p className="opacity-50">☐ 서론 및 결론 작성</p>
-                <p className="opacity-50">☐ 썸네일 생성</p>
+                <p className="opacity-50">☐ 썸네일 생성 및 업로드</p>
              </div>
           </div>
         )}
