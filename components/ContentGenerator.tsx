@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -14,12 +14,25 @@ interface ContentGeneratorProps {
   viewMode?: 'widget' | 'full'; 
 }
 
+// SNS Platform Definition
+type SnsPlatform = 'INSTAGRAM_CAPTION' | 'X_TWITTER' | 'THREADS' | 'FACEBOOK' | 'LINKEDIN';
+
+const SNS_PLATFORMS: { id: SnsPlatform; label: string; limitDesc: string; icon: string }[] = [
+  { id: 'INSTAGRAM_CAPTION', label: 'Instagram', limitDesc: '약 2,200자, 해시태그 포함', icon: '📸' },
+  { id: 'X_TWITTER', label: 'X (Twitter)', limitDesc: '최대 280자, 핵심 요약', icon: '🐦' },
+  { id: 'THREADS', label: 'Threads', limitDesc: '최대 500자, 스레드 형식', icon: '🧵' },
+  { id: 'FACEBOOK', label: 'Facebook', limitDesc: '자유로운 길이, 친근한 톤', icon: '📘' },
+  { id: 'LINKEDIN', label: 'LinkedIn', limitDesc: '전문적인 인사이트, 비즈니스 톤', icon: '💼' },
+];
+
 export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onGenerate, isGenerating, history, onUpdateContent, onDeleteContent, viewMode = 'full' }) => {
   const { subscription } = useSubscription();
   const navigate = useNavigate();
   
   const [topic, setTopic] = useState('');
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
+  const [selectedSnsPlatform, setSelectedSnsPlatform] = useState<SnsPlatform>('INSTAGRAM_CAPTION');
+  
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<ContentType | 'ALL'>('ALL');
   const [draftExists, setDraftExists] = useState(false);
@@ -63,7 +76,20 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
 
   const handleSubmit = async () => {
     if (!topic.trim()) return;
-    await onGenerate(topic, selectedType);
+
+    // Construct a richer prompt based on sub-selections
+    let adjustedTopic = topic;
+    
+    if (selectedType === ContentType.SOCIAL_MEDIA_POST) {
+      const platformInfo = SNS_PLATFORMS.find(p => p.id === selectedSnsPlatform);
+      if (platformInfo) {
+        adjustedTopic = `[Platform: ${platformInfo.label}, Constraints: ${platformInfo.limitDesc}]\nTopic: ${topic}`;
+      }
+    } else if (selectedType === ContentType.BLOG) {
+       adjustedTopic = `[Format: Blog Post (Standard)]\nTopic: ${topic}`;
+    }
+
+    await onGenerate(adjustedTopic, selectedType);
     setTopic('');
     setFilterType('ALL');
   };
@@ -104,16 +130,40 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
     setEditingContentId(null);
   };
 
-  const typeOptions = [
-    { id: ContentType.BLOG, label: '블로그', icon: '📝' },
-    { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸' },
-    { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼' },
-    { id: ContentType.SOCIAL_MEDIA_POST, label: 'SNS 게시물', icon: '📱' },
-    { id: ContentType.PRESS_RELEASE, label: '보도자료', icon: '📰' },
-    { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬' },
-    { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️' },
-    { id: ContentType.EMAIL, label: '메일', icon: '📧' },
+  // Reorganized Type Options
+  const typeGroups = [
+    {
+      groupName: '블로그 & 아티클',
+      options: [
+        { id: ContentType.BLOG, label: '블로그 포스트', icon: '📝' },
+        { id: ContentType.PRESS_RELEASE, label: '보도자료', icon: '📰' },
+      ]
+    },
+    {
+      groupName: '소셜 미디어',
+      options: [
+        { id: ContentType.SOCIAL_MEDIA_POST, label: 'SNS 게시물', icon: '📱' },
+      ]
+    },
+    {
+      groupName: '비즈니스',
+      options: [
+        { id: ContentType.EMAIL, label: '이메일', icon: '📧' },
+        { id: ContentType.SUMMARY, label: '핵심 요약', icon: '⚡' },
+      ]
+    },
+    {
+      groupName: '비디오 & 오디오',
+      options: [
+        { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브 대본', icon: '🎬' },
+        { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '🎵' },
+        { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️' },
+      ]
+    }
   ];
+
+  // Flattened for dropdown filter
+  const allTypeOptions = typeGroups.flatMap(g => g.options);
 
   const displayedHistory = isWidget 
       ? history.slice(0, 3) 
@@ -171,22 +221,76 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                   </div>
                </div>
                
-               {/* Type Selector - Pinned */}
-               <div className="px-4 pt-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar mask-gradient-right">
-                  {typeOptions.map((type) => (
-                    <button
-                      key={type.id}
-                      onClick={() => setSelectedType(type.id)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border select-none ${
-                        selectedType === type.id 
-                           ? 'bg-brand-sage/10 text-brand-black border-brand-sage shadow-sm' 
-                           : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className={selectedType === type.id ? 'grayscale-0' : 'grayscale opacity-70'}>{type.icon}</span>
-                      <span>{type.label}</span>
-                    </button>
-                  ))}
+               {/* Type Selector - Grouped & Pinned */}
+               <div className="border-b border-slate-100 bg-slate-50/50">
+                 <div className="px-4 py-3 flex gap-2 overflow-x-auto no-scrollbar mask-gradient-right">
+                    {typeGroups.map((group, gIdx) => (
+                      <div key={gIdx} className="flex items-center gap-2 pr-4 border-r border-slate-200 last:border-0 last:pr-0 shrink-0">
+                         {group.options.map((type) => (
+                            <button
+                              key={type.id}
+                              onClick={() => setSelectedType(type.id)}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border select-none ${
+                                selectedType === type.id 
+                                   ? 'bg-brand-black text-white border-brand-black shadow-md' 
+                                   : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span className={selectedType === type.id ? 'grayscale-0' : 'grayscale opacity-70'}>{type.icon}</span>
+                              <span>{type.label}</span>
+                            </button>
+                         ))}
+                      </div>
+                    ))}
+                 </div>
+
+                 {/* Sub-Selection Area (Conditional) */}
+                 <div className="px-4 pb-3 animate-[fadeIn_0.3s_ease-out]">
+                    
+                    {/* BLOG: Long Form Promo */}
+                    {selectedType === ContentType.BLOG && (
+                       <div className="flex items-center justify-between bg-brand-sage/10 border border-brand-sage/20 rounded-lg p-3">
+                          <div className="flex items-center gap-2">
+                             <div className="w-8 h-8 rounded-full bg-brand-sage text-white flex items-center justify-center font-bold">✍️</div>
+                             <div className="text-xs">
+                                <span className="font-bold text-brand-black block">호흡이 긴 글을 작성하시나요?</span>
+                                <span className="text-slate-600">단계별로 완성하는 [긴 글 쓰기] 도구를 추천합니다.</span>
+                             </div>
+                          </div>
+                          <Link to="/app/long-form" className="text-xs font-bold bg-white border border-brand-sage text-brand-sage px-3 py-1.5 rounded-lg hover:bg-brand-sage hover:text-white transition-colors shadow-sm">
+                             이동하기 &rarr;
+                          </Link>
+                       </div>
+                    )}
+
+                    {/* SNS: Platform Selector */}
+                    {selectedType === ContentType.SOCIAL_MEDIA_POST && (
+                       <div className="space-y-2">
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-1">Platform</div>
+                          <div className="flex flex-wrap gap-2">
+                             {SNS_PLATFORMS.map((platform) => (
+                                <button
+                                   key={platform.id}
+                                   onClick={() => setSelectedSnsPlatform(platform.id)}
+                                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${
+                                      selectedSnsPlatform === platform.id
+                                         ? 'bg-blue-50 text-blue-600 border-blue-200 ring-1 ring-blue-200'
+                                         : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                                   }`}
+                                >
+                                   <span>{platform.icon}</span>
+                                   <span>{platform.label}</span>
+                                </button>
+                             ))}
+                          </div>
+                          {/* Selected Platform Constraints */}
+                          <div className="text-[10px] text-slate-400 pl-1">
+                             <span className="font-bold text-blue-500">ℹ️ {SNS_PLATFORMS.find(p => p.id === selectedSnsPlatform)?.label}:</span>{' '}
+                             {SNS_PLATFORMS.find(p => p.id === selectedSnsPlatform)?.limitDesc}
+                          </div>
+                       </div>
+                    )}
+                 </div>
                </div>
 
                {/* Text Area */}
@@ -194,7 +298,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                  <textarea
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
-                    placeholder="무엇을 쓰고 싶으신가요? 주제나 핵심 내용을 입력하세요..."
+                    placeholder={
+                       selectedType === ContentType.BLOG ? "작성하고 싶은 블로그 주제나 핵심 내용을 입력하세요..." :
+                       selectedType === ContentType.SOCIAL_MEDIA_POST ? "게시물에 담고 싶은 핵심 메시지나 상황을 입력하세요..." :
+                       "무엇을 쓰고 싶으신가요? 주제나 핵심 내용을 입력하세요..."
+                    }
                     className="w-full h-28 bg-transparent border-0 focus:ring-0 resize-none text-base placeholder:text-slate-300 leading-relaxed font-medium text-slate-700"
                     disabled={isGenerating || isExpired}
                  />
@@ -237,7 +345,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                     className="text-xs px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-600 focus:outline-none focus:border-brand-black transition-colors cursor-pointer"
                   >
                     <option value="ALL">모든 형식</option>
-                    {typeOptions.map((type) => (
+                    {allTypeOptions.map((type) => (
                         <option key={type.id} value={type.id}>{type.label}</option>
                     ))}
                   </select>
@@ -251,24 +359,36 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
               </div>
             ) : (
               <div className="space-y-4 pb-10">
-                 {displayedHistory.map((item) => (
-                    <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-brand-black/20 transition-all group">
+                 {displayedHistory.map((item, index) => {
+                    const isNewItem = index === 0 && isGenerating && !item.content; // Detecting the streaming placeholder
+                    const isStreaming = index === 0 && isGenerating;
+
+                    return (
+                    <div key={item.id} className={`bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-brand-black/20 transition-all group ${isStreaming ? 'ring-2 ring-brand-sage/50 border-brand-sage' : ''}`}>
                        <div className="flex justify-between items-start mb-3">
                           <div className="flex items-center gap-2">
                              <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded border border-slate-200 uppercase tracking-wide">{item.contentType}</span>
                              <span className="text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleDateString()}</span>
+                             {isStreaming && (
+                                <span className="flex items-center gap-1 text-[10px] text-brand-sage font-bold bg-brand-sage/10 px-2 py-0.5 rounded-full animate-pulse">
+                                   <span className="w-1.5 h-1.5 rounded-full bg-brand-sage"></span>
+                                   Generating...
+                                </span>
+                             )}
                           </div>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                             <button onClick={() => handleCopy(item.content, item.id)} className="p-1.5 text-slate-400 hover:text-brand-sage hover:bg-slate-50 rounded" title="복사">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                             </button>
-                             <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded" title="삭제">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                             </button>
-                          </div>
+                          {!isStreaming && (
+                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                 <button onClick={() => handleCopy(item.content, item.id)} className="p-1.5 text-slate-400 hover:text-brand-sage hover:bg-slate-50 rounded" title="복사">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                 </button>
+                                 <button onClick={() => handleDeleteClick(item.id)} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded" title="삭제">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                 </button>
+                              </div>
+                          )}
                        </div>
                        
-                       <h4 className="font-bold text-sm text-brand-black mb-3 line-clamp-1">{item.originalTopic}</h4>
+                       <h4 className="font-bold text-sm text-brand-black mb-3 line-clamp-1">{item.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}</h4>
                        
                        {editingContentId === item.id ? (
                          <div className="mt-2 animate-[fadeIn_0.2s_ease-out]">
@@ -283,13 +403,23 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                            </div>
                          </div>
                        ) : (
-                         <div className="relative cursor-pointer group/content" onClick={() => setViewingItem(item)}>
+                         <div className="relative cursor-pointer group/content" onClick={() => !isStreaming && setViewingItem(item)}>
                             <div className="prose prose-sm max-w-none text-slate-500 line-clamp-3 text-xs leading-relaxed group-hover/content:text-slate-700 transition-colors">
-                               <ReactMarkdown>{item.content}</ReactMarkdown>
+                               {isNewItem ? (
+                                  <div className="flex gap-1 items-center h-6">
+                                     <span className="w-1.5 h-1.5 bg-brand-sage rounded-full animate-bounce"></span>
+                                     <span className="w-1.5 h-1.5 bg-brand-sage rounded-full animate-bounce delay-75"></span>
+                                     <span className="w-1.5 h-1.5 bg-brand-sage rounded-full animate-bounce delay-150"></span>
+                                  </div>
+                               ) : (
+                                  <ReactMarkdown>{item.content}</ReactMarkdown>
+                               )}
                             </div>
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/40 backdrop-blur-[1px]">
-                               <span className="text-xs font-bold bg-brand-black text-white px-3 py-1.5 rounded-full shadow-lg transform translate-y-2 group-hover/content:translate-y-0 transition-transform">전체 보기</span>
-                            </div>
+                            {!isStreaming && (
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/content:opacity-100 transition-opacity bg-white/40 backdrop-blur-[1px]">
+                                <span className="text-xs font-bold bg-brand-black text-white px-3 py-1.5 rounded-full shadow-lg transform translate-y-2 group-hover/content:translate-y-0 transition-transform">전체 보기</span>
+                                </div>
+                            )}
                          </div>
                        )}
 
@@ -300,7 +430,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                           </div>
                        )}
                     </div>
-                 ))}
+                 )})}
               </div>
             )}
         </div>
@@ -321,7 +451,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                         {new Date(viewingItem.createdAt).toLocaleDateString()}
                      </span>
                   </div>
-                  <h3 className="text-lg font-bold text-brand-black line-clamp-1">{viewingItem.originalTopic}</h3>
+                  <h3 className="text-lg font-bold text-brand-black line-clamp-1">{viewingItem.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}</h3>
                </div>
                <div className="flex gap-2">
                   <button onClick={() => handleEditClick(viewingItem)} className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-full transition-colors" title="수정">

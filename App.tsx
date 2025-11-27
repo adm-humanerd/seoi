@@ -353,20 +353,25 @@ const Dashboard: React.FC = () => {
       return;
     }
     setIsGenerating(true);
+    
+    // 1. Create temporary item immediately for UI
     const tempId = Date.now().toString(); 
     const tempItem: GeneratedContent = {
       id: tempId,
       originalTopic: topic,
       contentType: type,
-      content: "",
+      content: "", // Empty content initially
       createdAt: Date.now(),
-      profileId: activeProfileId || undefined // Save the persona ID used
+      profileId: activeProfileId || undefined 
     };
+    
+    // 2. Add to local state (Streaming UI will pick this up)
     setHistory(prev => [tempItem, ...prev]);
 
     try {
       let finalContent = "";
-      // Use strictly filtered sources
+      
+      // 3. Call generator with streaming callback
       await generateContent(
         activeProfile, 
         getActiveSources(), 
@@ -374,6 +379,7 @@ const Dashboard: React.FC = () => {
         type, 
         (chunk) => {
           finalContent += chunk;
+          // Update the specific item in history with new chunk
           setHistory(prev => prev.map(item => {
             if (item.id === tempId) {
               return { ...item, content: finalContent };
@@ -382,12 +388,15 @@ const Dashboard: React.FC = () => {
           }));
         }
       );
+      
+      // 4. Save completed content to DB
       const completedItem = { ...tempItem, content: finalContent };
       await addHistoryToDB(user.id, completedItem);
       incrementUsage(); 
     } catch (error) {
       console.error(error);
       alert("생성 실패");
+      // Remove temp item on error
       setHistory(prev => prev.filter(item => item.id !== tempId));
     } finally {
       setIsGenerating(false);

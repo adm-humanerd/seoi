@@ -19,12 +19,16 @@ interface SubscriptionContextType {
 
 const PRO_LIMIT = 50;
 const TRIAL_LIMIT = 50; // Give them full PRO experience during trial
-const ADMIN_UIDS = [
-  '3034a553-d016-4f0a-96ce-1af20e6b9ca5', // Original Admin
-  'e9e6462a-3dc9-4bd5-9ffe-c6550512c561', // New Admin
-  'a39113d7-845e-4d9f-a392-1206d3e4837a', // Requested User 1
-  '8ca85505-1d8a-4df4-bc8f-9a1dab84b7de', // Requested User 2
-  'f67e26fe-fcd7-4099-bf2b-3e915c60b66a'  // Special Access (Unlimited)
+
+const SUPER_ADMIN_UIDS = [
+  'e9e6462a-3dc9-4bd5-9ffe-c6550512c561' // 최고 관리자
+];
+
+const UNLIMITED_PRO_UIDS = [
+  'a39113d7-845e-4d9f-a392-1206d3e4837a',
+  '8ca85505-1d8a-4df4-bc8f-9a1dab84b7de',
+  'f67e26fe-fcd7-4099-bf2b-3e915c60b66a',
+  'f334b659-0833-4bf9-b181-22186bd9c4cf'
 ];
 
 const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000; // 14 Days
@@ -53,8 +57,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   useEffect(() => {
     if (user) {
-      // Super Admin Check
-      if (ADMIN_UIDS.includes(user.id)) {
+      // 1. Super Admin Check
+      if (SUPER_ADMIN_UIDS.includes(user.id)) {
         const adminSub: UserSubscription = {
           tier: 'ADMIN',
           status: 'ACTIVE',
@@ -66,6 +70,22 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
           dataWiped: false,
         };
         setSubscription(adminSub);
+        return;
+      }
+
+      // 2. Unlimited Pro User Check (No Admin Access)
+      if (UNLIMITED_PRO_UIDS.includes(user.id)) {
+        const unlimitedSub: UserSubscription = {
+          tier: 'PRO', // 유지하되 무제한
+          status: 'ACTIVE',
+          trialStartDate: Date.now(),
+          usageCount: 0,
+          usageLimit: 999999, // 무제한
+          maxProfiles: 999,   // 무제한
+          lastReset: Date.now(),
+          dataWiped: false,
+        };
+        setSubscription(unlimitedSub);
         return;
       }
 
@@ -147,7 +167,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const saveSubscription = (sub: UserSubscription) => {
     setSubscription(sub);
-    if (user && !ADMIN_UIDS.includes(user.id)) {
+    // 특수 권한 유저의 경우 로컬 스토리지에 저장하지 않음 (항상 하드코딩 값 사용)
+    if (user && !SUPER_ADMIN_UIDS.includes(user.id) && !UNLIMITED_PRO_UIDS.includes(user.id)) {
       localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
     }
   };
@@ -205,7 +226,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const canGenerate = (!isUsageLimitReached && !isExpired) || subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
   
   // Allow adding profile only if not expired (Team gets more)
-  const canAddProfile = !isExpired && (subscription.tier === 'TEAM' || subscription.tier === 'ADMIN');
+  const canAddProfile = !isExpired && (subscription.tier === 'TEAM' || subscription.tier === 'ADMIN' || (subscription.tier === 'PRO' && subscription.maxProfiles > 3));
 
   return (
     <SubscriptionContext.Provider value={{
