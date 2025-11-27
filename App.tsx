@@ -1,3 +1,5 @@
+
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -356,7 +358,8 @@ const Dashboard: React.FC = () => {
       originalTopic: topic,
       contentType: type,
       content: "",
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      profileId: activeProfileId || undefined // Save the persona ID used
     };
     setHistory(prev => [tempItem, ...prev]);
 
@@ -415,6 +418,11 @@ const Dashboard: React.FC = () => {
   const relevantSources = getActiveSources();
   const hasSources = relevantSources.filter(s => s.category === 'STYLE').length > 0;
 
+  // Filter History for Widget View (Dashboard)
+  const activeProfileHistory = history.filter(h => 
+    activeProfileId ? h.profileId === activeProfileId : true
+  );
+
   // Render Helpers
   const renderSources = (viewMode: 'widget' | 'full' = 'full') => (
     <KnowledgeBase 
@@ -450,7 +458,7 @@ const Dashboard: React.FC = () => {
       profile={activeProfile}
       onGenerate={handleGenerateContent}
       isGenerating={isGenerating}
-      history={history}
+      history={viewMode === 'widget' ? activeProfileHistory : history} // Widget gets filtered, Full gets all
       onUpdateContent={handleUpdateContent}
       onDeleteContent={handleDeleteContent}
       viewMode={viewMode}
@@ -468,6 +476,7 @@ const Dashboard: React.FC = () => {
   const renderHistory = () => (
     <HistoryPage
       history={history}
+      profiles={profiles}
       onUpdateContent={handleUpdateContent}
       onDeleteContent={handleDeleteContent}
     />

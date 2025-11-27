@@ -1,15 +1,17 @@
 
-import React, { useState } from 'react';
+
+import React, { useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { GeneratedContent, ContentType } from '../types.ts';
+import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
 
 interface HistoryPageProps {
   history: GeneratedContent[];
+  profiles?: DigitalTwinProfile[];
   onUpdateContent: (content: GeneratedContent) => void;
   onDeleteContent: (id: string) => void;
 }
 
-export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateContent, onDeleteContent }) => {
+export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = [], onUpdateContent, onDeleteContent }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<ContentType | 'ALL'>('ALL');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -18,6 +20,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
   
   // Modal View State
   const [viewingItem, setViewingItem] = useState<GeneratedContent | null>(null);
+
+  // Profile Map for Quick Lookup
+  const profileMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    profiles.forEach(p => {
+       if (p.id) map[p.id] = p.name || 'Unknown';
+    });
+    return map;
+  }, [profiles]);
 
   // Filter Logic
   const filteredHistory = history.filter(item => {
@@ -97,7 +108,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-2">
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
         {history.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-slate-400">
              <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
@@ -117,11 +128,21 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
                 className={`bg-white rounded-xl border flex flex-col shadow-sm hover:shadow-md transition-shadow ${editingId === item.id ? 'border-brand-black ring-1 ring-brand-black col-span-1 lg:col-span-2' : 'border-slate-200'}`}
               >
                 <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex justify-between items-center rounded-t-xl">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {/* Content Type Badge */}
+                    <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide flex-shrink-0">
                       {item.contentType}
                     </span>
-                    <span className="text-xs text-slate-400">
+                    
+                    {/* Profile Badge (New) */}
+                    {item.profileId && (
+                      <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded flex items-center gap-1 truncate max-w-[120px]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        {profileMap[item.profileId] || 'Unknown'}
+                      </span>
+                    )}
+
+                    <span className="text-xs text-slate-400 flex-shrink-0">
                       {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -194,6 +215,11 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, onUpdateConte
                      <span className="text-[10px] font-bold text-brand-black bg-slate-100 px-2 py-0.5 rounded uppercase tracking-wide">
                         {viewingItem.contentType}
                      </span>
+                     {viewingItem.profileId && (
+                        <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                           {profileMap[viewingItem.profileId] || 'Unknown'}
+                        </span>
+                     )}
                      <span className="text-xs text-slate-400">
                         {new Date(viewingItem.createdAt).toLocaleDateString()}
                      </span>

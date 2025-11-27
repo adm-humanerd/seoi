@@ -25,6 +25,7 @@ export interface SourceMaterial {
   metadata?: {
     url?: string;
     links?: string[]; // Grounding citations
+    profileId?: string | null; // Associated Profile ID
     [key: string]: any;
   };
 }
@@ -46,6 +47,7 @@ export interface GeneratedContent {
   contentType: ContentType;
   content: string;
   createdAt: number;
+  profileId?: string; // Which persona generated this?
 }
 
 export type PlanTier = 'FREE' | 'PRO' | 'TEAM' | 'ADMIN';
