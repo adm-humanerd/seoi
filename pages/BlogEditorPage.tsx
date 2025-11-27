@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -34,6 +35,8 @@ const editorStyles = `
   .ProseMirror a { color: #97A07C; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; transition: color 0.2s; }
   .ProseMirror a:hover { color: #2d3748; }
   .ProseMirror hr { border: 0; border-top: 2px solid #e2e8f0; margin: 2rem 0; }
+  .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
+  .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; }
   
   /* Placeholder Styling */
   .ProseMirror p.is-editor-empty:first-child::before {
@@ -161,6 +164,14 @@ const renderItems = () => {
 const getSuggestionItems = ({ query }: { query: string }) => {
   return [
     {
+      title: 'Heading 1',
+      description: '메인 제목',
+      icon: <span className="font-bold text-lg">H1</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setNode('heading', { level: 1 }).run();
+      },
+    },
+    {
       title: 'Heading 2',
       description: '섹션 제목 (대)',
       icon: <span className="font-bold">H2</span>,
@@ -206,6 +217,14 @@ const getSuggestionItems = ({ query }: { query: string }) => {
       icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).toggleBlockquote().run();
+      },
+    },
+    {
+      title: 'Code Block',
+      description: '코드 블록',
+      icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).toggleCodeBlock().run();
       },
     },
     {
@@ -553,7 +572,7 @@ export const BlogEditorPage: React.FC = () => {
         </div>
         
         <div className="mt-12 pt-6 border-t border-slate-100 text-center text-xs text-slate-400">
-           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H2, H3, 목록, 인용, 구분선, 이미지 등)
+           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H1, H2, H3, 코드블록, 이미지 등)
         </div>
       </div>
     </div>

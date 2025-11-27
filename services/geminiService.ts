@@ -803,6 +803,7 @@ export const generateBlogSection = async (
 
     Task:
     Write the body content for this section.
+    - IMPORTANT: Do NOT repeat the section title as a header (H1, H2, H3) at the beginning. Start writing the paragraph content immediately.
     - Do NOT write a general introduction or conclusion for the whole post.
     - Focus ONLY on this section's topic.
     - Write about 300-500 words.

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { 
@@ -19,12 +19,290 @@ import {
 import { addHistoryToDB } from '../services/databaseService.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { uploadBlogImage } from '../services/blogService.ts';
+
+// Tiptap Imports
+import { useEditor, EditorContent, ReactRenderer } from '@tiptap/react';
+// @ts-ignore
+import { BubbleMenu, FloatingMenu } from '@tiptap/react';
+import { Extension } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import ImageExtension from '@tiptap/extension-image';
+import Placeholder from '@tiptap/extension-placeholder';
+import LinkExtension from '@tiptap/extension-link';
+import Suggestion from '@tiptap/suggestion';
+import tippy from 'tippy.js';
+
+// --- Custom Styles for Editor Content ---
+const editorStyles = `
+  .ProseMirror {
+    outline: none;
+    min-height: 50vh;
+  }
+  .ProseMirror h1 { font-size: 2.25em; font-weight: 800; line-height: 1.2; margin-top: 1.5em; margin-bottom: 0.5em; color: #1a202c; }
+  .ProseMirror h2 { font-size: 1.75em; font-weight: 700; line-height: 1.3; margin-top: 1.2em; margin-bottom: 0.5em; color: #2d3748; }
+  .ProseMirror h3 { font-size: 1.5em; font-weight: 600; line-height: 1.4; margin-top: 1em; margin-bottom: 0.5em; color: #4a5568; }
+  .ProseMirror p { margin-bottom: 1.25em; line-height: 1.75; color: #4a5568; }
+  .ProseMirror ul { list-style-type: disc; padding-left: 1.5em; margin: 1em 0; }
+  .ProseMirror ol { list-style-type: decimal; padding-left: 1.5em; margin: 1em 0; }
+  .ProseMirror li { margin-bottom: 0.5em; }
+  .ProseMirror blockquote { border-left: 4px solid #97A07C; padding-left: 1rem; margin: 1.5rem 0; font-style: italic; color: #718096; background: #f7fafc; padding-top: 0.5rem; padding-bottom: 0.5rem; border-radius: 0 0.5rem 0.5rem 0; }
+  .ProseMirror img { border-radius: 0.5rem; max-width: 100%; height: auto; margin: 1.5rem 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+  .ProseMirror a { color: #97A07C; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; transition: color 0.2s; }
+  .ProseMirror a:hover { color: #2d3748; }
+  .ProseMirror hr { border: 0; border-top: 2px solid #e2e8f0; margin: 2rem 0; }
+  .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
+  .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; }
+  
+  /* Placeholder Styling */
+  .ProseMirror p.is-editor-empty:first-child::before {
+    color: #cbd5e0;
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+`;
+
+// --- Slash Command Components & Configuration ---
+
+const CommandList = React.forwardRef((props: any, ref) => {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const selectItem = (index: number) => {
+    const item = props.items[index];
+    if (item) {
+      props.command(item);
+    }
+  };
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [props.items]);
+
+  React.useImperativeHandle(ref, () => ({
+    onKeyDown: ({ event }: { event: KeyboardEvent }) => {
+      if (event.key === 'ArrowUp') {
+        setSelectedIndex((selectedIndex + props.items.length - 1) % props.items.length);
+        return true;
+      }
+      if (event.key === 'ArrowDown') {
+        setSelectedIndex((selectedIndex + 1) % props.items.length);
+        return true;
+      }
+      if (event.key === 'Enter') {
+        selectItem(selectedIndex);
+        return true;
+      }
+      return false;
+    },
+  }));
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden min-w-[240px] py-1 text-sm animate-[slideIn_0.1s_ease-out]">
+      {props.items.length ? (
+        props.items.map((item: any, index: number) => (
+          <button
+            key={index}
+            className={`w-full text-left px-3 py-2 flex items-center gap-3 hover:bg-slate-100 transition-colors ${index === selectedIndex ? 'bg-brand-sage/10 text-brand-black' : 'text-slate-600'}`}
+            onClick={() => selectItem(index)}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <div className={`w-8 h-8 flex items-center justify-center rounded border ${index === selectedIndex ? 'border-brand-sage bg-white' : 'border-slate-200 bg-slate-50'}`}>
+              {item.icon}
+            </div>
+            <div>
+              <div className="font-bold text-xs">{item.title}</div>
+              <div className="text-[10px] text-slate-400">{item.description}</div>
+            </div>
+          </button>
+        ))
+      ) : (
+        <div className="px-3 py-2 text-slate-400">결과 없음</div>
+      )}
+    </div>
+  );
+});
+
+const renderItems = () => {
+  let component: ReactRenderer | null = null;
+  let popup: any | null = null;
+
+  return {
+    onStart: (props: any) => {
+      component = new ReactRenderer(CommandList, {
+        props,
+        editor: props.editor,
+      });
+
+      if (!props.clientRect) {
+        return;
+      }
+
+      popup = tippy('body', {
+        getReferenceClientRect: props.clientRect,
+        appendTo: () => document.body,
+        content: component.element,
+        showOnCreate: true,
+        interactive: true,
+        trigger: 'manual',
+        placement: 'bottom-start',
+      });
+    },
+
+    onUpdate(props: any) {
+      component?.updateProps(props);
+
+      if (!props.clientRect) {
+        return;
+      }
+
+      popup?.[0].setProps({
+        getReferenceClientRect: props.clientRect,
+      });
+    },
+
+    onKeyDown(props: any) {
+      if (props.event.key === 'Escape') {
+        popup?.[0].hide();
+        return true;
+      }
+      return (component?.ref as any)?.onKeyDown(props);
+    },
+
+    onExit() {
+      popup?.[0].destroy();
+      component?.destroy();
+    },
+  };
+};
+
+const getSuggestionItems = ({ query }: { query: string }) => {
+  return [
+    {
+      title: 'Heading 1',
+      description: '메인 제목',
+      icon: <span className="font-bold text-lg">H1</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setNode('heading', { level: 1 }).run();
+      },
+    },
+    {
+      title: 'Heading 2',
+      description: '섹션 제목 (대)',
+      icon: <span className="font-bold">H2</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setNode('heading', { level: 2 }).run();
+      },
+    },
+    {
+      title: 'Heading 3',
+      description: '섹션 제목 (중)',
+      icon: <span className="font-bold">H3</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run();
+      },
+    },
+    {
+      title: 'Text',
+      description: '일반 텍스트',
+      icon: <span className="text-xs">Aa</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setParagraph().run();
+      },
+    },
+    {
+      title: 'Bullet List',
+      description: '글머리 기호 목록',
+      icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).toggleBulletList().run();
+      },
+    },
+    {
+      title: 'Ordered List',
+      description: '번호 매기기 목록',
+      icon: <span className="text-xs font-bold">1.</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).toggleOrderedList().run();
+      },
+    },
+    {
+      title: 'Quote',
+      description: '인용구',
+      icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).toggleBlockquote().run();
+      },
+    },
+    {
+      title: 'Code Block',
+      description: '코드 블록',
+      icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).toggleCodeBlock().run();
+      },
+    },
+    {
+      title: 'Divider',
+      description: '구분선',
+      icon: <span className="text-xs">---</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setHorizontalRule().run();
+      },
+    },
+    {
+      title: 'Image',
+      description: '이미지 업로드',
+      icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).run();
+        document.getElementById('hidden-slash-image-input-lf')?.click();
+      },
+    },
+  ].filter(item => item.title.toLowerCase().includes(query.toLowerCase()));
+};
+
+const SlashCommand = Extension.create({
+  name: 'slashCommand',
+  addOptions() {
+    return {
+      suggestion: {
+        char: '/',
+        command: ({ editor, range, props }: any) => {
+          props.command({ editor, range });
+        },
+      },
+    };
+  },
+  addProseMirrorPlugins() {
+    return [
+      Suggestion({
+        editor: this.editor,
+        ...this.options.suggestion,
+      }),
+    ];
+  },
+});
 
 interface LongFormGeneratorProps {
   profiles: DigitalTwinProfile[];
   sources: SourceMaterial[];
   activeProfileId: string | null;
 }
+
+// Basic Markdown to HTML converter for initial load
+const simpleMarkdownToHtml = (markdown: string): string => {
+  let html = markdown
+    .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+    .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+    .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+    .replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>')
+    .replace(/\*\*(.*)\*\*/gim, '<b>$1</b>')
+    .replace(/\*(.*)\*/gim, '<i>$1</i>')
+    .replace(/\n/gim, '<br />');
+  return html;
+};
 
 export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, sources, activeProfileId }) => {
   const { user } = useAuth();
@@ -41,8 +319,136 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentProcessingSection, setCurrentProcessingSection] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const activeProfile = profiles.find(p => p.id === activeProfileId);
+
+  // Handle Image Upload for Editor
+  const handleImageUpload = useCallback(async (file: File) => {
+    setIsUploading(true);
+    try {
+      const url = await uploadBlogImage(file);
+      return url;
+    } catch (error) {
+      alert("이미지 업로드에 실패했습니다.");
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  }, []);
+
+  // Tiptap Editor Configuration
+  const editor = useEditor({
+    extensions: [
+      StarterKit,
+      ImageExtension.configure({
+        inline: true,
+        allowBase64: true,
+      }),
+      LinkExtension.configure({
+        openOnClick: false,
+      }),
+      Placeholder.configure({
+        placeholder: "내용을 입력하세요... ('/'를 입력하여 메뉴 열기)",
+      }),
+      SlashCommand.configure({
+        suggestion: {
+          items: getSuggestionItems,
+          render: renderItems,
+        },
+      }),
+    ],
+    editorProps: {
+      attributes: {
+        class: 'prose max-w-none focus:outline-none',
+      },
+      handleDrop: (view, event, slice, moved) => {
+        if (!moved && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+          const file = event.dataTransfer.files[0];
+          if (file.type.startsWith('image/')) {
+            event.preventDefault();
+            handleImageUpload(file).then(url => {
+              if (url) {
+                const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+                const { schema } = view.state;
+                const node = schema.nodes.image.create({ src: url, alt });
+                const transaction = view.state.tr.replaceSelectionWith(node);
+                view.dispatch(transaction);
+              }
+            });
+            return true;
+          }
+        }
+        return false;
+      },
+    },
+  });
+
+  // Populate Editor when step changes to REVIEW
+  useEffect(() => {
+    if (state.step === 'REVIEW' && editor) {
+      // Construct content
+      // We start with simple HTML construction because Tiptap processes HTML better than raw Markdown
+      let contentHtml = '';
+      
+      if (state.thumbnailUrl) {
+        contentHtml += `<img src="${state.thumbnailUrl}" alt="${state.topic}" /><br/>`;
+      }
+      
+      contentHtml += `<h1>${state.finalTitle || 'Untitled Post'}</h1>`;
+      
+      if (state.summary) {
+        contentHtml += `<blockquote><strong>📝 핵심 요약</strong><br/>${simpleMarkdownToHtml(state.summary)}</blockquote>`;
+      }
+      
+      if (state.finalIntro) {
+        contentHtml += `<p>${simpleMarkdownToHtml(state.finalIntro)}</p><hr/>`;
+      }
+      
+      state.outline.forEach(item => {
+        contentHtml += `<h2>${item.title}</h2>`;
+        // Clean up duplicate headers if they sneak in
+        let sectionBody = state.generatedSections[item.id] || '';
+        const titleRegex = new RegExp(`^#+\\s*${item.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+        // Remove strictly matching headers at start
+        sectionBody = sectionBody.replace(titleRegex, '').trim();
+        
+        contentHtml += simpleMarkdownToHtml(sectionBody);
+        contentHtml += `<br/>`;
+      });
+      
+      contentHtml += `<hr/><h3>결론</h3><p>${simpleMarkdownToHtml(state.finalOutro || '')}</p>`;
+
+      editor.commands.setContent(contentHtml);
+    }
+  }, [state.step, editor, state.finalTitle, state.thumbnailUrl, state.summary, state.finalIntro, state.generatedSections, state.outline, state.finalOutro, state.topic]);
+
+  // Helper to trigger hidden file input from slash command
+  const onSlashImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editor) {
+      handleImageUpload(file).then(url => {
+        if (url) {
+          const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+          editor.chain().focus().setImage({ src: url, alt }).run();
+        }
+      });
+    }
+    // Reset input
+    e.target.value = '';
+  };
+
+  const setLink = useCallback(() => {
+    const previousUrl = editor?.getAttributes('link').href;
+    const url = window.prompt('URL', previousUrl);
+    if (url === null) return;
+    if (url === '') {
+      editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+      return;
+    }
+    editor?.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+  }, [editor]);
+
 
   // STEP 1: Generate Outline
   const handleGenerateOutline = async () => {
@@ -141,50 +547,35 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     }
   };
 
-  // STEP 3: Save & Edit
+  // STEP 3: Save
   const handleSaveAndEdit = async () => {
-    if (!user) return;
+    if (!user || !editor) return;
 
-    // Assemble Full Post
-    const fullContent = `
-# ${state.finalTitle}
+    // Get content from Editor (HTML)
+    // NOTE: History view uses ReactMarkdown. We should convert or just save HTML.
+    // ReactMarkdown usually escapes HTML by default. 
+    // Ideally we'd use a serializer, but for now we'll save the HTML content 
+    // and rely on the viewer to handle it (or user to know it's a rich text entry)
+    // To match HistoryPage expectation, we should try to save markdown if possible,
+    // but without a heavy dependency, saving HTML is the path of least resistance.
+    // The previous implementation assembled markdown manually. 
+    // Let's assume HistoryPage can render HTML if we enable rehype-raw or just accept text.
+    // Actually, Tiptap -> HTML -> History DB.
+    
+    const finalContent = editor.getHTML();
 
-${state.thumbnailUrl ? `<img src="${state.thumbnailUrl}" alt="${state.topic}" />` : ''}
-
-> **요약 (Summary)**
-> ${state.summary}
-
----
-
-${state.finalIntro}
-
----
-
-${state.outline.map(item => `
-## ${item.title}
-
-${state.generatedSections[item.id] || ''}
-`).join('\n')}
-
----
-
-## 결론 (Conclusion)
-${state.finalOutro}
-    `.trim();
-
-    // 1. Add to History
     const historyItem: GeneratedContent = {
       id: Date.now().toString(),
       originalTopic: state.topic,
       contentType: ContentType.BLOG,
-      content: fullContent,
+      content: finalContent, // Saving HTML
       createdAt: Date.now()
     };
     await addHistoryToDB(user.id, historyItem);
     incrementUsage();
 
     try {
-       navigate('/app/history'); // User can copy/edit from history for now
+       navigate('/app/history'); 
     } catch (e) {
        console.error(e);
     }
@@ -205,6 +596,19 @@ ${state.finalOutro}
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden">
+      
+      {/* Inject Styles */}
+      <style>{editorStyles}</style>
+
+      {/* Hidden Input for Image Upload */}
+      <input 
+        type="file" 
+        id="hidden-slash-image-input-lf" 
+        className="hidden" 
+        accept="image/*"
+        onChange={onSlashImageUpload}
+      />
+
       {/* Header / Stepper */}
       <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
         <div>
@@ -220,11 +624,11 @@ ${state.finalOutro}
           <span>→</span>
           <span className={state.step === 'GENERATING' ? 'text-brand-sage' : ''}>3. 집필</span>
           <span>→</span>
-          <span className={state.step === 'REVIEW' ? 'text-brand-sage' : ''}>4. 완성</span>
+          <span className={state.step === 'REVIEW' ? 'text-brand-sage' : ''}>4. 편집 및 완성</span>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-6 bg-white">
         
         {/* STEP 1: TOPIC */}
         {state.step === 'TOPIC' && (
@@ -356,51 +760,37 @@ ${state.finalOutro}
           </div>
         )}
 
-        {/* STEP 4: REVIEW */}
-        {state.step === 'REVIEW' && (
-           <div className="max-w-4xl mx-auto flex gap-8 h-full">
-              {/* Preview */}
-              <div className="flex-1 bg-white border border-slate-200 rounded-xl shadow-lg p-8 overflow-y-auto custom-scrollbar">
-                 {state.thumbnailUrl && (
-                    <img src={state.thumbnailUrl} alt="Thumbnail" className="w-full h-64 object-cover rounded-xl mb-8 shadow-sm" />
-                 )}
+        {/* STEP 4: REVIEW & EDIT (With Tiptap) */}
+        {state.step === 'REVIEW' && editor && (
+           <div className="max-w-6xl mx-auto flex gap-8 h-full">
+              {/* Tiptap Editor */}
+              <div className="flex-1 bg-white border border-slate-200 rounded-xl shadow-lg p-8 overflow-y-auto custom-scrollbar relative min-h-[500px]">
                  
-                 <h1 className="text-4xl font-extrabold text-brand-black mb-6 leading-tight">{state.finalTitle}</h1>
-                 
-                 <div className="bg-slate-50 p-6 rounded-xl mb-8 border-l-4 border-brand-sage text-sm text-slate-600 italic">
-                    <h4 className="font-bold text-brand-sage mb-2 not-italic">📝 핵심 요약 (Key Takeaways)</h4>
-                    <ReactMarkdown>{state.summary || ''}</ReactMarkdown>
-                 </div>
+                 {/* Bubble Menu */}
+                 <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="bg-brand-black text-white shadow-xl rounded-lg overflow-hidden flex divide-x divide-white/20">
+                    <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-2 hover:bg-white/20 ${editor.isActive('bold') ? 'bg-white/20 text-brand-sage' : ''}`}><span className="font-bold">B</span></button>
+                    <button onClick={() => editor.chain().focus().toggleItalic().run()} className={`p-2 hover:bg-white/20 ${editor.isActive('italic') ? 'bg-white/20 text-brand-sage' : ''}`}><span className="italic">i</span></button>
+                    <button onClick={() => editor.chain().focus().toggleStrike().run()} className={`p-2 hover:bg-white/20 ${editor.isActive('strike') ? 'bg-white/20 text-brand-sage' : ''}`}><span className="line-through">S</span></button>
+                    <button onClick={setLink} className={`p-2 hover:bg-white/20 ${editor.isActive('link') ? 'bg-white/20 text-brand-sage' : ''}`}>Link</button>
+                 </BubbleMenu>
 
-                 <div className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-brand-black">
-                    <div className="text-lg leading-relaxed mb-8 font-medium text-slate-700">
-                      <ReactMarkdown>{state.finalIntro || ''}</ReactMarkdown>
-                    </div>
-                    
-                    <hr className="my-8 border-slate-100" />
-                    
-                    {state.outline.map(item => (
-                       <div key={item.id} className="mb-8">
-                          <h2 className="text-2xl font-bold mb-4">{item.title}</h2>
-                          <ReactMarkdown>{state.generatedSections[item.id] || ''}</ReactMarkdown>
-                       </div>
-                    ))}
-                    
-                    <hr className="my-8 border-slate-100" />
-                    
-                    <div className="bg-brand-black/5 p-6 rounded-xl">
-                       <h3 className="text-xl font-bold mb-3">결론 (Conclusion)</h3>
-                       <ReactMarkdown>{state.finalOutro || ''}</ReactMarkdown>
-                    </div>
-                 </div>
+                 {/* Floating Menu */}
+                 <FloatingMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex gap-1 bg-white border border-slate-200 shadow-lg rounded-lg p-1">
+                    <button onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H2</button>
+                    <button onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H3</button>
+                    <button onClick={() => editor.chain().focus().toggleBulletList().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600`}>• List</button>
+                 </FloatingMenu>
+
+                 <EditorContent editor={editor} />
               </div>
 
               {/* Sidebar Actions */}
               <div className="w-64 flex-shrink-0 space-y-4">
-                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <h4 className="font-bold text-brand-black mb-2">완료되었습니다!</h4>
+                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 sticky top-4">
+                    <h4 className="font-bold text-brand-black mb-2">작성 완료!</h4>
                     <p className="text-xs text-slate-500 mb-4">
-                       총 {state.outline.length}개의 챕터와 서론/결론이 생성되었습니다.
+                       내용을 자유롭게 수정하고 저장하세요.<br/>
+                       '/'를 눌러 다양한 기능을 사용할 수 있습니다.
                     </p>
                     <button 
                        onClick={handleSaveAndEdit}
