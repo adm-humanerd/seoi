@@ -1,16 +1,16 @@
-
 import React, { useState, useRef, useMemo, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { SourceMaterial, SourceCategory } from '../types.ts';
+import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
 import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
 
 interface KnowledgeBaseProps {
   sources: SourceMaterial[];
+  profiles?: DigitalTwinProfile[]; // Added to map ID to Name in Global View
   onAddSource: (source: SourceMaterial) => void;
   onUpdateSource: (source: SourceMaterial) => void;
   onDeleteSources: (ids: string[]) => void;
   viewMode?: 'widget' | 'full'; 
-  activeProfileId?: string | null; // Added for profile-specific management
+  activeProfileId?: string | null; 
 }
 
 interface ErrorBoundaryProps {
@@ -56,6 +56,7 @@ class FileUploadErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorB
 
 export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ 
   sources, 
+  profiles = [],
   onAddSource, 
   onUpdateSource, 
   onDeleteSources, 
@@ -88,11 +89,24 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   const isWidget = viewMode === 'widget';
+  
+  // Map Profile ID to Name for Global View
+  const profileNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    profiles.forEach(p => {
+       if (p.id) map[p.id] = p.name || 'Unnamed';
+    });
+    return map;
+  }, [profiles]);
 
   const filteredSources = useMemo(() => {
     let result = sources.filter(source => {
-      // 1. Profile Filter: Show if it belongs to active profile OR if it has no profile (Global/Legacy)
-      const isProfileMatch = !source.metadata?.profileId || source.metadata?.profileId === activeProfileId;
+      // 1. Profile Filter (Strict Separation)
+      // If a profile is active, ONLY show sources belonging to that profile.
+      // If no profile is active (Global View), show ALL sources.
+      if (activeProfileId) {
+          if (source.metadata?.profileId !== activeProfileId) return false;
+      }
       
       // 2. Category Filter
       const matchesCategory = listFilter === 'ALL' || source.category === listFilter;
@@ -102,7 +116,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
         source.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
         source.content.toLowerCase().includes(searchQuery.toLowerCase());
 
-      return isProfileMatch && matchesCategory && matchesSearch;
+      return matchesCategory && matchesSearch;
     });
 
     if (isWidget && !searchQuery) {
@@ -189,7 +203,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
         type: 'text',
         category: category,
         dateAdded: Date.now(),
-        metadata: { profileId: activeProfileId } // Attach Profile ID
+        // profileId will be injected by App.tsx wrapper if active, 
+        // but we can pass explicit meta here if we wanted to enforce it inside component too.
+        // relying on onAddSource prop logic from App.tsx is safer for consistency.
+        metadata: { profileId: activeProfileId } 
       });
     }
     setTextInput('');
@@ -242,7 +259,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
            metadata: { 
              url: url, 
              links,
-             profileId: activeProfileId // Attach Profile ID
+             profileId: activeProfileId 
            }
          });
        } catch (error: any) {
@@ -286,7 +303,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             type: 'file',
             category: category,
             dateAdded: Date.now(),
-            metadata: { profileId: activeProfileId } // Attach Profile ID
+            metadata: { profileId: activeProfileId }
           });
         } catch (error: any) {
              failedFiles.push(file.name);
@@ -323,8 +340,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-              지식/스타일 소스 관리
+              {activeProfileId ? '프로필 전용 소스 관리' : '전체 소스 관리 (통합)'}
             </h2>
+            {activeProfileId && (
+               <span className="text-xs bg-brand-black text-white px-2 py-1 rounded-full font-bold">
+                 Active: {profileNameMap[activeProfileId] || 'Current'}
+               </span>
+            )}
           </div>
         )}
 
@@ -367,6 +389,12 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <p className="text-xs font-bold text-slate-600">파일을 드래그하거나 클릭하여 업로드</p>
                   <p className="text-[10px] text-slate-400">지원: PDF, DOCX, PPTX, 이미지</p>
+                  {!activeProfileId && !isWidget && (
+                    <p className="text-[10px] text-orange-500 mt-1 font-medium">⚠️ 주의: 프로필이 선택되지 않았습니다. (미할당)</p>
+                  )}
+                  {activeProfileId && (
+                     <p className="text-[10px] text-brand-sage mt-1 font-bold">Adding to: {profileNameMap[activeProfileId]}</p>
+                  )}
                 </div>
                 {processingStatus && (
                   <div className="absolute inset-0 bg-white/90 flex items-center justify-center font-bold text-brand-sage text-xs rounded-lg backdrop-blur-sm animate-pulse">
@@ -450,7 +478,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-1">등록된 소스 목록</div>
                 )}
                 <ul className="space-y-2">
-                    {filteredSources.map((source) => (
+                    {filteredSources.map((source) => {
+                      const profileName = source.metadata?.profileId ? profileNameMap[source.metadata.profileId] : 'Global';
+                      
+                      return (
                       <li key={source.id} className={`bg-white border-b border-slate-100 last:border-0 p-2 hover:bg-slate-50 transition-colors group ${editingId === source.id ? 'bg-brand-sage/5' : ''}`}>
                           <div className="flex justify-between items-start">
                             <div className="flex items-center gap-3 overflow-hidden">
@@ -458,12 +489,20 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                                   {source.category === 'STYLE' ? 'S' : 'K'}
                                 </span>
                                 <div className="min-w-0">
-                                  <p 
-                                    className="text-xs font-medium text-slate-700 truncate cursor-pointer hover:text-brand-black transition-colors"
-                                    onClick={() => handleEditClick(source)}
-                                  >
-                                    {source.title}
-                                  </p>
+                                  <div className="flex items-center gap-2">
+                                    <p 
+                                      className="text-xs font-medium text-slate-700 truncate cursor-pointer hover:text-brand-black transition-colors"
+                                      onClick={() => handleEditClick(source)}
+                                    >
+                                      {source.title}
+                                    </p>
+                                    {/* Show Profile Badge only if viewing ALL sources (no active profile selected) */}
+                                    {!activeProfileId && (
+                                       <span className={`text-[9px] px-1.5 py-0.5 rounded ${source.metadata?.profileId ? 'bg-slate-100 text-slate-500' : 'bg-orange-50 text-orange-400'}`}>
+                                          {profileName}
+                                       </span>
+                                    )}
+                                  </div>
                                   {source.metadata?.url && <a href={source.metadata.url} target="_blank" rel="noreferrer" className="text-[10px] text-slate-400 hover:text-brand-sage truncate block">{new URL(source.metadata.url).hostname}</a>}
                                 </div>
                             </div>
@@ -472,13 +511,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                             </div>
                           </div>
                       </li>
-                    ))}
+                    )})}
                     {filteredSources.length === 0 && (
                       <div className="text-center py-8 text-xs text-slate-400 flex flex-col items-center gap-2">
                           <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                           </div>
-                          등록된 소스가 없습니다.
+                          {activeProfileId ? '이 프로필에 등록된 소스가 없습니다.' : '등록된 소스가 없습니다.'}
                       </div>
                     )}
                 </ul>

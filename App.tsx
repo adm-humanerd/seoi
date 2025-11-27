@@ -157,13 +157,23 @@ const Dashboard: React.FC = () => {
   // --- Handlers ---
   const handleAddSource = async (source: SourceMaterial) => {
     if (!user) return;
-    setSources(prev => [source, ...prev]);
-    if (source.category === 'STYLE') {
+    
+    // Explicitly enforce profile assignment if a profile is active
+    const enhancedSource = {
+        ...source,
+        metadata: {
+            ...source.metadata,
+            profileId: activeProfileId // Can be null (Global) or ID (Private)
+        }
+    };
+
+    setSources(prev => [enhancedSource, ...prev]);
+    if (enhancedSource.category === 'STYLE') {
       setLastStyleUpdate(Date.now());
       showToast("새로운 스타일 소스가 추가되었습니다. 분석을 업데이트해주세요.");
     }
     try {
-      await addSourceToDB(user.id, source);
+      await addSourceToDB(user.id, enhancedSource);
     } catch (error) {
       showToast("저장에 실패했습니다.");
     }
@@ -253,9 +263,16 @@ const Dashboard: React.FC = () => {
     }
   };
   
-  // Helper to get sources for the active profile (or global ones)
+  // Helper to get sources strictly for the active profile
   const getActiveSources = () => {
-    return sources.filter(s => !s.metadata?.profileId || s.metadata?.profileId === activeProfileId);
+    // If no profile is active (Global view), technically we might show all, 
+    // but for Generation/Analysis, we strictly need a profile. 
+    // This function is primarily used by the Generator services.
+    if (!activeProfileId) return sources; // Fallback (should be guarded by UI)
+    
+    // Strict Silo: Only return sources tagged with this profileId
+    // AND exclude sources that belong to other profiles.
+    return sources.filter(s => s.metadata?.profileId === activeProfileId);
   };
 
   const handleAnalyzeStyle = async () => {
@@ -263,11 +280,11 @@ const Dashboard: React.FC = () => {
       alert("프로필을 선택해주세요.");
       return;
     }
-    // Filter sources relevant to active profile
+    // Filter sources strictly for active profile
     const relevantSources = getActiveSources().filter(s => s.category === 'STYLE');
     
     if (relevantSources.length === 0) {
-      alert("분석할 '말투 학습용(Style)' 소스가 없습니다. 먼저 소스를 추가해주세요.");
+      alert("현재 프로필에 추가된 '말투 학습용(Style)' 소스가 없습니다. 먼저 소스를 추가해주세요.");
       return;
     }
     setIsAnalyzing(true);
@@ -337,7 +354,7 @@ const Dashboard: React.FC = () => {
 
     try {
       let finalContent = "";
-      // Use filtered sources
+      // Use strictly filtered sources
       await generateContent(
         activeProfile, 
         getActiveSources(), 
@@ -386,14 +403,15 @@ const Dashboard: React.FC = () => {
     }
   };
   
-  // Use filtered sources for display
+  // Check if current profile has relevant sources
   const relevantSources = getActiveSources();
   const hasSources = relevantSources.filter(s => s.category === 'STYLE').length > 0;
 
   // Render Helpers
   const renderSources = (viewMode: 'widget' | 'full' = 'full') => (
     <KnowledgeBase 
-      sources={sources} // Pass all sources, filtering happens inside based on activeProfileId
+      sources={sources} // Pass full list, KnowledgeBase handles display filtering based on activeProfileId
+      profiles={profiles} // Pass profiles for name mapping in global view
       onAddSource={handleAddSource} 
       onUpdateSource={handleUpdateSource}
       onDeleteSources={handleDeleteSources}
@@ -434,7 +452,7 @@ const Dashboard: React.FC = () => {
   const renderLongForm = () => (
     <LongFormGenerator 
       profiles={profiles}
-      sources={sources.filter(s => !s.metadata?.profileId || s.metadata?.profileId === activeProfileId)}
+      sources={getActiveSources()} // Pass strictly filtered sources
       activeProfileId={activeProfileId}
     />
   );
@@ -556,7 +574,7 @@ const Dashboard: React.FC = () => {
                    />
                    <SidebarLink 
                      to="/app/sources" 
-                     label="지식 베이스" 
+                     label="지식 베이스 (전체)" 
                      icon={<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>}
                    />
                    <SidebarLink 
