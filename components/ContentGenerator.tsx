@@ -221,11 +221,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ profile, onG
                   </div>
                </div>
                
-               {/* Type Selector - Grouped & Pinned */}
+               {/* Type Selector - Horizontal Scroll with Hidden Scrollbar */}
                <div className="border-b border-slate-100 bg-slate-50/50">
-                 <div className="px-4 py-3 flex flex-wrap gap-x-6 gap-y-3">
+                 <div className="px-4 py-3 flex overflow-x-auto scrollbar-hide gap-4 items-center">
                     {typeGroups.map((group, gIdx) => (
-                      <div key={gIdx} className="flex items-center gap-2">
+                      <div key={gIdx} className="flex items-center gap-2 flex-shrink-0 border-r border-slate-200 pr-4 last:border-0 last:pr-0">
                          {group.options.map((type) => (
                             <button
                               key={type.id}
