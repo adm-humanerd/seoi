@@ -32,15 +32,15 @@ const ICONS = {
 };
 
 const CONTENT_TYPES = [
-  { id: ContentType.BLOG, label: 'Blog Post', icon: ICONS.BLOG, desc: 'SEO에 최적화된 긴 호흡의 글' },
-  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: ICONS.INSTA, desc: '감성적인 캡션과 해시태그' },
-  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: ICONS.LINKEDIN, desc: '비즈니스 인사이트 및 전문성' },
-  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: ICONS.X, desc: '짧고 강렬한 스레드 (타래)' },
-  { id: ContentType.THREADS, label: 'Threads', icon: ICONS.THREADS, desc: '친근하고 대화형의 텍스트' },
-  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: ICONS.YOUTUBE, desc: '구어체 롱폼 스크립트' },
-  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: ICONS.SHORT, desc: '60초 미만 숏폼 대본' },
-  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: ICONS.PODCAST, desc: '오디오 전용 대화 스크립트' },
-  { id: ContentType.EMAIL, label: 'Email', icon: ICONS.MAIL, desc: '설득력 있는 비즈니스 메일' },
+  { id: ContentType.BLOG, label: 'Blog Post', icon: ICONS.BLOG },
+  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: ICONS.INSTA },
+  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: ICONS.LINKEDIN },
+  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: ICONS.X },
+  { id: ContentType.THREADS, label: 'Threads', icon: ICONS.THREADS },
+  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: ICONS.YOUTUBE },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: ICONS.SHORT },
+  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: ICONS.PODCAST },
+  { id: ContentType.EMAIL, label: 'Email', icon: ICONS.MAIL },
 ];
 
 // Helper: Simple text similarity check (Jaccard index on words)
@@ -487,20 +487,17 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
                    {/* Type Dropdown */}
                    {showTypeSelector && (
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-64 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-[slideIn_0.1s_ease-out] max-h-80 overflow-y-auto custom-scrollbar">
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-56 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-[slideIn_0.1s_ease-out] max-h-80 overflow-y-auto custom-scrollbar">
                          {CONTENT_TYPES.map(type => (
                             <button
                                key={type.id}
                                onClick={() => { setSelectedType(type.id); setShowTypeSelector(false); }}
-                               className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-50 transition-colors ${selectedType === type.id ? 'bg-brand-sage/5' : ''}`}
+                               className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors ${selectedType === type.id ? 'bg-brand-sage/5' : ''}`}
                             >
-                               <div className={`mt-0.5 ${selectedType === type.id ? 'text-brand-black' : 'text-slate-400'}`}>
+                               <div className={`${selectedType === type.id ? 'text-brand-black' : 'text-slate-400'}`}>
                                   {type.icon}
                                </div>
-                               <div>
-                                  <div className={`text-xs font-bold ${selectedType === type.id ? 'text-brand-black' : 'text-slate-600'}`}>{type.label}</div>
-                                  <div className="text-[10px] text-slate-400 leading-tight mt-0.5">{type.desc}</div>
-                               </div>
+                               <div className={`text-sm font-bold ${selectedType === type.id ? 'text-brand-black' : 'text-slate-600'}`}>{type.label}</div>
                             </button>
                          ))}
                       </div>
