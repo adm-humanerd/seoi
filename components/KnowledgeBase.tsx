@@ -173,7 +173,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
        setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
        setProcessingDetail(url);
        try {
-         const { title, content, links } = await extractContentFromUrl(url);
+         // Pass the current category (STYLE/KNOWLEDGE) to the extractor
+         const { title, content, links } = await extractContentFromUrl(url, category);
          // FIX: Use crypto.randomUUID()
          const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
          onAddSource({

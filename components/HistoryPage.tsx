@@ -1,4 +1,5 @@
 
+
 import React, { useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
@@ -121,12 +122,13 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
     { id: ContentType.BLOG, label: '블로그' },
     { id: ContentType.INSTAGRAM, label: '인스타그램' },
     { id: ContentType.LINKEDIN, label: '링크드인' },
-    { id: ContentType.SOCIAL_MEDIA_POST, label: 'SNS' },
-    { id: ContentType.PRESS_RELEASE, label: '보도자료' },
+    { id: ContentType.X_THREAD, label: 'X (트위터)' },
+    { id: ContentType.THREADS, label: 'Threads' },
     { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브' },
     { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본' },
     { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트' },
     { id: ContentType.EMAIL, label: '메일' },
+    { id: ContentType.PRESS_RELEASE, label: '보도자료' },
   ];
 
   return (
@@ -219,9 +221,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
                           <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wide flex-shrink-0 border ${
                              item.contentType === ContentType.BLOG ? 'bg-orange-50 text-orange-600 border-orange-100' :
                              item.contentType.includes('SCRIPT') ? 'bg-red-50 text-red-600 border-red-100' :
+                             item.contentType.includes('X_') || item.contentType === 'THREADS' ? 'bg-slate-100 text-slate-700 border-slate-200' :
                              'bg-blue-50 text-blue-600 border-blue-100'
                           }`}>
-                            {item.contentType.replace('_', ' ')}
+                            {item.contentType.replace('_', ' ').replace('SCRIPT', '')}
                           </span>
                           
                           {/* Profile Badge */}
@@ -309,7 +312,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
                <div>
                   <div className="flex items-center gap-2 mb-1.5">
                      <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">
-                        {viewingItem.contentType}
+                        {viewingItem.contentType.replace('_', ' ')}
                      </span>
                      {viewingItem.profileId && (
                         <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded flex items-center gap-1">

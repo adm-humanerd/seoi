@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
@@ -22,7 +23,11 @@ const ICONS = {
   BLOG: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>,
   INSTA: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>,
   LINKEDIN: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>,
+  X: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg>,
+  THREADS: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21a9 9 0 1 0 -9 -9c0 1.488 .36 2.891 1 4.127l-1 4.873l4.873 -1c1.236 .64 2.64 1 4.127 1z"/><path d="M9.5 9a3 3 0 1 1 5 0c0 1.25 -.5 2.5 -2.5 2.5s-2.5 -1.25 -2.5 -2.5a4 4 0 1 1 5 3.5c0 2 1 3 4 3"/></svg>,
   YOUTUBE: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>,
+  SHORT: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>,
+  PODCAST: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>,
   MAIL: <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
 };
 
@@ -30,7 +35,11 @@ const CONTENT_TYPES = [
   { id: ContentType.BLOG, label: 'Blog Post', icon: ICONS.BLOG, desc: 'SEO에 최적화된 긴 호흡의 글' },
   { id: ContentType.INSTAGRAM, label: 'Instagram', icon: ICONS.INSTA, desc: '감성적인 캡션과 해시태그' },
   { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: ICONS.LINKEDIN, desc: '비즈니스 인사이트 및 전문성' },
-  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: ICONS.YOUTUBE, desc: '구어체 영상 스크립트' },
+  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: ICONS.X, desc: '짧고 강렬한 스레드 (타래)' },
+  { id: ContentType.THREADS, label: 'Threads', icon: ICONS.THREADS, desc: '친근하고 대화형의 텍스트' },
+  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: ICONS.YOUTUBE, desc: '구어체 롱폼 스크립트' },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: ICONS.SHORT, desc: '60초 미만 숏폼 대본' },
+  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: ICONS.PODCAST, desc: '오디오 전용 대화 스크립트' },
   { id: ContentType.EMAIL, label: 'Email', icon: ICONS.MAIL, desc: '설득력 있는 비즈니스 메일' },
 ];
 
@@ -264,18 +273,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 <div className="h-4 bg-slate-100 w-full rounded"></div>
              </div>
           </>
-       ) : selectedType === ContentType.INSTAGRAM ? (
+       ) : selectedType === ContentType.INSTAGRAM || selectedType === ContentType.SHORT_FORM_SCRIPT ? (
           <>
-             <div className="aspect-square bg-slate-100 w-full rounded-xl mb-4"></div> {/* Insta Image */}
-             <div className="space-y-2">
+             <div className="aspect-[9/16] max-w-sm mx-auto bg-slate-100 w-full rounded-xl mb-4"></div> 
+             <div className="space-y-2 max-w-sm mx-auto">
                 <div className="h-4 bg-slate-200 w-1/2 rounded"></div>
                 <div className="h-4 bg-slate-100 w-full rounded"></div>
                 <div className="h-4 bg-slate-100 w-full rounded"></div>
-             </div>
-             <div className="flex gap-2 mt-4">
-                <div className="h-4 bg-blue-50 w-16 rounded-full"></div>
-                <div className="h-4 bg-blue-50 w-20 rounded-full"></div>
-                <div className="h-4 bg-blue-50 w-14 rounded-full"></div>
              </div>
           </>
        ) : (
@@ -483,7 +487,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
                    {/* Type Dropdown */}
                    {showTypeSelector && (
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-64 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-[slideIn_0.1s_ease-out]">
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-64 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-[slideIn_0.1s_ease-out] max-h-80 overflow-y-auto custom-scrollbar">
                          {CONTENT_TYPES.map(type => (
                             <button
                                key={type.id}

@@ -1,6 +1,7 @@
 
+
 import { GoogleGenAI, Type } from "@google/genai";
-import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem } from "../types.ts";
+import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
 // @ts-ignore
 import mammoth from "mammoth";
@@ -309,7 +310,7 @@ const detectPlatform = (url: string): PlatformType => {
 /**
  * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
  */
-export const extractContentFromUrl = async (rawUrl: string): Promise<{ title: string; content: string; links: string[] }> => {
+export const extractContentFromUrl = async (rawUrl: string, category: SourceCategory = 'KNOWLEDGE'): Promise<{ title: string; content: string; links: string[] }> => {
   const url = cleanUrl(rawUrl);
   
   try {
@@ -320,28 +321,34 @@ export const extractContentFromUrl = async (rawUrl: string): Promise<{ title: st
   }
 
   const platform = detectPlatform(url);
+  const isStyle = category === 'STYLE';
   
-  // Construct a specialized prompt based on the platform
+  // Construct a specialized prompt based on the platform and category
   let instruction = "";
   
+  // Base instruction for STYLE category (Crucial for Digital Twin)
+  const styleEnforcement = isStyle 
+    ? "**CRITICAL:** This text is for style analysis (Machine Learning). DO NOT SUMMARIZE. Extract the text VERBATIM (word-for-word) as written by the author. Preserve all unique sentence structures, line breaks, tone, and colloquialisms."
+    : "Extract detailed information.";
+
   switch (platform) {
     case 'YOUTUBE':
-      instruction = "This is a YouTube video URL. Extract the **full transcript** or a very detailed chronological summary of the spoken content. Capture the speaker's tone and key points.";
+      instruction = `This is a YouTube video URL. ${isStyle ? "Extract the **FULL VERBATIM TRANSCRIPT**." : "Extract a detailed summary."} ${styleEnforcement} If it's a speech or vlog, capture exactly how the speaker talks.`;
       break;
     case 'NAVER_BLOG':
     case 'TISTORY':
     case 'BRUNCH':
-      instruction = "This is a blog profile or article URL. If it's a specific article, extract the **full body text**. If it's a profile/list page, SEARCH for and aggregate the **content of the 3-5 most recent posts**. Focus on capturing the author's writing style, personal anecdotes, and opinions. Ignore navigation and sidebars.";
+      instruction = `This is a blog profile or article URL. If it's a specific article, extract the **FULL BODY TEXT VERBATIM**. ${styleEnforcement} Ignore navigation and sidebars.`;
       break;
     case 'X_TWITTER':
     case 'THREADS':
-      instruction = "This is a social media profile URL (X/Threads). Search for and collect **recent text-based posts** (tweets/threads) authored by this user. Ignore retweets/reposts without comment. Aggregate their own writings to analyze their short-form writing style, wit, and tone. Collect at least 10 recent posts if possible.";
+      instruction = `This is a social media profile URL. Collect **recent text-based posts** (tweets/threads). ${styleEnforcement} Aggregate the author's own writings to analyze their short-form writing style.`;
       break;
     case 'INSTAGRAM':
-      instruction = "This is an Instagram profile URL. Search for recent posts and extract the **captions (text descriptions)**. Focus on the text content to understand their storytelling style. Ignore hashtags and visual descriptions if possible, focus on the written caption.";
+      instruction = `This is an Instagram profile URL. Extract the **full captions** of recent posts. ${styleEnforcement} Focus on the storytelling style in the captions.`;
       break;
     default:
-      instruction = "Extract the **FULL BODY CONTENT** of this webpage. Do not summarize briefly. I need detailed, comprehensive text. Ignore navigation menus, footers, ads, sidebars, cookie banners.";
+      instruction = `Extract the **FULL BODY CONTENT** of this webpage. ${styleEnforcement} Do not summarize briefly. I need detailed, comprehensive text. Ignore navigation menus, footers, ads.`;
       break;
   }
 
@@ -349,6 +356,7 @@ export const extractContentFromUrl = async (rawUrl: string): Promise<{ title: st
     You are an intelligent web crawler and content extractor.
     Target URL: ${url}
     Platform Detected: ${platform}
+    Extraction Mode: ${category} (Style Analysis vs Knowledge Base)
 
     ${instruction}
     
@@ -819,6 +827,40 @@ export const generateContent = async (
     `;
   }
 
+  // Map ContentType to specific prompting instructions
+  let formatInstruction = "";
+  switch (type) {
+    case ContentType.BLOG:
+      formatInstruction = "Structure: SEO-friendly Blog Post. Use Markdown headers (H1, H2, H3), bullet points, and short paragraphs. Focus on readability and depth.";
+      break;
+    case ContentType.INSTAGRAM:
+      formatInstruction = "Structure: Instagram Caption. Engaging hook, spacing for readability, emojis, and relevant hashtags at the end. Casual and visual tone.";
+      break;
+    case ContentType.LINKEDIN:
+      formatInstruction = "Structure: LinkedIn Post. Professional yet personal. Use line breaks for readability. Start with a strong hook or insight. End with a thought-provoking question or call to action.";
+      break;
+    case ContentType.X_THREAD:
+      formatInstruction = "Structure: X (Twitter) Thread. A series of connected short posts. Max 280 chars per post (but provide the full text separated by '---' or numbering). Fast-paced, punchy, conversational.";
+      break;
+    case ContentType.THREADS:
+      formatInstruction = "Structure: Threads Post. Conversational, stream-of-consciousness style. Slightly longer than X but shorter than a blog. Casual and inviting engagement.";
+      break;
+    case ContentType.YOUTUBE_SCRIPT:
+      formatInstruction = "Structure: YouTube Video Script (Long-form). Include [Intro], [Body], and [Outro]. Use spoken language, colloquialisms, and indicate visual cues if necessary (e.g., [Cut to B-Roll]).";
+      break;
+    case ContentType.SHORT_FORM_SCRIPT:
+      formatInstruction = "Structure: Short-form Video Script (TikTok/Reels/Shorts). Under 60 seconds reading time. Fast-paced. Hook in the first 3 seconds. Visual descriptions in brackets. Very colloquial.";
+      break;
+    case ContentType.PODCAST_SCRIPT:
+      formatInstruction = "Structure: Podcast Script/Outline. Audio-first format. Conversational, natural flow, pauses, and clear structure for listening. Use spoken grammar.";
+      break;
+    case ContentType.EMAIL:
+      formatInstruction = "Structure: Professional Email. Subject line included. Clear purpose, persuasive body, and professional sign-off.";
+      break;
+    default:
+      formatInstruction = `Structure: ${type}. Adapt the style accordingly.`;
+  }
+
   const systemPrompt = `
     Act as the "Digital Twin" of the author. 
     You MUST mimic their specific tone, vocabulary, and sentence structure perfectly.
@@ -837,7 +879,7 @@ export const generateContent = async (
 
     === TASK ===
     Topic: "${topic}"
-    Format: ${type}
+    Format Instruction: ${formatInstruction}
     Language: Korean (default).
     Output: Only the content body.
   `;
