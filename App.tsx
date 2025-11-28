@@ -553,9 +553,10 @@ const Dashboard: React.FC = () => {
         <div className="p-4">
            <div className="mb-8 flex items-center justify-center lg:justify-start gap-3 overflow-hidden">
               <AppLogo variant="icon" className="w-8 h-8 shrink-0" />
-              <span className="font-extrabold text-xl tracking-tight opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-300 whitespace-nowrap">
-                 SEO-i <span className="text-[10px] font-normal text-slate-400 ml-1">Studio</span>
-              </span>
+              <div className="flex items-center opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-300 whitespace-nowrap">
+                 <AppLogo variant="full" className="h-5 w-auto" />
+                 <span className="text-[10px] font-normal text-slate-400 ml-1.5 mt-0.5">Studio</span>
+              </div>
            </div>
 
            {/* Persona Switcher (Minified vs Expanded) */}
