@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -356,7 +357,9 @@ const Dashboard: React.FC = () => {
     setIsGenerating(true);
     
     // 1. Create temporary item immediately for UI
-    const tempId = Date.now().toString(); 
+    // FIX: Use crypto.randomUUID() to prevent DB schema mismatch if ID is UUID
+    const tempId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString(); 
+    
     const tempItem: GeneratedContent = {
       id: tempId,
       originalTopic: topic,

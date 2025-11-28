@@ -1,5 +1,6 @@
 
 
+
 import React, { useState, useRef, useMemo, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
@@ -140,8 +141,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       }
       setEditingId(null);
     } else {
+      // FIX: Use crypto.randomUUID() for DB compatibility
+      const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
       onAddSource({
-        id: Date.now().toString(),
+        id: newId,
         title: titleInput,
         content: textInput,
         type: 'text',
@@ -172,8 +175,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
        setProcessingStatus(`URL 분석 중 (${processedCount + 1}/${urls.length})...`);
        try {
          const { title, content, links } = await extractContentFromUrl(url);
+         // FIX: Use crypto.randomUUID()
+         const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
          onAddSource({
-           id: Date.now().toString() + Math.random().toString(36).substring(2, 5),
+           id: newId,
            title: title || url,
            content: content,
            type: 'url',
@@ -219,8 +224,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       await Promise.all(chunk.map(async (file) => {
         try {
           const { title, content } = await processUploadedFile(file);
+          // FIX: Use crypto.randomUUID()
+          const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 9);
           onAddSource({
-            id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
+            id: newId,
             title: title,
             content: content,
             type: 'file',

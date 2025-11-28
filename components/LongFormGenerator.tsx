@@ -1,4 +1,6 @@
 
+
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -517,9 +519,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   };
 
   const addOutlineItem = () => {
+    // FIX: Use crypto.randomUUID()
+    const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
     setState(prev => ({
       ...prev,
-      outline: [...prev.outline, { id: Date.now().toString(), title: "새로운 챕터", description: "내용을 입력하세요..." }]
+      outline: [...prev.outline, { id: newId, title: "새로운 챕터", description: "내용을 입력하세요..." }]
     }));
   };
 
@@ -603,8 +607,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
     const finalContent = editor.getHTML();
 
+    // FIX: Use crypto.randomUUID()
+    const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+
     const historyItem: GeneratedContent = {
-      id: Date.now().toString(),
+      id: newId,
       originalTopic: state.topic,
       contentType: ContentType.BLOG,
       content: finalContent, // Saving HTML

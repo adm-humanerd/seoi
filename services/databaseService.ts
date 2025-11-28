@@ -1,5 +1,3 @@
-
-
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry } from '../types.ts';
 
@@ -19,14 +17,15 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
   }
   
   // DB 컬럼명(snake_case)을 앱 타입(camelCase)으로 매핑
+  // DB의 timestamptz는 ISO string으로 반환되므로 Date.getTime()으로 변환
   return data.map((item: any) => ({
     id: item.id,
     title: item.title,
     content: item.content,
     type: item.type,
     category: item.category,
-    dateAdded: item.date_added,
-    lastModified: item.last_modified,
+    dateAdded: new Date(item.date_added).getTime(),
+    lastModified: item.last_modified ? new Date(item.last_modified).getTime() : undefined,
     metadata: item.metadata
   }));
 };
@@ -39,8 +38,8 @@ export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
     content: source.content,
     type: source.type,
     category: source.category,
-    date_added: source.dateAdded,
-    last_modified: source.lastModified,
+    date_added: new Date(source.dateAdded).toISOString(), // Convert timestamp to ISO
+    last_modified: source.lastModified ? new Date(source.lastModified).toISOString() : null,
     metadata: source.metadata
   });
   if (error) throw error;
@@ -51,7 +50,7 @@ export const updateSourceInDB = async (userId: string, source: SourceMaterial) =
     title: source.title,
     content: source.content,
     category: source.category,
-    last_modified: Date.now(),
+    last_modified: new Date().toISOString(),
     metadata: source.metadata
   }).eq('id', source.id).eq('user_id', userId);
   if (error) throw error;
@@ -87,7 +86,7 @@ export const fetchProfiles = async (userId: string): Promise<DigitalTwinProfile[
     sentenceStructure: item.sentence_structure || '',
     targetAudience: item.target_audience || '',
     analysisRaw: item.analysis_raw || '',
-    analyzedAt: item.analyzed_at
+    analyzedAt: item.analyzed_at ? new Date(item.analyzed_at).getTime() : undefined
   }));
 };
 
@@ -120,7 +119,7 @@ export const createProfileInDB = async (userId: string, name: string): Promise<D
     sentenceStructure: data.sentence_structure,
     targetAudience: data.target_audience,
     analysisRaw: data.analysis_raw,
-    analyzedAt: data.analyzed_at
+    analyzedAt: data.analyzed_at ? new Date(data.analyzed_at).getTime() : undefined
   };
 };
 
@@ -135,7 +134,7 @@ export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfil
     sentence_structure: profile.sentenceStructure,
     target_audience: profile.targetAudience,
     analysis_raw: profile.analysisRaw,
-    analyzed_at: profile.analyzedAt
+    analyzed_at: profile.analyzedAt ? new Date(profile.analyzedAt).toISOString() : null
   };
 
   const { error } = await supabase
@@ -178,7 +177,7 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
     originalTopic: item.original_topic,
     contentType: item.content_type,
     content: item.content,
-    createdAt: item.created_at,
+    createdAt: new Date(item.created_at).getTime(),
     profileId: item.profile_id // Fetch profile relation
   }));
 };
@@ -190,7 +189,7 @@ export const addHistoryToDB = async (userId: string, item: GeneratedContent) => 
     original_topic: item.originalTopic,
     content_type: item.contentType,
     content: item.content,
-    created_at: item.createdAt,
+    created_at: new Date(item.createdAt).toISOString(), // Convert to ISO String
     profile_id: item.profileId // Save profile relation
   });
   if (error) throw error;
