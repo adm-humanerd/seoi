@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -729,6 +730,7 @@ const Dashboard: React.FC = () => {
                   <HistoryPage 
                      history={history} 
                      profiles={profiles}
+                     activeProfileId={activeProfileId}
                      onUpdateContent={handleUpdateContent}
                      onDeleteContent={handleDeleteContent}
                      onLearnStyle={handleLearnStyle}

@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext.tsx';
 interface HistoryPageProps {
   history: GeneratedContent[];
   profiles?: DigitalTwinProfile[];
+  activeProfileId?: string | null;
   onUpdateContent: (content: GeneratedContent) => void;
   onDeleteContent: (id: string) => void;
   onLearnStyle: (content: string, topic: string, profileId: string) => Promise<boolean>;
@@ -31,11 +32,20 @@ const getRelativeTimeGroup = (timestamp: number) => {
   return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
 };
 
-export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = [], onUpdateContent, onDeleteContent, onLearnStyle }) => {
+export const HistoryPage: React.FC<HistoryPageProps> = ({ 
+  history, 
+  profiles = [], 
+  activeProfileId,
+  onUpdateContent, 
+  onDeleteContent, 
+  onLearnStyle 
+}) => {
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<ContentType | 'ALL'>('ALL');
-  const [filterProfileId, setFilterProfileId] = useState<string | 'ALL'>('ALL');
+  
+  // Initialize filter with activeProfileId if available, otherwise ALL
+  const [filterProfileId, setFilterProfileId] = useState<string | 'ALL'>(activeProfileId || 'ALL');
   
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
@@ -47,6 +57,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
   
   // Modal View State
   const [viewingItem, setViewingItem] = useState<GeneratedContent | null>(null);
+
+  // Sync filter when activeProfileId changes from parent
+  useEffect(() => {
+    if (activeProfileId) {
+      setFilterProfileId(activeProfileId);
+    } else {
+      setFilterProfileId('ALL');
+    }
+  }, [activeProfileId]);
 
   // Profile Map for Quick Lookup
   const profileMap = useMemo(() => {
@@ -121,7 +140,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
 
     // 2. Check if the profile still exists
     if (!profileMap[item.profileId]) {
-       alert("이 콘텐츠를 생성한 페르소나가 삭제되어 스타일을 학습할 수 없습니다.");
+       alert("페르소나가 삭제되어 학습할 수 없습니다.");
        return;
     }
     
