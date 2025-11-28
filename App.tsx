@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -377,7 +378,7 @@ const Dashboard: React.FC = () => {
       />
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className="flex-1 min-w-0 bg-[#F8F9FA] relative">
+      <main className="flex-1 min-w-0 bg-[#F8F9FA] relative animate-slide-in">
          <Routes>
             <Route path="/" element={
                <DashboardHome 

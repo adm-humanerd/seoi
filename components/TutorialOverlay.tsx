@@ -97,18 +97,26 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
 
     const el = document.getElementById(currentStep.targetId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-      // Wait a bit for scroll/render to stabilize
-      setTimeout(() => {
-        const rect = el.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-           setTargetRect(rect);
-        } else {
-           setTargetRect(null); 
-        }
-      }, 500); 
+      // Check visibility and viewport presence
+      const rect = el.getBoundingClientRect();
+      const isInViewport = (
+        rect.top >= 0 &&
+        rect.left >= 0 &&
+        rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+        rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+      );
+
+      // Only scroll if strictly needed to avoid jank
+      if (!isInViewport) {
+         el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      }
+
+      if (rect.width > 0 && rect.height > 0) {
+         setTargetRect(rect);
+      } else {
+         setTargetRect(null); 
+      }
     } else {
-      // Element not found yet? Maybe wait a bit more or give up
       setTargetRect(null);
     }
   }, [currentStepIndex, isOpen]);
@@ -122,21 +130,24 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     // 1. Check if we need to navigate
     if (step.path && location.pathname !== step.path) {
       navigate(step.path);
-      // We return here because navigation will change location.pathname
-      // triggering this effect again. We don't want to calculate rects on the wrong page.
+      // Return to allow navigation to complete before calculating rects
       return;
     }
 
-    // 2. If we are on the right page, find the target
-    // Small delay to ensure DOM is ready after navigation
-    const timer = setTimeout(() => {
-      updateTargetRect();
-    }, 100);
+    // 2. Initial check
+    updateTargetRect();
+
+    // 3. Robust tracking loop (Interval + Events)
+    // Checks periodically to handle layout shifts (e.g. sidebar animation)
+    const intervalId = setInterval(updateTargetRect, 200); 
 
     window.addEventListener('resize', updateTargetRect);
+    window.addEventListener('scroll', updateTargetRect, true); // Capture phase for nested scrolls
+
     return () => {
+      clearInterval(intervalId);
       window.removeEventListener('resize', updateTargetRect);
-      clearTimeout(timer);
+      window.removeEventListener('scroll', updateTargetRect, true);
     };
   }, [currentStepIndex, isOpen, location.pathname, navigate, updateTargetRect]);
 
@@ -168,7 +179,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
         boxShadow: '0 0 0 9999px rgba(26, 29, 33, 0.85)', // Brand Black overlay
         zIndex: 100,
         pointerEvents: 'none',
-        transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+        transition: 'all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)', // Snappy yet smooth transition
       }
     : {
         display: 'none', 
@@ -216,10 +227,15 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
           width: tooltipWidth,
           zIndex: 102,
        };
+    } else if (preferred === 'left') {
+       tooltipStyle = {
+          position: 'fixed',
+          top: targetRect.top,
+          right: window.innerWidth - targetRect.left + gap,
+          width: tooltipWidth,
+          zIndex: 102,
+       };
     }
-    
-    // Safety check: if tooltip goes off screen, fallback to center (simplified)
-    // Real implementation would check window bounds properly
   }
 
   return (

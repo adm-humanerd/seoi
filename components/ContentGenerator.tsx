@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -631,7 +632,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       )}
 
       {/* Main Container - Animates Upward */}
-      <div className={`flex-1 flex flex-col justify-center items-center w-full relative z-10 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${viewState === 'UNFOLDING' ? '-translate-y-[40vh] opacity-0 scale-95' : 'translate-y-0'}`}>
+      <div 
+        className={`flex-1 flex flex-col justify-center items-center w-full relative z-10 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${viewState === 'UNFOLDING' ? '-translate-y-[40vh] opacity-0 scale-95' : 'translate-y-0'}`}
+        style={{ willChange: 'transform, opacity' }} // OPTIMIZATION: Hint browser
+      >
          
          <div className="w-full max-w-3xl px-8 relative">
             
