@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -42,23 +43,15 @@ const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// --- MAIN DASHBOARD: The Morning Briefing (Control Tower) ---
+// --- MAIN DASHBOARD: The Creative Cockpit ---
 const DashboardHome: React.FC<{ 
    onNavigateToGenerator: (topic: string) => void;
    activeProfile: DigitalTwinProfile | null;
    recentSources: SourceMaterial[];
-}> = ({ onNavigateToGenerator, activeProfile, recentSources }) => {
+   recentHistory: GeneratedContent[];
+}> = ({ onNavigateToGenerator, activeProfile, recentSources, recentHistory }) => {
    const { user } = useAuth();
    const [topic, setTopic] = useState('');
-
-   const getGreeting = () => {
-      const hour = new Date().getHours();
-      const name = user?.email?.split('@')[0] || 'Creator';
-      if (hour < 5) return `Working late, ${name}?`;
-      if (hour < 12) return `Good morning, ${name}.`;
-      if (hour < 18) return `Good afternoon, ${name}.`;
-      return `Good evening, ${name}.`;
-   };
 
    const handleEnter = (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' && topic.trim()) {
@@ -66,73 +59,202 @@ const DashboardHome: React.FC<{
       }
    };
 
+   // Helper: Format relative time
+   const getRelativeTime = (timestamp: number) => {
+      const diff = Date.now() - timestamp;
+      const mins = Math.floor(diff / 60000);
+      const hours = Math.floor(mins / 60);
+      const days = Math.floor(hours / 24);
+      if (mins < 1) return '방금 전';
+      if (mins < 60) return `${mins}분 전`;
+      if (hours < 24) return `${hours}시간 전`;
+      return `${days}일 전`;
+   };
+
    return (
-      <div className="h-full flex flex-col justify-center items-center relative overflow-hidden bg-white">
-         {/* Ambient Background Aura */}
+      <div className="h-full flex flex-col items-center overflow-y-auto custom-scrollbar bg-white relative">
+         {/* Background Aurora */}
          {activeProfile && (
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] h-[90vw] bg-gradient-to-tr from-brand-sage/5 via-transparent to-brand-sage/10 rounded-full blur-[120px] -z-10 animate-[pulse_10s_infinite]"></div>
+            <div className="absolute top-0 left-0 right-0 h-[500px] bg-gradient-to-b from-brand-sage/5 to-transparent -z-10 pointer-events-none"></div>
          )}
 
-         <div className="w-full max-w-2xl px-6 text-center z-10 flex flex-col items-center">
-            {/* 1. Greeting */}
-            <h1 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-3 tracking-tight animate-[fadeIn_0.5s_ease-out]">
-               {getGreeting()}
-            </h1>
+         <div className="w-full max-w-5xl px-6 py-12 flex flex-col gap-12">
             
-            {/* 2. Persona Injection (Subtle) */}
-            <div className="mb-10 h-6 flex items-center animate-[fadeIn_0.8s_ease-out]">
-               {activeProfile ? (
-                  <Link to="/app/style" className="text-sm font-medium text-slate-400 flex items-center gap-2 hover:text-brand-sage transition-colors">
-                     Writing as <span className="text-brand-sage font-bold bg-brand-sage/10 px-2 py-0.5 rounded-full">{activeProfile.name || 'Unknown'}</span>
-                  </Link>
-               ) : (
-                  <Link to="/app/style" className="text-sm text-slate-300 hover:text-brand-sage underline decoration-dashed underline-offset-4">
-                     + 프로필을 선택해주세요
-                  </Link>
-               )}
-            </div>
+            {/* 1. Identity Passport (Who am I?) */}
+            <section className="animate-[slideIn_0.4s_ease-out]">
+               <div className="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center md:items-start gap-8 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-shadow duration-500 relative overflow-hidden group">
+                  {/* Decorative ID Strip */}
+                  <div className="absolute top-0 left-0 w-2 h-full bg-brand-black group-hover:bg-brand-sage transition-colors duration-500"></div>
+                  
+                  {/* Avatar Area */}
+                  <div className="flex-shrink-0 relative">
+                     <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-brand-black text-white flex items-center justify-center text-3xl font-bold shadow-lg group-hover:scale-105 transition-transform duration-500">
+                        {activeProfile ? (activeProfile.name || '?').charAt(0) : '?'}
+                     </div>
+                     {activeProfile?.analyzedAt && (
+                        <div className="absolute -bottom-2 -right-2 bg-white p-1 rounded-full">
+                           <div className="w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center" title="Style DNA Active">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-white"><polyline points="20 6 9 17 4 12"/></svg>
+                           </div>
+                        </div>
+                     )}
+                  </div>
 
-            {/* 3. Quick Start Stream (Input) */}
-            <div className="relative w-full group animate-[slideIn_0.6s_ease-out]">
-               <input 
-                  id="tutorial-gen-input"
-                  type="text" 
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  onKeyDown={handleEnter}
-                  placeholder="오늘은 어떤 이야기를 하실 건가요?"
-                  className="w-full h-16 pl-8 pr-16 rounded-2xl bg-white border border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] focus:shadow-[0_20px_40px_rgb(0,0,0,0.08)] focus:border-brand-sage/50 text-lg font-medium text-brand-black placeholder:text-slate-300 outline-none transition-all duration-300"
-                  autoFocus
-               />
-               <button 
-                  onClick={() => topic.trim() && onNavigateToGenerator(topic)}
-                  className={`absolute right-3 top-3 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 ${topic.trim() ? 'bg-brand-black text-white hover:bg-slate-800 scale-100 opacity-100' : 'bg-slate-100 text-slate-300 scale-90 opacity-0 group-focus-within:opacity-100'}`}
-               >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-               </button>
-            </div>
-
-            {/* 4. Ambient Context (Recent Sources) */}
-            <div className="mt-12 animate-[fadeIn_1s_ease-out] w-full">
-               <div className="flex items-center justify-center gap-3 mb-4 opacity-60">
-                  <div className="h-px bg-slate-200 w-12"></div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Recent Context</span>
-                  <div className="h-px bg-slate-200 w-12"></div>
+                  {/* Info Area */}
+                  <div className="flex-1 text-center md:text-left min-w-0 w-full">
+                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
+                        <div>
+                           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Current Persona</div>
+                           <h2 className="text-2xl md:text-3xl font-extrabold text-brand-black truncate">
+                              {activeProfile ? activeProfile.name : "페르소나를 선택하세요"}
+                           </h2>
+                        </div>
+                        {activeProfile ? (
+                           <Link to="/app/style" className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-full text-xs font-bold text-slate-600 hover:bg-brand-black hover:text-white hover:border-transparent transition-all">
+                              DNA 분석 리포트 보기 →
+                           </Link>
+                        ) : (
+                           <Link to="/app/style" className="px-4 py-2 bg-brand-black text-white rounded-full text-xs font-bold animate-pulse">
+                              + 페르소나 생성하기
+                           </Link>
+                        )}
+                     </div>
+                     
+                     {activeProfile ? (
+                        <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 relative">
+                           <p className="text-sm text-slate-600 italic leading-relaxed">
+                              "{activeProfile.analysisRaw || "아직 분석되지 않은 프로필입니다. 스타일 DNA를 분석하여 나만의 문체를 완성하세요."}"
+                           </p>
+                           {/* Tone Tags */}
+                           <div className="flex flex-wrap gap-2 mt-3 justify-center md:justify-start">
+                              {activeProfile.tone.slice(0, 3).map((t, i) => (
+                                 <span key={i} className="text-[10px] font-bold px-2 py-1 bg-white border border-slate-200 rounded text-slate-500 uppercase tracking-wider">
+                                    {t}
+                                 </span>
+                              ))}
+                           </div>
+                        </div>
+                     ) : (
+                        <p className="text-slate-400 text-sm">
+                           왼쪽 사이드바에서 프로필을 선택하거나 새로 만들어주세요.
+                        </p>
+                     )}
+                  </div>
                </div>
+            </section>
+
+            {/* 2. The Trigger (Input) */}
+            <section className="relative z-20 animate-[slideIn_0.5s_ease-out]">
+               <div className="text-center mb-4 opacity-0 animate-[fadeIn_1s_ease-out_0.5s_forwards]">
+                  <span className="text-xs font-bold text-slate-400">READY TO WRITE</span>
+               </div>
+               <div className="relative group">
+                  <div className="absolute -inset-1 bg-gradient-to-r from-brand-sage to-brand-black rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
+                  <div className="relative bg-white rounded-2xl shadow-xl flex items-center p-2 border border-slate-100">
+                     <input 
+                        id="tutorial-gen-input"
+                        type="text" 
+                        value={topic}
+                        onChange={(e) => setTopic(e.target.value)}
+                        onKeyDown={handleEnter}
+                        placeholder="전략, 아이디어, 혹은 오늘 해야 할 이야기를 적어보세요..."
+                        className="w-full h-14 pl-6 pr-4 bg-transparent text-lg font-medium text-brand-black placeholder:text-slate-300 outline-none"
+                        autoFocus
+                     />
+                     <button 
+                        onClick={() => topic.trim() && onNavigateToGenerator(topic)}
+                        className={`h-12 px-6 rounded-xl font-bold transition-all duration-300 flex items-center gap-2 flex-shrink-0 ${topic.trim() ? 'bg-brand-black text-white hover:bg-slate-800 shadow-md transform hover:scale-105' : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
+                     >
+                        <span>작성 시작</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                     </button>
+                  </div>
+               </div>
+            </section>
+
+            {/* 3. Bottom Grid: Arsenal & Continuity */}
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-[slideIn_0.6s_ease-out]">
                
-               <div className="flex flex-wrap justify-center gap-3">
-                  {recentSources.length > 0 ? recentSources.slice(0, 3).map((source) => (
-                     <Link to="/app/sources" key={source.id} className="flex items-center gap-2 px-3 py-1.5 bg-white/60 border border-slate-100 rounded-lg text-xs text-slate-500 hover:bg-white hover:shadow-sm hover:border-slate-200 hover:text-brand-sage transition-all cursor-pointer max-w-[200px]">
-                        <span className="opacity-50 text-[10px]">{source.type === 'file' ? '📄' : '🔗'}</span>
-                        <span className="truncate">{source.title}</span>
-                     </Link>
-                  )) : (
-                     <Link to="/app/sources" className="text-xs text-slate-300 italic hover:text-brand-sage hover:underline">
-                        + Add context to start
-                     </Link>
-                  )}
+               {/* Left: Knowledge Arsenal (What do I have?) */}
+               <div className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between px-1">
+                     <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Knowledge Arsenal
+                     </h3>
+                     <Link to="/app/sources" className="text-xs font-bold text-slate-400 hover:text-brand-black transition-colors">+ Manage</Link>
+                  </div>
+                  
+                  <div className="grid gap-3">
+                     {recentSources.slice(0, 3).map(source => (
+                        <div key={source.id} className="group bg-white p-4 rounded-xl border border-slate-200 hover:border-brand-sage/50 hover:shadow-md transition-all flex items-center justify-between cursor-default">
+                           <div className="flex items-center gap-3 overflow-hidden">
+                              <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${source.type === 'file' ? 'bg-orange-50 text-orange-500' : 'bg-blue-50 text-blue-500'}`}>
+                                 {source.type === 'file' ? (
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                 ) : (
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                 )}
+                              </div>
+                              <div className="min-w-0">
+                                 <h4 className="text-sm font-bold text-slate-700 truncate">{source.title}</h4>
+                                 <p className="text-[10px] text-slate-400">{getRelativeTime(source.dateAdded)}</p>
+                              </div>
+                           </div>
+                           <button 
+                              onClick={() => onNavigateToGenerator(`[Source: ${source.title}] 에 대한 글 써줘`)}
+                              className="opacity-0 group-hover:opacity-100 bg-slate-50 hover:bg-brand-sage hover:text-white text-slate-500 text-[10px] font-bold px-3 py-1.5 rounded-lg transition-all"
+                           >
+                              Use This
+                           </button>
+                        </div>
+                     ))}
+                     {recentSources.length === 0 && (
+                        <div className="p-8 text-center border-2 border-dashed border-slate-100 rounded-xl">
+                           <p className="text-xs text-slate-400 mb-2">등록된 지식 소스가 없습니다.</p>
+                           <Link to="/app/sources" className="text-xs font-bold text-brand-sage hover:underline">소스 추가하러 가기</Link>
+                        </div>
+                     )}
+                  </div>
                </div>
-            </div>
+
+               {/* Right: Stream Continuity (Where was I?) */}
+               <div className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between px-1">
+                     <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-sage"></span> Recent Drafts
+                     </h3>
+                     <Link to="/app/history" className="text-xs font-bold text-slate-400 hover:text-brand-black transition-colors">View All →</Link>
+                  </div>
+
+                  <div className="grid gap-3">
+                     {recentHistory.slice(0, 3).map(item => (
+                        <Link to="/app/history" key={item.id} className="group bg-white p-4 rounded-xl border border-slate-200 hover:border-brand-black/20 hover:shadow-md transition-all block">
+                           <div className="flex justify-between items-start mb-2">
+                              <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-slate-100 text-slate-500 rounded border border-slate-200 group-hover:bg-brand-black group-hover:text-white group-hover:border-transparent transition-colors">
+                                 {item.contentType}
+                              </span>
+                              <span className="text-[10px] text-slate-300 group-hover:text-slate-400 transition-colors">
+                                 {getRelativeTime(item.createdAt)}
+                              </span>
+                           </div>
+                           <h4 className="text-sm font-bold text-slate-700 line-clamp-1 group-hover:text-brand-black transition-colors">
+                              {item.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}
+                           </h4>
+                           <p className="text-xs text-slate-400 mt-1 line-clamp-1">
+                              {item.content.substring(0, 60)}...
+                           </p>
+                        </Link>
+                     ))}
+                     {recentHistory.length === 0 && (
+                        <div className="p-8 text-center border-2 border-dashed border-slate-100 rounded-xl">
+                           <p className="text-xs text-slate-400">아직 작성된 글이 없습니다.</p>
+                        </div>
+                     )}
+                  </div>
+               </div>
+
+            </section>
+
          </div>
       </div>
    );
@@ -562,6 +684,7 @@ const Dashboard: React.FC = () => {
                   onNavigateToGenerator={handleNavigateToGenerator} 
                   activeProfile={activeProfile}
                   recentSources={sources}
+                  recentHistory={history}
                />
             } />
             <Route path="sources" element={

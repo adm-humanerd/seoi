@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
-import ReactMarkdown from 'react-markdown';
+// Removed ReactMarkdown as we want an editable textarea now
 
 interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
@@ -45,16 +45,23 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const { subscription } = useSubscription();
   const navigate = useNavigate();
   
+  // States
   const [topic, setTopic] = useState(initialTopic);
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
+  const [viewState, setViewState] = useState<'ZEN' | 'EDITOR'>('ZEN');
   
-  // Interaction States
+  // Editor State
+  const [editorContent, setEditorContent] = useState('');
+  const [activeContentId, setActiveContentId] = useState<string | null>(null);
+  
+  // UI Interaction States
   const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [showResult, setShowResult] = useState(false);
+  const [showCopied, setShowCopied] = useState(false);
   
-  // Refs for auto-resizing
+  // Refs
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
 
   const isExpired = subscription.status === 'EXPIRED';
 
@@ -62,10 +69,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   useEffect(() => {
     if (initialTopic) {
       setTopic(initialTopic);
+      setViewState('ZEN');
       setIsFocused(true);
-      setShowResult(false); // Reset result view on new topic
       
-      // Slight delay to ensure DOM update before resize
       setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.style.height = 'auto';
@@ -76,7 +82,22 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   }, [initialTopic]);
 
-  // Auto-resize textarea
+  // Sync generated content to editor during generation
+  useEffect(() => {
+    if (history.length > 0) {
+      const latest = history[0];
+      // If we are currently generating, keep syncing the content
+      if (isGenerating && viewState === 'EDITOR') {
+        setEditorContent(latest.content);
+        setActiveContentId(latest.id);
+        
+        // Auto scroll to bottom during generation if user hasn't scrolled up?
+        // Actually for text generation, better to stay where user is or top. Let's stick to default.
+      }
+    }
+  }, [history, isGenerating, viewState]);
+
+  // Auto-resize Input textarea
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -87,13 +108,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const handleSubmit = async () => {
     if (!topic.trim()) return;
     
-    // Attempt generation. If successful, clear input and show result.
-    // If failed, keep input so user can try again.
+    // Switch to Editor Mode immediately
+    setViewState('EDITOR');
+    setEditorContent(''); // Clear previous content
+    
+    // Trigger Generation
     const success = await onGenerate(topic, selectedType);
     
-    if (success) {
-      setTopic(''); 
-      setShowResult(true); // Switch to result view
+    if (!success) {
+      // Revert if failed
+      setViewState('ZEN');
     }
   };
 
@@ -103,59 +127,122 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   };
 
+  const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newContent = e.target.value;
+    setEditorContent(newContent);
+    
+    // Debounced Save (Simple implementation)
+    // In a real app, use a debounce hook. Here we just update parent on every few changes or rely on manual save?
+    // Let's update the parent `history` item so if they leave the page it's saved.
+    if (history.length > 0 && activeContentId) {
+       // We should find the item. The active one is usually the first one if we just generated.
+       // But safer to find by ID.
+       const currentItem = history.find(h => h.id === activeContentId);
+       if (currentItem) {
+          onUpdateContent({
+             ...currentItem,
+             content: newContent
+          });
+       }
+    }
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(editorContent);
+    setShowCopied(true);
+    setTimeout(() => setShowCopied(false), 2000);
+  };
+
   const handleReset = () => {
-    setShowResult(false);
+    setViewState('ZEN');
     setTopic('');
+    setEditorContent('');
+    setActiveContentId(null);
     setTimeout(() => {
        textareaRef.current?.focus();
     }, 100);
   };
 
-  const handleCopy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    alert("복사되었습니다.");
-  };
-
-  // Result View Render
-  if (showResult && history.length > 0) {
-     const latestContent = history[0];
-     
+  // --- RENDER: EDITOR MODE ---
+  if (viewState === 'EDITOR') {
      return (
         <div className="h-full flex flex-col relative bg-transparent overflow-hidden animate-[fadeIn_0.5s_ease-out]">
-           {/* Header Actions */}
-           <div className="absolute top-6 right-6 z-50 flex items-center gap-3">
-              <button 
-                 onClick={handleReset}
-                 className="px-4 py-2 bg-white/50 backdrop-blur-sm border border-slate-200 rounded-full text-xs font-bold text-slate-500 hover:bg-white hover:text-brand-black transition-all shadow-sm"
-              >
-                 + 새로 만들기
-              </button>
-              <button 
-                 onClick={() => handleCopy(latestContent.content)}
-                 className="px-4 py-2 bg-brand-black text-white rounded-full text-xs font-bold hover:bg-slate-800 transition-all shadow-lg flex items-center gap-2"
-              >
-                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                 복사하기
-              </button>
+           
+           {/* Top Bar: Prompt & Actions */}
+           <div className="flex-shrink-0 px-6 py-4 bg-white border-b border-slate-100 flex justify-between items-start gap-4 z-20 shadow-sm transition-all">
+              <div className="flex-1">
+                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                    TOPIC
+                    {isGenerating && <span className="text-brand-sage animate-pulse">• Generating...</span>}
+                 </div>
+                 <div className="flex items-center gap-2">
+                    <input 
+                       type="text" 
+                       value={topic}
+                       onChange={(e) => setTopic(e.target.value)}
+                       className="w-full text-lg font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate"
+                       placeholder="주제를 입력하세요"
+                    />
+                 </div>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                 <button 
+                    onClick={handleSubmit} 
+                    disabled={isGenerating || !topic.trim()}
+                    className={`p-2 rounded-full hover:bg-slate-100 transition-colors ${isGenerating ? 'opacity-50 cursor-wait' : ''}`}
+                    title="다시 생성하기"
+                 >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                 </button>
+                 <div className="h-6 w-px bg-slate-200 mx-1"></div>
+                 <button 
+                    onClick={handleReset}
+                    className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-brand-black hover:bg-slate-50 rounded-lg transition-colors"
+                 >
+                    새로 만들기
+                 </button>
+                 <button 
+                    onClick={handleCopy}
+                    className={`px-4 py-2 text-white rounded-lg text-xs font-bold transition-all shadow-md flex items-center gap-2 ${showCopied ? 'bg-green-500' : 'bg-brand-black hover:bg-slate-800'}`}
+                 >
+                    {showCopied ? (
+                       <><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg> 복사됨</>
+                    ) : (
+                       <><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 복사하기</>
+                    )}
+                 </button>
+              </div>
            </div>
 
-           {/* Content Container */}
-           <div className="flex-1 flex flex-col items-center justify-center p-6 md:p-12 overflow-y-auto custom-scrollbar">
-              <div className="w-full max-w-3xl bg-white rounded-2xl shadow-xl border border-slate-100 p-8 md:p-12 relative">
-                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-brand-sage to-brand-sage/20 rounded-t-2xl"></div>
-                 
-                 {/* Metadata */}
-                 <div className="flex items-center gap-3 mb-6 opacity-60">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                       {latestContent.contentType}
-                    </span>
-                    <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                    <span className="text-xs font-medium text-slate-400">Just now</span>
-                 </div>
-
-                 {/* Content Body */}
-                 <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-brand-sage leading-relaxed selection:bg-brand-sage/20">
-                    <ReactMarkdown>{latestContent.content}</ReactMarkdown>
+           {/* Main Editor Area */}
+           <div className="flex-1 flex flex-col relative bg-[#FAFAFA]">
+              <div className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 flex flex-col h-full">
+                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 flex flex-col relative overflow-hidden">
+                    {/* Toolbar (Simple) */}
+                    <div className="px-4 py-2 border-b border-slate-50 bg-white flex gap-2 items-center text-xs text-slate-400">
+                       <span className="font-bold text-brand-black">{selectedType}</span>
+                       <span>•</span>
+                       <span>Markdown Editor</span>
+                    </div>
+                    
+                    {/* Textarea */}
+                    <textarea
+                       ref={editorRef}
+                       value={editorContent}
+                       onChange={handleEditorChange}
+                       placeholder={isGenerating ? "작성 중입니다..." : "내용이 여기에 표시됩니다."}
+                       className="flex-1 w-full p-6 md:p-8 resize-none outline-none text-base leading-relaxed text-slate-700 placeholder:text-slate-300 font-sans"
+                       spellCheck={false}
+                    />
+                    
+                    {/* Generating Overlay (Subtle) */}
+                    {isGenerating && (
+                       <div className="absolute bottom-4 right-4 flex items-center gap-2 px-3 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold animate-pulse pointer-events-none">
+                          <div className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></div>
+                          Thinking...
+                       </div>
+                    )}
                  </div>
               </div>
            </div>
@@ -163,7 +250,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
      );
   }
 
-  // Input View (Zen Mode) Render
+  // --- RENDER: ZEN INPUT MODE ---
   return (
     <div 
       className="h-full flex flex-col relative bg-transparent overflow-hidden"
@@ -173,24 +260,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       {/* Ambient Background Aura */}
       {profile && (
         <div 
-          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] rounded-full blur-[120px] -z-10 transition-all duration-1000 pointer-events-none 
-            ${isGenerating ? 'opacity-40 scale-110' : isFocused ? 'opacity-20 scale-100' : 'opacity-5 scale-95'}
-          `}
+          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] rounded-full blur-[120px] -z-10 transition-all duration-1000 pointer-events-none opacity-20 scale-100`}
           style={{ 
-             background: isGenerating 
-               ? 'radial-gradient(circle, rgba(151,160,124,0.8) 0%, rgba(255,255,255,0) 70%)' 
-               : 'radial-gradient(circle, rgba(151,160,124,1) 0%, rgba(255,255,255,0) 70%)' 
+             background: 'radial-gradient(circle, rgba(151,160,124,1) 0%, rgba(255,255,255,0) 70%)' 
           }}
         ></div>
       )}
-
-      {/* Breathing Feedback Dot (Only when generating) */}
-      <div className={`absolute top-6 right-6 z-50 flex items-center gap-3 pointer-events-none transition-opacity duration-500 ${isGenerating ? 'opacity-100' : 'opacity-0'}`}>
-         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest animate-pulse">
-            Creating...
-         </span>
-         <div className="w-2 h-2 rounded-full bg-brand-sage scale-125 animate-[pulse_1s_infinite] shadow-[0_0_10px_#97A07C]"></div>
-      </div>
 
       {/* Zen Input Canvas */}
       <div className="flex-1 flex flex-col justify-center items-center w-full relative z-10 transition-all duration-500">
@@ -266,7 +341,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                {isGenerating ? (
                   <>
                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                     <span className="animate-pulse">Thinking...</span>
+                     <span className="animate-pulse">Starting...</span>
                   </>
                ) : (
                   <>
