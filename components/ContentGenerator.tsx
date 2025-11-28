@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
@@ -472,7 +471,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             
             {/* INTENT SELECTOR (Top of Input) */}
             <div className="flex justify-center mb-6">
-                <div className="relative group">
+                <div className="relative group" id="tutorial-intent-selector">
                    <button 
                       onClick={() => setShowTypeSelector(!showTypeSelector)}
                       className="flex items-center gap-2 text-sm text-slate-500 hover:text-brand-black transition-colors"
@@ -507,6 +506,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
             {/* Main Input */}
             <textarea
+                id="tutorial-zen-input"
                 ref={textareaRef}
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
