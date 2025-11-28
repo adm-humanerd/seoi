@@ -90,9 +90,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       if (isGenerating && viewState === 'EDITOR') {
         setEditorContent(latest.content);
         setActiveContentId(latest.id);
-        
-        // Auto scroll to bottom during generation if user hasn't scrolled up?
-        // Actually for text generation, better to stay where user is or top. Let's stick to default.
       }
     }
   }, [history, isGenerating, viewState]);
@@ -131,12 +128,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     const newContent = e.target.value;
     setEditorContent(newContent);
     
-    // Debounced Save (Simple implementation)
-    // In a real app, use a debounce hook. Here we just update parent on every few changes or rely on manual save?
-    // Let's update the parent `history` item so if they leave the page it's saved.
     if (history.length > 0 && activeContentId) {
-       // We should find the item. The active one is usually the first one if we just generated.
-       // But safer to find by ID.
        const currentItem = history.find(h => h.id === activeContentId);
        if (currentItem) {
           onUpdateContent({
@@ -168,19 +160,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
      return (
         <div className="h-full flex flex-col relative bg-transparent overflow-hidden animate-[fadeIn_0.5s_ease-out]">
            
-           {/* Top Bar: Prompt & Actions */}
-           <div className="flex-shrink-0 px-6 py-4 bg-white border-b border-slate-100 flex justify-between items-start gap-4 z-20 shadow-sm transition-all">
+           {/* Top Bar: Prompt & Actions - Designed to look like Zen input moved up */}
+           <div className="flex-shrink-0 px-6 py-6 bg-white/50 backdrop-blur-md border-b border-slate-100 flex justify-between items-start gap-6 z-20 transition-all">
               <div className="flex-1">
-                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
                     TOPIC
-                    {isGenerating && <span className="text-brand-sage animate-pulse">• Generating...</span>}
+                    {isGenerating && <span className="text-brand-sage animate-pulse">• Thinking...</span>}
                  </div>
                  <div className="flex items-center gap-2">
                     <input 
                        type="text" 
                        value={topic}
                        onChange={(e) => setTopic(e.target.value)}
-                       className="w-full text-lg font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate"
+                       className="w-full text-2xl font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate"
                        placeholder="주제를 입력하세요"
                     />
                  </div>
@@ -190,26 +182,26 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                  <button 
                     onClick={handleSubmit} 
                     disabled={isGenerating || !topic.trim()}
-                    className={`p-2 rounded-full hover:bg-slate-100 transition-colors ${isGenerating ? 'opacity-50 cursor-wait' : ''}`}
+                    className={`p-2.5 rounded-full hover:bg-slate-200/50 transition-colors ${isGenerating ? 'opacity-50 cursor-wait' : 'hover:scale-105'}`}
                     title="다시 생성하기"
                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                  </button>
-                 <div className="h-6 w-px bg-slate-200 mx-1"></div>
+                 <div className="h-8 w-px bg-slate-200 mx-2"></div>
                  <button 
                     onClick={handleReset}
-                    className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-brand-black hover:bg-slate-50 rounded-lg transition-colors"
+                    className="px-4 py-2.5 text-xs font-bold text-slate-500 hover:text-brand-black hover:bg-slate-100 rounded-xl transition-colors"
                  >
                     새로 만들기
                  </button>
                  <button 
                     onClick={handleCopy}
-                    className={`px-4 py-2 text-white rounded-lg text-xs font-bold transition-all shadow-md flex items-center gap-2 ${showCopied ? 'bg-green-500' : 'bg-brand-black hover:bg-slate-800'}`}
+                    className={`px-5 py-2.5 text-white rounded-xl text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center gap-2 ${showCopied ? 'bg-green-500' : 'bg-brand-black hover:bg-slate-800'}`}
                  >
                     {showCopied ? (
-                       <><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg> 복사됨</>
+                       <><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg> 복사됨</>
                     ) : (
-                       <><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 복사하기</>
+                       <><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 복사하기</>
                     )}
                  </button>
               </div>
@@ -218,10 +210,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
            {/* Main Editor Area */}
            <div className="flex-1 flex flex-col relative bg-[#FAFAFA]">
               <div className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 flex flex-col h-full">
-                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 flex-1 flex flex-col relative overflow-hidden">
+                 <div className="bg-white rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col relative overflow-hidden">
                     {/* Toolbar (Simple) */}
-                    <div className="px-4 py-2 border-b border-slate-50 bg-white flex gap-2 items-center text-xs text-slate-400">
-                       <span className="font-bold text-brand-black">{selectedType}</span>
+                    <div className="px-6 py-3 border-b border-slate-50 bg-white flex gap-2 items-center text-xs text-slate-400">
+                       <span className="font-bold text-brand-black px-2 py-1 bg-slate-100 rounded">{selectedType}</span>
                        <span>•</span>
                        <span>Markdown Editor</span>
                     </div>
@@ -232,13 +224,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                        value={editorContent}
                        onChange={handleEditorChange}
                        placeholder={isGenerating ? "작성 중입니다..." : "내용이 여기에 표시됩니다."}
-                       className="flex-1 w-full p-6 md:p-8 resize-none outline-none text-base leading-relaxed text-slate-700 placeholder:text-slate-300 font-sans"
+                       className="flex-1 w-full p-6 md:p-10 resize-none outline-none text-base leading-relaxed text-slate-700 placeholder:text-slate-300 font-sans"
                        spellCheck={false}
                     />
                     
                     {/* Generating Overlay (Subtle) */}
                     {isGenerating && (
-                       <div className="absolute bottom-4 right-4 flex items-center gap-2 px-3 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold animate-pulse pointer-events-none">
+                       <div className="absolute bottom-6 right-6 flex items-center gap-2 px-4 py-2 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold animate-pulse pointer-events-none">
                           <div className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></div>
                           Thinking...
                        </div>
@@ -280,19 +272,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 placeholder={isFocused ? "" : "무엇을 쓰고 싶으신가요?"}
                 className={`
                   w-full bg-transparent border-none outline-none resize-none 
-                  text-3xl md:text-4xl font-bold leading-tight text-brand-black placeholder:text-slate-300 placeholder:font-normal
+                  text-3xl md:text-5xl font-bold leading-tight text-brand-black placeholder:text-slate-300 placeholder:font-normal
                   text-center transition-all duration-300 ease-out font-serif
-                  ${isFocused ? 'min-h-[120px] opacity-100' : 'min-h-[80px] opacity-70 hover:opacity-100'}
+                  ${isFocused ? 'min-h-[140px] opacity-100 scale-105' : 'min-h-[100px] opacity-70 hover:opacity-100'}
                 `}
                 disabled={isGenerating || isExpired}
             />
             
             {/* Helper Hints */}
-            <div className={`text-center transition-all duration-500 delay-100 absolute top-full left-0 right-0 mt-4 pointer-events-none ${isFocused && !topic ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
+            <div className={`text-center transition-all duration-500 delay-100 absolute top-full left-0 right-0 mt-8 pointer-events-none ${isFocused && !topic ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
                <p className="text-slate-400 text-sm mb-4">키워드나 아이디어를 자유롭게 적어보세요.</p>
                <div className="flex justify-center gap-2">
-                  <span className="text-[10px] text-slate-400 bg-white/50 px-2 py-1 rounded border border-slate-100">"새로운 프로젝트 기획안"</span>
-                  <span className="text-[10px] text-slate-400 bg-white/50 px-2 py-1 rounded border border-slate-100">"오늘 회의 요약"</span>
+                  <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"새로운 프로젝트 기획안"</span>
+                  <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"오늘 회의 요약"</span>
                </div>
             </div>
          </div>
@@ -301,35 +293,35 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       {/* Ghost Toolbar */}
       <div 
          className={`
-            absolute bottom-12 left-0 right-0 flex justify-center z-30 transition-all duration-500 cubic-bezier(0.16, 1, 0.3, 1)
+            absolute bottom-20 left-0 right-0 flex justify-center z-30 transition-all duration-500 cubic-bezier(0.16, 1, 0.3, 1)
             ${(isFocused || isHovered || topic) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
          `}
       >
-         <div className="bg-white/90 backdrop-blur-xl border border-slate-200/60 rounded-2xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.1)] p-2 flex items-center gap-3 transform hover:scale-[1.02] transition-transform duration-300">
+         <div className="bg-white/80 backdrop-blur-xl border border-slate-200/60 rounded-2xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.1)] p-2 flex items-center gap-3 transform hover:scale-[1.02] transition-transform duration-300">
             
             <div className="flex items-center bg-slate-100/50 rounded-xl p-1 gap-1">
                {CONTENT_TYPES.map(type => (
                   <button
                      key={type.id}
                      onClick={() => setSelectedType(type.id)}
-                     className={`p-2.5 rounded-lg transition-all duration-200 relative group outline-none focus:ring-2 focus:ring-brand-sage/20 ${selectedType === type.id ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:bg-white/50 hover:text-slate-600'}`}
+                     className={`p-3 rounded-lg transition-all duration-200 relative group outline-none focus:ring-2 focus:ring-brand-sage/20 ${selectedType === type.id ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:bg-white/50 hover:text-slate-600'}`}
                   >
                      {type.icon}
-                     <span className="absolute -top-10 left-1/2 -translate-x-1/2 bg-brand-black text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-lg">
+                     <span className="absolute -top-12 left-1/2 -translate-x-1/2 bg-brand-black text-white text-[10px] px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-lg arrow-bottom">
                         {type.label}
                      </span>
                   </button>
                ))}
             </div>
 
-            <div className="w-px h-8 bg-slate-200"></div>
+            <div className="w-px h-10 bg-slate-200"></div>
 
             <button
                id="tutorial-gen-submit"
                onClick={handleSubmit}
                disabled={!topic.trim() || isGenerating}
                className={`
-                  flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-all duration-300
+                  flex items-center gap-2 px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300
                   ${!topic.trim() 
                      ? 'bg-slate-100 text-slate-300 cursor-not-allowed' 
                      : isGenerating 
@@ -355,8 +347,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
       {/* Persona Status Indicator */}
       {profile && (
-         <div className={`absolute top-6 left-6 transition-all duration-500 ${isFocused ? 'opacity-0' : 'opacity-60 hover:opacity-100'}`}>
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/50 backdrop-blur-sm rounded-full border border-slate-200/50 shadow-sm cursor-help" title="현재 적용된 페르소나">
+         <div className={`absolute top-8 left-8 transition-all duration-500 ${isFocused ? 'opacity-0' : 'opacity-60 hover:opacity-100'}`}>
+            <div className="flex items-center gap-2 px-4 py-2 bg-white/50 backdrop-blur-sm rounded-full border border-slate-200/50 shadow-sm cursor-help" title="현재 적용된 페르소나">
                <div className="w-2 h-2 rounded-full bg-brand-sage animate-pulse"></div>
                <span className="text-xs font-bold text-slate-500">{profile.name}</span>
             </div>
