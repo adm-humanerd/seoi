@@ -134,13 +134,13 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     
     // 1. Check if Profile ID is missing (Legacy Data Support)
     if (!item.profileId) {
-      alert("이 콘텐츠는 연결된 페르소나 정보가 없어(구 버전 데이터) 스타일을 학습할 수 없습니다.");
+      alert("이 콘텐츠는 연결된 페르소나 정보가 없습니다 (구 버전 데이터). 스타일을 학습할 수 없습니다.");
       return;
     }
 
     // 2. Check if the profile still exists
     if (!profileMap[item.profileId]) {
-       alert("페르소나가 삭제되어 학습할 수 없습니다.");
+       alert("해당 페르소나가 삭제되어 학습할 수 없습니다.");
        return;
     }
     
@@ -183,7 +183,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center px-6 py-5 border-b border-slate-100 gap-4 bg-white z-20">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
             히스토리
           </h2>
           <p className="text-xs text-slate-500 mt-1">생성된 모든 콘텐츠를 날짜별로 모아봅니다.</p>

@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -558,11 +558,27 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             
             {/* Helper Hints */}
             <div className={`text-center transition-all duration-500 delay-100 absolute top-full left-0 right-0 mt-8 pointer-events-none ${isFocused && !topic ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
-               <p className="text-slate-400 text-sm mb-4">키워드나 아이디어를 자유롭게 적어보세요.</p>
-               <div className="flex justify-center gap-2">
-                  <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"새로운 프로젝트 기획안"</span>
-                  <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"오늘 회의 요약"</span>
-               </div>
+               {selectedType === ContentType.BLOG ? (
+                 <div className="flex flex-col items-center gap-3 animate-[fadeIn_0.3s_ease-out]">
+                    <p className="text-slate-400 text-sm">
+                       <span className="font-bold text-brand-black">블로그 초안(Draft)</span>을 빠르게 작성합니다.
+                    </p>
+                    <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-lg border border-slate-100 pointer-events-auto">
+                       <span className="text-xs text-slate-500">긴 호흡의 전문적인 글쓰기가 필요하신가요?</span>
+                       <Link to="/app/longform" className="text-xs font-bold text-brand-sage hover:text-brand-black hover:underline flex items-center gap-1 transition-colors">
+                          긴 글 작가(Long Form)로 이동 →
+                       </Link>
+                    </div>
+                 </div>
+               ) : (
+                 <>
+                   <p className="text-slate-400 text-sm mb-4">키워드나 아이디어를 자유롭게 적어보세요.</p>
+                   <div className="flex justify-center gap-2">
+                      <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"새로운 프로젝트 기획안"</span>
+                      <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"오늘 회의 요약"</span>
+                   </div>
+                 </>
+               )}
             </div>
          </div>
       </div>
