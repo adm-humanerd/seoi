@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -552,16 +551,11 @@ const Dashboard: React.FC = () => {
         {/* Top: Logo & Persona Selector */}
         <div className="p-4">
            {/* Consolidated Single Logo Layout */}
-           <div className="mb-8 flex items-center justify-center lg:justify-start gap-1 overflow-hidden">
+           <div className="mb-8 flex items-center justify-center lg:justify-start overflow-hidden">
               {/* Logo Image with CSS Crop Transition */}
               <div className="h-8 overflow-hidden w-8 lg:w-32 group-hover/sidebar:w-32 transition-all duration-300 ease-in-out shrink-0 relative">
                  <AppLogo variant="full" className="h-8 w-auto max-w-none absolute left-0 top-0 object-left object-contain" />
               </div>
-              
-              {/* Studio Text */}
-              <span className="text-[10px] font-normal text-slate-400 mt-1 opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-300 whitespace-nowrap">
-                 Studio
-              </span>
            </div>
 
            {/* Persona Switcher (Minified vs Expanded) */}
