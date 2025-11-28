@@ -1,6 +1,4 @@
 
-
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -812,12 +810,95 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               {/* Tiptap Editor */}
               <div className="flex-1 bg-white border border-slate-200 rounded-xl shadow-lg p-8 overflow-y-auto custom-scrollbar relative min-h-[500px]">
                  
-                 {/* Bubble Menu */}
-                 <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="bg-brand-black text-white shadow-xl rounded-lg overflow-hidden flex divide-x divide-white/20">
-                    <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-2 hover:bg-white/20 ${editor.isActive('bold') ? 'bg-white/20 text-brand-sage' : ''}`}><span className="font-bold">B</span></button>
-                    <button onClick={() => editor.chain().focus().toggleItalic().run()} className={`p-2 hover:bg-white/20 ${editor.isActive('italic') ? 'bg-white/20 text-brand-sage' : ''}`}><span className="italic">i</span></button>
-                    <button onClick={() => editor.chain().focus().toggleStrike().run()} className={`p-2 hover:bg-white/20 ${editor.isActive('strike') ? 'bg-white/20 text-brand-sage' : ''}`}><span className="line-through">S</span></button>
-                    <button onClick={setLink} className={`p-2 hover:bg-white/20 ${editor.isActive('link') ? 'bg-white/20 text-brand-sage' : ''}`}>Link</button>
+                 {/* Bubble Menu: Notion-like Horizontal Bar */}
+                 <BubbleMenu editor={editor} tippyOptions={{ duration: 100, maxWidth: 600 }} className="flex items-center gap-1 bg-white shadow-xl border border-slate-200 rounded-lg p-1 overflow-hidden animate-[slideIn_0.1s_ease-out]">
+                    
+                    {/* Text Style Group */}
+                    <button 
+                      onClick={() => editor.chain().focus().setParagraph().run()} 
+                      className={`p-1.5 rounded hover:bg-slate-100 text-xs font-bold w-8 transition-colors ${editor.isActive('paragraph') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Text"
+                    >
+                      Txt
+                    </button>
+                    <button 
+                      onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} 
+                      className={`p-1.5 rounded hover:bg-slate-100 text-xs font-bold w-8 transition-colors ${editor.isActive('heading', { level: 2 }) ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Heading 2"
+                    >
+                      H2
+                    </button>
+                    <button 
+                      onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} 
+                      className={`p-1.5 rounded hover:bg-slate-100 text-xs font-bold w-8 transition-colors ${editor.isActive('heading', { level: 3 }) ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Heading 3"
+                    >
+                      H3
+                    </button>
+
+                    <div className="w-px h-4 bg-slate-200 mx-1"></div>
+
+                    {/* Formatting Group */}
+                    <button
+                      onClick={() => editor.chain().focus().toggleBold().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('bold') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Bold"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
+                    </button>
+                    <button
+                      onClick={() => editor.chain().focus().toggleItalic().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('italic') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Italic"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
+                    </button>
+                    <button
+                      onClick={() => editor.chain().focus().toggleStrike().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('strike') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Strike"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M16 6c-.9-1.3-2.3-2-3.8-2-2.3 0-4.3 1.8-4.3 4s1.8 3.8 4 3.8"/><path d="M8 18c.9 1.3 2.3 2 3.8 2 2.3 0 4.3-1.8 4.3-4s-1.8-3.8-4-3.8"/></svg>
+                    </button>
+                    <button
+                      onClick={() => editor.chain().focus().toggleCode().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('code') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Code"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    </button>
+
+                    <div className="w-px h-4 bg-slate-200 mx-1"></div>
+
+                    {/* Extra Tools */}
+                    <button
+                      onClick={setLink}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('link') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Link"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    </button>
+                    <button
+                      onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('blockquote') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Quote"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>
+                    </button>
+                    <button
+                      onClick={() => editor.chain().focus().toggleBulletList().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('bulletList') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Bullet List"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    </button>
+                    <button
+                      onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                      className={`p-1.5 rounded hover:bg-slate-100 transition-colors ${editor.isActive('orderedList') ? 'bg-brand-sage/10 text-brand-sage' : 'text-slate-500'}`}
+                      title="Ordered List"
+                    >
+                      <span className="text-xs font-bold">1.</span>
+                    </button>
                  </BubbleMenu>
 
                  {/* Floating Menu */}
