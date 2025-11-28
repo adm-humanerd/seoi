@@ -1,4 +1,5 @@
 
+
 import { supabase } from './supabaseClient.ts';
 import { BlogPost } from '../types.ts';
 
@@ -6,37 +7,64 @@ import { BlogPost } from '../types.ts';
 const MISSING_TABLE_SQL = `
 -- [Supabase SQL Editor에서 실행하여 테이블을 생성하세요]
 
--- 1. posts 테이블 생성
+-- 1. posts 테이블 생성 (category 컬럼 포함)
 create table if not exists public.posts (
   id uuid default gen_random_uuid() primary key,
   title text not null,
   content text,
   excerpt text,
+  category text,  -- 카테고리 컬럼 추가됨
   author_id uuid references auth.users(id) default auth.uid(),
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 
+-- (선택) 기존 테이블이 있다면 category 컬럼 추가
+do $$ 
+begin 
+  if not exists (select 1 from information_schema.columns where table_name='posts' and column_name='category') then 
+    alter table public.posts add column category text; 
+  end if; 
+end $$;
+
 -- 2. RLS(보안) 활성화
 alter table public.posts enable row level security;
 
 -- 3. 정책 설정
--- 누구나 조회 가능
-create policy "Public posts are viewable by everyone" on public.posts for select using (true);
--- 로그인한 사용자는 글 작성 가능
-create policy "Authenticated users can insert posts" on public.posts for insert with check (auth.role() = 'authenticated');
--- 본인 글만 수정 가능
-create policy "Users can update own posts" on public.posts for update using (auth.uid() = author_id);
--- 본인 글만 삭제 가능
-create policy "Users can delete own posts" on public.posts for delete using (auth.uid() = author_id);
+-- 누구나 조회 가능 (정책이 없을 경우에만 생성)
+do $$ 
+begin
+  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Public posts are viewable by everyone') then
+    create policy "Public posts are viewable by everyone" on public.posts for select using (true);
+  end if;
+  
+  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Authenticated users can insert posts') then
+    create policy "Authenticated users can insert posts" on public.posts for insert with check (auth.role() = 'authenticated');
+  end if;
+
+  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Users can update own posts') then
+    create policy "Users can update own posts" on public.posts for update using (auth.uid() = author_id);
+  end if;
+
+  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Users can delete own posts') then
+    create policy "Users can delete own posts" on public.posts for delete using (auth.uid() = author_id);
+  end if;
+end $$;
 
 -- 4. 이미지 업로드용 Storage 버킷 생성 (이미 존재하면 무시)
 insert into storage.buckets (id, name, public) values ('blog-assets', 'blog-assets', true)
 on conflict (id) do nothing;
 
 -- Storage 정책
-create policy "Public Access" on storage.objects for select using ( bucket_id = 'blog-assets' );
-create policy "Auth Upload" on storage.objects for insert with check ( bucket_id = 'blog-assets' and auth.role() = 'authenticated' );
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'objects' and policyname = 'Public Access') then
+    create policy "Public Access" on storage.objects for select using ( bucket_id = 'blog-assets' );
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'objects' and policyname = 'Auth Upload') then
+    create policy "Auth Upload" on storage.objects for insert with check ( bucket_id = 'blog-assets' and auth.role() = 'authenticated' );
+  end if;
+end $$;
 `;
 
 const handleTableError = (error: any) => {
@@ -92,6 +120,7 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
   const payload = {
     ...post,
     excerpt,
+    category: post.category || 'General', // Default category
     author_id: user.id,
     updated_at: new Date().toISOString(),
   };

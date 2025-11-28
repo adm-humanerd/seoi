@@ -1,3 +1,5 @@
+
+
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -86,6 +88,7 @@ export const BlogPostPage: React.FC = () => {
     },
     "datePublished": post.created_at,
     "dateModified": post.updated_at || post.created_at,
+    "articleSection": post.category || "General",
     "mainEntityOfPage": {
       "@type": "WebPage",
       "@id": postUrl
@@ -102,6 +105,7 @@ export const BlogPostPage: React.FC = () => {
         <meta property="og:type" content="article" />
         <meta property="og:url" content={postUrl} />
         <meta property="article:published_time" content={post.created_at} />
+        <meta property="article:section" content={post.category || "General"} />
         <script type="application/ld+json">
           {JSON.stringify(postingSchema)}
         </script>
@@ -124,6 +128,12 @@ export const BlogPostPage: React.FC = () => {
                )}
             </div>
             
+            <div className="mb-4">
+               <span className="text-xs font-bold text-brand-sage bg-brand-sage/10 px-2 py-1 rounded">
+                  {post.category || 'Article'}
+               </span>
+            </div>
+
             <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-4 leading-tight">
               {post.title}
             </h1>

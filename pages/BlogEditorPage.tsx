@@ -1,3 +1,5 @@
+
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -26,6 +28,7 @@ export const BlogEditorPage: React.FC = () => {
   const { subscription } = useSubscription();
   
   const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -117,6 +120,7 @@ export const BlogEditorPage: React.FC = () => {
       getPost(id).then(post => {
         if (post) {
           setTitle(post.title);
+          setCategory(post.category || '');
           // Only set content if editor is empty to avoid overwriting
           if (editor.isEmpty) {
             // Auto-convert H1 to H2 on load to ensure document structure (Title is H1)
@@ -142,7 +146,8 @@ export const BlogEditorPage: React.FC = () => {
       const post = {
         id: id,
         title,
-        content: htmlContent
+        content: htmlContent,
+        category: category.trim() || 'General' // Default category if empty
       };
       await savePost(post);
       navigate('/blog');
@@ -238,6 +243,17 @@ export const BlogEditorPage: React.FC = () => {
               {isSaving ? '저장 중...' : '게시하기'}
             </button>
           </div>
+        </div>
+
+        {/* Category Input */}
+        <div className="mb-4">
+           <input
+             type="text"
+             placeholder="카테고리 (예: 뉴스, 인사이트)"
+             value={category}
+             onChange={(e) => setCategory(e.target.value)}
+             className="w-auto min-w-[200px] px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-brand-sage placeholder:text-slate-300 focus:outline-none focus:ring-1 focus:ring-brand-sage transition-all"
+           />
         </div>
 
         {/* Title Input */}
