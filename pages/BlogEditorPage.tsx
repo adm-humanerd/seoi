@@ -1,9 +1,8 @@
 
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
-import { getPost, savePost, deletePost, uploadBlogImage } from '../services/blogService.ts';
+import { getPost, getPosts, savePost, deletePost, uploadBlogImage } from '../services/blogService.ts';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from '../components/editor/SlashCommand.tsx';
@@ -29,6 +28,7 @@ export const BlogEditorPage: React.FC = () => {
   
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
+  const [existingCategories, setExistingCategories] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -108,14 +108,24 @@ export const BlogEditorPage: React.FC = () => {
     },
   });
 
-  // Load Post Data
+  // Load Existing Categories & Post Data
   useEffect(() => {
+    // 1. Fetch Categories
+    getPosts().then(posts => {
+      const cats = new Set<string>();
+      posts.forEach(p => {
+        if (p.category) cats.add(p.category);
+      });
+      setExistingCategories(Array.from(cats));
+    });
+
     if (subscription.tier !== 'ADMIN') {
       alert("접근 권한이 없습니다.");
       navigate('/blog');
       return;
     }
 
+    // 2. Load Post if Editing
     if (id && editor) {
       getPost(id).then(post => {
         if (post) {
@@ -245,7 +255,7 @@ export const BlogEditorPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Input */}
+        {/* Category Input & Suggestions */}
         <div className="mb-4">
            <input
              type="text"
@@ -254,6 +264,19 @@ export const BlogEditorPage: React.FC = () => {
              onChange={(e) => setCategory(e.target.value)}
              className="w-auto min-w-[200px] px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-brand-sage placeholder:text-slate-300 focus:outline-none focus:ring-1 focus:ring-brand-sage transition-all"
            />
+           {existingCategories.length > 0 && (
+             <div className="flex flex-wrap gap-2 mt-2">
+                {existingCategories.map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => setCategory(cat)}
+                    className={`text-[10px] px-2 py-1 rounded-full transition-colors font-bold ${category === cat ? 'bg-brand-sage text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+                  >
+                    #{cat}
+                  </button>
+                ))}
+             </div>
+           )}
         </div>
 
         {/* Title Input */}
