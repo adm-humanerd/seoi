@@ -60,7 +60,7 @@ export const BlogPage: React.FC = () => {
       "datePublished": post.created_at,
       "dateModified": post.updated_at || post.created_at,
       "articleSection": post.category || "General",
-      "url": `${window.location.origin}/blog/${post.id}`
+      "url": `${window.location.origin}/blog/${post.slug || post.id}`
     }))
   };
 
@@ -123,7 +123,7 @@ export const BlogPage: React.FC = () => {
                 </div>
               ) : (
                 filteredPosts.map(post => (
-                  <Link to={`/blog/${post.id}`} key={post.id} className="group flex flex-col h-full">
+                  <Link to={`/blog/${post.slug || post.id}`} key={post.id} className="group flex flex-col h-full">
                     <article className="bg-white border border-slate-200 rounded-2xl p-6 h-full hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col">
                       <div className="mb-4">
                         <span className="text-xs font-bold text-brand-sage bg-brand-sage/10 px-2 py-1 rounded">

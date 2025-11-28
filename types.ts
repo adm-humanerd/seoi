@@ -116,7 +116,8 @@ export interface BlogPost {
   title: string;
   content: string;
   excerpt?: string;
-  category?: string; // Added Category field
+  category?: string;
+  slug?: string; // URL Friendly ID
   created_at: string;
   updated_at?: string;
   author_id?: string;

@@ -1,28 +1,33 @@
 
 import { supabase } from './supabaseClient.ts';
 import { BlogPost } from '../types.ts';
+import { getGenAI } from './geminiService.ts';
 
 // SQL Fix Script for Console (To help developers fix the DB)
 const MISSING_TABLE_SQL = `
 -- [Supabase SQL Editor에서 실행하여 테이블을 생성하세요]
 
--- 1. posts 테이블 생성 (category 컬럼 포함)
+-- 1. posts 테이블 생성 (category, slug 컬럼 포함)
 create table if not exists public.posts (
   id uuid default gen_random_uuid() primary key,
   title text not null,
   content text,
   excerpt text,
-  category text,  -- 카테고리 컬럼 추가됨
+  category text,
+  slug text unique, -- URL 슬러그 추가
   author_id uuid references auth.users(id) default auth.uid(),
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 
--- (선택) 기존 테이블이 있다면 category 컬럼 추가
+-- (선택) 기존 테이블이 있다면 컬럼 추가
 do $$ 
 begin 
   if not exists (select 1 from information_schema.columns where table_name='posts' and column_name='category') then 
     alter table public.posts add column category text; 
+  end if;
+  if not exists (select 1 from information_schema.columns where table_name='posts' and column_name='slug') then 
+    alter table public.posts add column slug text unique; 
   end if; 
 end $$;
 
@@ -76,6 +81,40 @@ const handleTableError = (error: any) => {
   throw error;
 };
 
+// Generate English slug using Gemini
+const generateEnglishSlug = async (title: string): Promise<string> => {
+  try {
+    const ai = getGenAI();
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: `Translate the following blog post title into English and format it as a URL slug.
+      
+      Rules:
+      1. Use lowercase English letters only.
+      2. Use hyphens (-) instead of spaces.
+      3. Remove special characters.
+      4. Maximum length: 25 characters (truncate if longer, but keep words whole if possible).
+      5. Output ONLY the slug string. No explanation.
+
+      Title: "${title}"`,
+    });
+    
+    let slug = response.text?.trim() || "";
+    // Clean up just in case
+    slug = slug.replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    
+    // Fallback if AI fails or returns empty
+    if (!slug) {
+      slug = `post-${Date.now().toString().slice(-6)}`;
+    }
+    
+    return slug;
+  } catch (e) {
+    console.warn("Slug generation failed, using timestamp fallback", e);
+    return `post-${Date.now().toString().slice(-6)}`;
+  }
+};
+
 export const getPosts = async (): Promise<BlogPost[]> => {
   const { data, error } = await supabase
     .from('posts')
@@ -93,12 +132,25 @@ export const getPosts = async (): Promise<BlogPost[]> => {
   return data || [];
 };
 
-export const getPost = async (id: string): Promise<BlogPost | null> => {
-  const { data, error } = await supabase
-    .from('posts')
-    .select('*')
-    .eq('id', id)
-    .single();
+export const getPost = async (idOrSlug: string): Promise<BlogPost | null> => {
+  // Try finding by slug first (if it doesn't look like a UUID)
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
+  
+  let query = supabase.from('posts').select('*');
+  
+  if (isUuid) {
+    // If it looks like a UUID, checking ID is safer/faster
+    query = query.eq('id', idOrSlug);
+  } else {
+    // If not UUID, it must be a slug
+    query = query.eq('slug', idOrSlug);
+  }
+
+  const { data, error } = await query.single();
+  
+  // If failed by slug, and it *could* be an ID (or weird legacy case), simplistic fallback not usually needed
+  // if strict routing is used.
+  
   if (error) {
     console.error("Error fetching post:", error);
     return null;
@@ -122,11 +174,25 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
   const sanitizedContent = (post.content || '')
     .replace(/<h1(\b[^>]*)>([\s\S]*?)<\/h1>/gi, '<h2$1>$2</h2>');
 
+  // 3. Generate Slug if missing (or title changed significantly? - keeping it simple: generate if new or missing)
+  let slug = post.slug;
+  if (!slug && post.title) {
+    slug = await generateEnglishSlug(post.title);
+    
+    // Check for collision (naive check)
+    const { data: existing } = await supabase.from('posts').select('id').eq('slug', slug).single();
+    if (existing && existing.id !== post.id) {
+       // Collision detected, append random string
+       slug = `${slug}-${Math.random().toString(36).substring(2, 6)}`;
+    }
+  }
+
   const payload = {
     ...post,
     content: sanitizedContent, // Use fixed content
     excerpt,
     category: post.category || 'General', // Default category
+    slug,
     author_id: user.id,
     updated_at: new Date().toISOString(),
   };
