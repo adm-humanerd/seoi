@@ -1,5 +1,3 @@
-
-
 import { GoogleGenAI, Type } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -256,7 +254,20 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       return { title: file.name, content: slidesText.join("\n\n") || "" };
     }
 
-    // 6. Fallback Text
+    // 6. Handle JSON
+    else if (fileType === 'application/json' || file.name.toLowerCase().endsWith('.json')) {
+      const text = await readFileAsText(file);
+      try {
+        const json = JSON.parse(text);
+        // Format with indentation for better AI readability
+        return { title: file.name, content: JSON.stringify(json, null, 2) };
+      } catch (e) {
+        // If not valid JSON, return as plain text
+        return { title: file.name, content: text };
+      }
+    }
+
+    // 7. Fallback Text
     else {
       const text = await readFileAsText(file);
       return { title: file.name, content: text };

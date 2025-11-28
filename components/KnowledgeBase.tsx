@@ -338,7 +338,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-slate-700">파일 업로드</p>
-                    <p className="text-[10px] text-slate-500">PDF, Word, PPT, 이미지 (Drag & Drop)</p>
+                    <p className="text-[10px] text-slate-500">PDF, Word, PPT, JSON, 이미지 (Drag & Drop)</p>
                   </div>
                 </div>
             </div>
