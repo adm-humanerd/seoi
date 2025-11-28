@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
@@ -15,7 +16,7 @@ interface ContentGeneratorProps {
   onDeleteContent: (id: string) => void;
   viewMode?: 'widget' | 'full'; 
   initialTopic?: string; 
-  onLearnStyle: (content: string, topic: string, profileId: string) => Promise<void>;
+  onLearnStyle: (content: string, topic: string, profileId: string) => Promise<boolean>;
 }
 
 const ICONS = {
@@ -81,6 +82,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [initialGeneration, setInitialGeneration] = useState<string>(''); // Snapshot of AI output
   const [showLearningProposal, setShowLearningProposal] = useState(false);
   const [isLearning, setIsLearning] = useState(false);
+  const [learnSuccess, setLearnSuccess] = useState(false); // Success feedback state
   
   // UI Interaction States
   const [isFocused, setIsFocused] = useState(false);
@@ -203,7 +205,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     if (confirm("이 글의 스타일을 프로필에 학습시키시겠습니까?")) {
       setIsLearning(true);
       try {
-        await onLearnStyle(editorContent, topic, profile.id || '');
+        const success = await onLearnStyle(editorContent, topic, profile.id || '');
+        if (success) {
+           setLearnSuccess(true);
+           setTimeout(() => setLearnSuccess(false), 3000);
+        }
       } catch (e) {
         // Error handled in parent
       } finally {
@@ -235,7 +241,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     if (accept && user && profile) {
       setIsLearning(true);
       try {
-        await onLearnStyle(editorContent, topic, profile.id || '');
+        const success = await onLearnStyle(editorContent, topic, profile.id || '');
+        if (success) {
+           setLearnSuccess(true);
+           setTimeout(() => setLearnSuccess(false), 3000);
+        }
       } catch (e) {
         // Error handled in parent
       } finally {
@@ -331,11 +341,24 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                  {/* Learn Style Manual Button */}
                  <button 
                     onClick={handleLearnStyle}
-                    disabled={isGenerating || isLearning}
-                    className="p-2.5 text-slate-400 hover:text-brand-sage hover:bg-brand-sage/10 rounded-xl transition-colors"
-                    title="현재 스타일 학습하기"
+                    disabled={isGenerating || isLearning || learnSuccess}
+                    className={`p-2.5 rounded-xl transition-all flex items-center gap-2 ${
+                       learnSuccess 
+                          ? 'bg-green-50 text-green-600 ring-1 ring-green-200' 
+                          : 'text-slate-400 hover:text-brand-sage hover:bg-brand-sage/10'
+                    }`}
+                    title={learnSuccess ? "학습 완료" : "현재 스타일 학습하기"}
                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
+                    {isLearning ? (
+                       <div className="w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full animate-spin" />
+                    ) : learnSuccess ? (
+                       <>
+                          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                          <span className="text-xs font-bold">학습됨</span>
+                       </>
+                    ) : (
+                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
+                    )}
                  </button>
 
                  <div className="h-8 w-px bg-slate-200 mx-2"></div>

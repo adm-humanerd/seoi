@@ -382,8 +382,9 @@ const Dashboard: React.FC = () => {
   };
 
   // NEW: Handle Active Learning & State Sync
-  const handleLearnStyle = async (content: string, topic: string, profileId: string) => {
-    if (!user) return;
+  // Returns boolean indicating success to let child components update UI
+  const handleLearnStyle = async (content: string, topic: string, profileId: string): Promise<boolean> => {
+    if (!user) return false;
     try {
       // 1. DB Update & Get New Source
       const newSource = await learnStyleFromContent(user.id, profileId, content, topic);
@@ -391,10 +392,13 @@ const Dashboard: React.FC = () => {
       // 2. State Update (Immediate UI Reflection)
       setSources(prev => [newSource, ...prev]);
       
-      alert("성공적으로 학습되었습니다. '스타일 DNA' 분석을 다시 수행하면 반영됩니다.");
+      // Removed alert to allow non-blocking UI in child components
+      // alert("성공적으로 학습되었습니다. '스타일 DNA' 분석을 다시 수행하면 반영됩니다.");
+      return true;
     } catch (e) {
       console.error(e);
       alert("학습 중 오류가 발생했습니다.");
+      return false;
     }
   };
 
