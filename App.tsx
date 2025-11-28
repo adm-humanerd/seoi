@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -84,7 +83,7 @@ const DashboardHome: React.FC<{
             <div className="mb-10 h-6 flex items-center animate-[fadeIn_0.8s_ease-out]">
                {activeProfile ? (
                   <Link to="/app/style" className="text-sm font-medium text-slate-400 flex items-center gap-2 hover:text-brand-sage transition-colors">
-                     Writing as <span className="text-brand-sage font-bold bg-brand-sage/10 px-2 py-0.5 rounded-full">{activeProfile.name}</span>
+                     Writing as <span className="text-brand-sage font-bold bg-brand-sage/10 px-2 py-0.5 rounded-full">{activeProfile.name || 'Unknown'}</span>
                   </Link>
                ) : (
                   <Link to="/app/style" className="text-sm text-slate-300 hover:text-brand-sage underline decoration-dashed underline-offset-4">
@@ -461,10 +460,10 @@ const Dashboard: React.FC = () => {
                        className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
                     >
                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
-                          {profile.name.charAt(0)}
+                          {(profile.name || '?').charAt(0)}
                        </div>
                        <span className={`text-sm font-medium truncate opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-200 ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
-                          {profile.name}
+                          {profile.name || 'Unknown'}
                        </span>
                        {activeProfileId === profile.id && (
                           <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100"></div>
