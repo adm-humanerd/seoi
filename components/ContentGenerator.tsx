@@ -1,7 +1,6 @@
-
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
+import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
@@ -23,7 +22,8 @@ import tippy from 'tippy.js';
 interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
   profiles?: DigitalTwinProfile[];
-  onGenerate: (topic: string, type: ContentType) => Promise<boolean>; // Return success status
+  sources?: SourceMaterial[]; // Added to receive sources
+  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[]) => Promise<boolean>; // Return success status
   isGenerating: boolean;
   history: GeneratedContent[];
   onUpdateContent: (content: GeneratedContent) => void;
@@ -74,7 +74,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   history, 
   onUpdateContent,
   initialTopic = '',
-  onLearnStyle
+  onLearnStyle,
+  sources = []
 }) => {
   const { user } = useAuth();
   const { subscription } = useSubscription();
@@ -83,6 +84,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   // Core States
   const [topic, setTopic] = useState(initialTopic);
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
+  const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+  const [isSourceModalOpen, setIsSourceModalOpen] = useState(false);
   
   // UI Flow: 'ZEN' (Input) -> 'UNFOLDING' (Transition) -> 'EDITOR' (Result)
   const [viewState, setViewState] = useState<'ZEN' | 'UNFOLDING' | 'EDITOR'>('ZEN');
@@ -108,6 +111,20 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const isExpired = subscription.status === 'EXPIRED';
+
+  // Filter sources for current profile (Knowledge Only)
+  const availableSources = useMemo(() => {
+    return sources.filter(s => 
+      s.category === 'KNOWLEDGE' && 
+      (!profile?.id || s.metadata?.profileId === profile.id)
+    );
+  }, [sources, profile]);
+
+  const toggleSourceSelection = (id: string) => {
+    setSelectedSourceIds(prev => 
+      prev.includes(id) ? prev.filter(sid => sid !== id) : [...prev, id]
+    );
+  };
 
   // Handle Image Upload for Editor
   const handleImageUpload = useCallback(async (file: File) => {
@@ -272,12 +289,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         setViewState('EDITOR');
         if (editor) editor.commands.setContent('');
         
-        // 3. Trigger Generation
-        const success = await onGenerate(topic, selectedType);
+        // 3. Trigger Generation (Pass selected sources)
+        const success = await onGenerate(topic, selectedType, selectedSourceIds);
         
         if (!success) {
           setViewState('ZEN');
         }
+        
+        // Reset selection after generation? Or keep it? Let's reset for now.
+        setSelectedSourceIds([]);
     }, 1600); 
   };
 
@@ -699,10 +719,28 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       {/* Bottom Action (Ghost) */}
       <div 
          className={`
-            absolute bottom-20 left-0 right-0 flex justify-center z-30 transition-all duration-500
+            absolute bottom-20 left-0 right-0 flex flex-col items-center justify-center gap-4 z-30 transition-all duration-500
             ${(isFocused || topic) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
          `}
       >
+         {/* Attachment Button */}
+         {availableSources.length > 0 && (
+            <div className="relative">
+               <button 
+                  onClick={() => setIsSourceModalOpen(true)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all border ${
+                     selectedSourceIds.length > 0 
+                     ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100' 
+                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700'
+                  }`}
+               >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}개 소스 참조됨` : '소스 참조 (선택)'}
+               </button>
+            </div>
+         )}
+
+         {/* Submit Button */}
          <button
             id="tutorial-gen-submit"
             onClick={handleSubmit}
@@ -719,6 +757,59 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
          </button>
       </div>
+
+      {/* Source Selection Modal */}
+      {isSourceModalOpen && (
+         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-brand-black/20 backdrop-blur-sm" onClick={() => setIsSourceModalOpen(false)}></div>
+            <div className="relative bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[80vh] flex flex-col animate-[slideIn_0.2s_ease-out]">
+               <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                  <h3 className="font-bold text-lg text-brand-black">참조할 소스 선택</h3>
+                  <button onClick={() => setIsSourceModalOpen(false)} className="text-slate-400 hover:text-brand-black">✕</button>
+               </div>
+               <div className="flex-1 overflow-y-auto p-2 custom-scrollbar">
+                  {availableSources.length === 0 ? (
+                     <div className="p-8 text-center text-slate-400 text-sm">
+                        사용 가능한 지식 소스가 없습니다.<br/>
+                        '지식 베이스'에서 파일을 추가해주세요.
+                     </div>
+                  ) : (
+                     <div className="space-y-1">
+                        {availableSources.map(source => (
+                           <div 
+                              key={source.id}
+                              onClick={() => toggleSourceSelection(source.id)}
+                              className={`flex items-start gap-3 p-3 rounded-xl cursor-pointer border transition-all ${
+                                 selectedSourceIds.includes(source.id) 
+                                 ? 'bg-blue-50 border-blue-200' 
+                                 : 'bg-white border-transparent hover:bg-slate-50'
+                              }`}
+                           >
+                              <div className={`w-5 h-5 rounded border flex items-center justify-center mt-0.5 flex-shrink-0 transition-colors ${
+                                 selectedSourceIds.includes(source.id) ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-300 bg-white'
+                              }`}>
+                                 {selectedSourceIds.includes(source.id) && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>}
+                              </div>
+                              <div className="min-w-0">
+                                 <h4 className={`text-sm font-bold truncate ${selectedSourceIds.includes(source.id) ? 'text-blue-700' : 'text-slate-700'}`}>{source.title}</h4>
+                                 <p className="text-[10px] text-slate-400 line-clamp-1">{source.content.substring(0, 100)}</p>
+                              </div>
+                           </div>
+                        ))}
+                     </div>
+                  )}
+               </div>
+               <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end">
+                  <button 
+                     onClick={() => setIsSourceModalOpen(false)}
+                     className="px-6 py-2.5 bg-brand-black text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition-colors"
+                  >
+                     완료 ({selectedSourceIds.length}개 선택됨)
+                  </button>
+               </div>
+            </div>
+         </div>
+      )}
 
       {/* Persona Indicator */}
       {profile && (

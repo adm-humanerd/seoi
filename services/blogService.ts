@@ -103,7 +103,7 @@ const generateEnglishSlug = async (title: string): Promise<string> => {
       1. Use lowercase English letters only.
       2. Use hyphens (-) instead of spaces.
       3. Remove special characters.
-      4. Maximum length: 30 characters.
+      4. Maximum length: 25 characters.
       5. Output ONLY the slug string. No explanation.
 
       Title: "${title}"`,
@@ -157,8 +157,6 @@ export const getPost = async (idOrSlug: string): Promise<BlogPost | null> => {
   const { data, error } = await query.single();
   
   if (error) {
-    // If querying by slug fails, it might mean the user is accessing an old link or the post doesn't exist
-    // console.error("Error fetching post:", error);
     return null;
   }
   return data;
@@ -176,7 +174,8 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
 
   // 2. Semantic Hierarchy Enforcer (H1 -> H2)
   const sanitizedContent = (post.content || '')
-    .replace(/<h1(\b[^>]*)>([\s\S]*?)<\/h1>/gi, '<h2$1>$2</h2>');
+    .replace(/<h1/gi, '<h2')
+    .replace(/<\/h1>/gi, '</h2>');
 
   // 3. Generate Slug if missing
   let slug = post.slug;

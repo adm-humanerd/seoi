@@ -135,7 +135,8 @@ const Dashboard: React.FC = () => {
   };
 
   // IMPORTANT: Returns boolean indicating success
-  const handleGenerateContent = async (topic: string, type: ContentType): Promise<boolean> => {
+  // Added specificSourceIds optional parameter
+  const handleGenerateContent = async (topic: string, type: ContentType, specificSourceIds?: string[]): Promise<boolean> => {
     if (!user || !activeProfileId) return false;
     const activeProfile = profiles.find(p => p.id === activeProfileId);
     if (!activeProfile || !activeProfile.analyzedAt) {
@@ -176,7 +177,8 @@ const Dashboard: React.FC = () => {
         (chunk) => {
           finalContent += chunk;
           setHistory(prev => prev.map(item => item.id === tempId ? { ...item, content: finalContent } : item));
-        }
+        },
+        specificSourceIds // Pass specific IDs if any
       );
       await addHistoryToDB(user.id, { ...tempItem, content: finalContent });
       incrementUsage(); 
@@ -417,6 +419,7 @@ const Dashboard: React.FC = () => {
                   <ContentGenerator 
                      profile={activeProfile} 
                      profiles={profiles}
+                     sources={sources}
                      onGenerate={handleGenerateContent} 
                      isGenerating={isGenerating} 
                      history={history}

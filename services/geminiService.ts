@@ -756,13 +756,28 @@ export const generateContent = async (
   sources: SourceMaterial[], 
   topic: string, 
   type: ContentType,
-  onStream?: (chunk: string) => void
+  onStream?: (chunk: string) => void,
+  specificSourceIds?: string[] // NEW: Allow filtering by specific IDs
 ): Promise<string> => {
   const { provider, apiKey } = getProviderConfig();
-  const knowledgeSources = sources.filter(s => s.category === 'KNOWLEDGE');
+  
+  // 1. Filter Knowledge Sources
+  let knowledgeSources: SourceMaterial[] = [];
+  
+  if (specificSourceIds && specificSourceIds.length > 0) {
+    // A. Priority: User explicitly selected sources
+    knowledgeSources = sources.filter(s => 
+      s.category === 'KNOWLEDGE' && specificSourceIds.includes(s.id)
+    );
+  } else {
+    // B. Fallback: Use all available sources (will be scored below)
+    knowledgeSources = sources.filter(s => s.category === 'KNOWLEDGE');
+  }
+
   const styleSources = sources.filter(s => s.category === 'STYLE');
 
   // --- RELEVANCE SCORING LOGIC ---
+  // Even if user selected sources, we still score them to put most relevant at top or truncate if too many
   const scoredKnowledge = knowledgeSources.map(source => {
     const keywords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 1);
     let score = 0;
@@ -781,6 +796,11 @@ export const generateContent = async (
 
     const daysOld = (Date.now() - source.dateAdded) / (1000 * 60 * 60 * 24);
     score += Math.max(0, 5 - (daysOld * 0.1));
+
+    // If explicit selection, boost score massively to ensure inclusion
+    if (specificSourceIds?.includes(source.id)) {
+      score += 100;
+    }
 
     return { source, score };
   });
