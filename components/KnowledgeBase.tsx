@@ -215,9 +215,24 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
     setErrorMessage(null);
     const failedFiles: string[] = [];
-    const validFiles = fileArray.filter(file => file.size <= 10 * 1024 * 1024);
+    
+    // Check sizes
+    const validFiles: File[] = [];
+    const oversizedFiles: string[] = [];
 
-    if (validFiles.length === 0) return;
+    fileArray.forEach(file => {
+      if (file.size <= 10 * 1024 * 1024) { // 10MB Limit
+        validFiles.push(file);
+      } else {
+        oversizedFiles.push(file.name);
+      }
+    });
+
+    if (oversizedFiles.length > 0 && validFiles.length === 0) {
+       setErrorMessage(`${oversizedFiles.length}개 파일 용량 초과 (10MB 제한): ${oversizedFiles.join(', ')}`);
+       if (fileInputRef.current) fileInputRef.current.value = '';
+       return;
+    }
 
     const CONCURRENCY = 3;
     let processedCount = 0;
@@ -249,9 +264,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
     setProcessingStatus(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
-    if (failedFiles.length > 0) {
-      setErrorMessage(`처리 실패: ${failedFiles.join(', ')}`);
-    }
+    
+    // Combine error messages
+    let msg = "";
+    if (oversizedFiles.length > 0) msg += `용량 초과(10MB): ${oversizedFiles.join(', ')}. `;
+    if (failedFiles.length > 0) msg += `처리 실패: ${failedFiles.join(', ')}`;
+    
+    if (msg) setErrorMessage(msg.trim());
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -338,7 +357,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-slate-700">파일 업로드</p>
-                    <p className="text-[10px] text-slate-500">PDF, Word, PPT, JSON, 이미지 (Drag & Drop)</p>
+                    <p className="text-[10px] text-slate-500">PDF, Word, PPT, JSON, 이미지 (최대 10MB)</p>
                   </div>
                 </div>
             </div>
