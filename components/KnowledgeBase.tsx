@@ -1,6 +1,3 @@
-
-
-
 import React, { useState, useRef, useMemo, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
@@ -41,6 +38,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   
   // UI States
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
+  const [processingDetail, setProcessingDetail] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   
@@ -160,6 +158,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   };
 
   const handleUrlAdd = async () => {
+    // Handle multi-line URL input
     const urls = urlInput.split(/[\n,]+/).map(u => u.trim()).filter(u => u);
     
     if (urls.length === 0) {
@@ -172,7 +171,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     let processedCount = 0;
 
     for (const url of urls) {
-       setProcessingStatus(`URL 분석 중 (${processedCount + 1}/${urls.length})...`);
+       setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
+       setProcessingDetail(url);
        try {
          const { title, content, links } = await extractContentFromUrl(url);
          // FIX: Use crypto.randomUUID()
@@ -191,14 +191,19 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
            }
          });
        } catch (error: any) {
+         console.error(`Failed to process ${url}:`, error);
          failedUrls.push(url);
        }
        processedCount++;
     }
 
     setProcessingStatus(null);
+    setProcessingDetail(null);
+    
     if (failedUrls.length > 0) {
-      setErrorMessage(`${failedUrls.length}개의 URL 처리 실패`);
+      setErrorMessage(`${failedUrls.length}개의 URL 처리 실패: ${failedUrls.join(', ')}`);
+      // Keep failed URLs in input to allow user to retry or fix
+      setUrlInput(failedUrls.join('\n'));
     } else {
       setUrlInput('');
     }
@@ -299,7 +304,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             <div className="mb-4 p-3 bg-red-50 text-red-600 text-xs font-medium rounded-lg border border-red-100 flex items-center justify-between animate-[shake_0.3s_ease-in-out]">
                <div className="flex items-center gap-2">
                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                 <span>{errorMessage}</span>
+                 <span className="truncate max-w-[200px]">{errorMessage}</span>
                </div>
                <button onClick={clearError} className="opacity-50 hover:opacity-100">✕</button>
             </div>
@@ -336,34 +341,53 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                     <p className="text-[10px] text-slate-500">PDF, Word, PPT, 이미지 (Drag & Drop)</p>
                   </div>
                 </div>
-                {processingStatus && (
-                  <div className="absolute inset-0 bg-white/90 flex flex-col items-center justify-center font-bold text-brand-sage text-xs rounded-xl backdrop-blur-sm z-10">
-                    <span className="animate-spin w-4 h-4 border-2 border-brand-sage border-t-transparent rounded-full mb-1"></span>
-                    {processingStatus}
-                  </div>
-                )}
             </div>
 
-            {/* 2. URL Input */}
-            <div className="flex gap-2">
-                <div className="flex-1 relative">
-                   <input 
-                      type="text" 
-                      placeholder="URL 입력 (https://...)" 
-                      value={urlInput} 
-                      onChange={(e) => setUrlInput(e.target.value)} 
-                      className="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-1 focus:ring-brand-black outline-none transition-all placeholder:text-slate-400"
-                      onKeyDown={(e) => { if(e.key === 'Enter') handleUrlAdd(); }}
-                    />
-                   <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </div>
-                <button 
-                   onClick={handleUrlAdd} 
-                   disabled={!urlInput || !!processingStatus}
-                   className="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
-                >
-                   추가
-                </button>
+            {/* 2. URL Input (Improved UX) */}
+            <div className={`relative bg-white border border-slate-200 rounded-xl transition-all ${processingStatus ? 'ring-1 ring-brand-sage border-transparent' : 'focus-within:border-brand-black focus-within:ring-1 focus-within:ring-brand-black'}`}>
+               {processingStatus && (
+                  <div className="absolute inset-0 bg-white/90 backdrop-blur-[1px] z-10 rounded-xl flex flex-col items-center justify-center text-center p-4">
+                     <span className="animate-spin w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full mb-2"></span>
+                     <span className="text-xs font-bold text-brand-sage">{processingStatus}</span>
+                     {processingDetail && (
+                        <span className="text-[10px] text-slate-400 mt-1 max-w-full truncate px-4">{processingDetail}</span>
+                     )}
+                  </div>
+               )}
+               
+               <div className="flex flex-col">
+                  <div className="relative">
+                     <textarea 
+                        placeholder="URL 입력 (블로그, 뉴스, 유튜브, SNS 프로필 등)" 
+                        value={urlInput} 
+                        onChange={(e) => setUrlInput(e.target.value)} 
+                        className="w-full pl-9 pr-20 py-3 text-sm bg-transparent border-none focus:ring-0 resize-none min-h-[50px] max-h-[120px] placeholder:text-slate-400 text-slate-700"
+                        rows={urlInput.includes('\n') ? 3 : 1}
+                        onKeyDown={(e) => { 
+                           if(e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              handleUrlAdd(); 
+                           }
+                        }}
+                      />
+                     <svg className="absolute left-3 top-3.5 text-slate-400 w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                     
+                     <button 
+                        onClick={handleUrlAdd} 
+                        disabled={!urlInput.trim() || !!processingStatus}
+                        className="absolute right-2 top-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                     >
+                        추가
+                     </button>
+                  </div>
+                  {/* Hints */}
+                  <div className="px-3 pb-2 flex gap-3 text-[10px] text-slate-400 border-t border-slate-50 pt-2 bg-slate-50/50 rounded-b-xl">
+                     <span className="flex items-center gap-1 font-bold">지원:</span>
+                     <span className="flex items-center gap-1">📺 YouTube</span>
+                     <span className="flex items-center gap-1">📝 Blog (Naver, Tistory, Brunch)</span>
+                     <span className="flex items-center gap-1">🐦 SNS Profile (X, Threads)</span>
+                  </div>
+               </div>
             </div>
 
             {/* 3. Text Input (Accordion) */}
@@ -453,7 +477,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                                           </span>
                                        )}
                                        {source.metadata?.url && (
-                                          <span className="text-[9px] text-slate-400 truncate max-w-[80px]">{new URL(source.metadata.url).hostname}</span>
+                                          <a href={source.metadata.url} target="_blank" rel="noreferrer" className="text-[9px] text-slate-400 hover:text-blue-500 hover:underline truncate max-w-[120px] flex items-center gap-1">
+                                             {new URL(source.metadata.url).hostname}
+                                             <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                          </a>
                                        )}
                                     </div>
                                   </div>

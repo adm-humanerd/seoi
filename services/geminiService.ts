@@ -1,5 +1,3 @@
-
-
 import { GoogleGenAI, Type } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -269,9 +267,50 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
 };
 
 /**
+ * Clean URL parameters (UTM, etc.) to improve grounding relevance
+ */
+const cleanUrl = (url: string): string => {
+  try {
+    const u = new URL(url);
+    // Keep 'v' for YouTube, remove tracking params
+    const paramsToKeep = ['v', 'id', 'p', 'q', 'article_id', 'blogId', 'logNo'];
+    const newParams = new URLSearchParams();
+    
+    u.searchParams.forEach((value, key) => {
+      if (paramsToKeep.includes(key) || !key.startsWith('utm_') || key.startsWith('fbclid')) {
+        newParams.append(key, value);
+      }
+    });
+    
+    u.search = newParams.toString();
+    return u.toString();
+  } catch (e) {
+    return url;
+  }
+};
+
+/**
+ * Platform Detection Logic
+ */
+type PlatformType = 'YOUTUBE' | 'NAVER_BLOG' | 'TISTORY' | 'BRUNCH' | 'X_TWITTER' | 'THREADS' | 'INSTAGRAM' | 'GENERIC';
+
+const detectPlatform = (url: string): PlatformType => {
+  if (url.includes('youtube.com') || url.includes('youtu.be')) return 'YOUTUBE';
+  if (url.includes('blog.naver.com')) return 'NAVER_BLOG';
+  if (url.includes('tistory.com')) return 'TISTORY';
+  if (url.includes('brunch.co.kr')) return 'BRUNCH';
+  if (url.includes('twitter.com') || url.includes('x.com')) return 'X_TWITTER';
+  if (url.includes('threads.net')) return 'THREADS';
+  if (url.includes('instagram.com')) return 'INSTAGRAM';
+  return 'GENERIC';
+};
+
+/**
  * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
  */
-export const extractContentFromUrl = async (url: string): Promise<{ title: string; content: string; links: string[] }> => {
+export const extractContentFromUrl = async (rawUrl: string): Promise<{ title: string; content: string; links: string[] }> => {
+  const url = cleanUrl(rawUrl);
+  
   try {
     const parsedUrl = new URL(url);
     if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error("INVALID_PROTOCOL");
@@ -279,27 +318,47 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
     throw new Error(e.message === "INVALID_PROTOCOL" ? "INVALID_URL_PROTOCOL" : "INVALID_URL_FORMAT");
   }
 
-  const prompt = `
-    You are an intelligent web scraper and content analyzer.
-    Access the following URL: ${url}
+  const platform = detectPlatform(url);
+  
+  // Construct a specialized prompt based on the platform
+  let instruction = "";
+  
+  switch (platform) {
+    case 'YOUTUBE':
+      instruction = "This is a YouTube video URL. Extract the **full transcript** or a very detailed chronological summary of the spoken content. Capture the speaker's tone and key points.";
+      break;
+    case 'NAVER_BLOG':
+    case 'TISTORY':
+    case 'BRUNCH':
+      instruction = "This is a blog profile or article URL. If it's a specific article, extract the **full body text**. If it's a profile/list page, SEARCH for and aggregate the **content of the 3-5 most recent posts**. Focus on capturing the author's writing style, personal anecdotes, and opinions. Ignore navigation and sidebars.";
+      break;
+    case 'X_TWITTER':
+    case 'THREADS':
+      instruction = "This is a social media profile URL (X/Threads). Search for and collect **recent text-based posts** (tweets/threads) authored by this user. Ignore retweets/reposts without comment. Aggregate their own writings to analyze their short-form writing style, wit, and tone. Collect at least 10 recent posts if possible.";
+      break;
+    case 'INSTAGRAM':
+      instruction = "This is an Instagram profile URL. Search for recent posts and extract the **captions (text descriptions)**. Focus on the text content to understand their storytelling style. Ignore hashtags and visual descriptions if possible, focus on the written caption.";
+      break;
+    default:
+      instruction = "Extract the **FULL BODY CONTENT** of this webpage. Do not summarize briefly. I need detailed, comprehensive text. Ignore navigation menus, footers, ads, sidebars, cookie banners.";
+      break;
+  }
 
-    Your goal is to extract the core content for a Knowledge Base.
-    
-    1. **Title**: Identify the main title of the page, article, or video.
-    2. **Content**: Extract the full body text. 
-       - If it's a blog/article, get the full article text.
-       - If it's a YouTube video, provide a detailed transcript or a comprehensive summary of the video content.
-       - If it's a product page, extract the description and key specs.
-       - Ignore navigation menus, footers, ads, sidebars, cookie banners, and popups.
+  const prompt = `
+    You are an intelligent web crawler and content extractor.
+    Target URL: ${url}
+    Platform Detected: ${platform}
+
+    ${instruction}
     
     Format your response EXACTLY as follows using the delimiters:
     
     [[TITLE_START]]
-    (Insert Title Here)
+    (Insert Page/Profile Title Here)
     [[TITLE_END]]
     
     [[CONTENT_START]]
-    (Insert Full Content Here)
+    (Insert Extracted Content Here)
     [[CONTENT_END]]
   `;
 
@@ -330,12 +389,20 @@ export const extractContentFromUrl = async (url: string): Promise<{ title: strin
     const contentMatch = text.match(/\[\[CONTENT_START\]\]([\s\S]*?)\[\[CONTENT_END\]\]/);
 
     // Fallback if delimiters are missing (model didn't follow instructions perfectly)
-    const title = titleMatch ? titleMatch[1].trim() : (text.match(/Title:\s*(.*)/i)?.[1]?.trim() || "Untitled URL Source");
-    let content = contentMatch ? contentMatch[1].trim() : text.replace(/\[\[.*?\]\]/g, '').trim();
+    const title = titleMatch 
+      ? titleMatch[1].trim() 
+      : (text.match(/Title:\s*(.*)/i)?.[1]?.trim() || `Source: ${new URL(url).hostname}`);
+      
+    let content = contentMatch 
+      ? contentMatch[1].trim() 
+      : text.replace(/\[\[.*?\]\]/g, '').trim(); 
 
-    if (!content || content.length < 10) {
-       // Last resort fallback
-       content = text; 
+    // If content is still too short or empty, check if the raw text is actually the content
+    if (!content || content.length < 50) {
+       const cleanText = text.replace(/\[\[.*?\]\]/g, '').trim();
+       if (cleanText.length > 50) {
+         content = cleanText;
+       }
     }
 
     if (!content) throw new Error("NO_CONTENT");
