@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
@@ -200,9 +199,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
   // Explicit Learning Action
   const handleLearnStyle = async () => {
-    if (!user || !profile || !editorContent.trim()) return;
+    if (!user) return;
     
-    if (confirm("이 글의 스타일을 프로필에 학습시키시겠습니까?")) {
+    if (!profile) {
+       alert("스타일을 학습할 페르소나가 선택되지 않았습니다.");
+       return;
+    }
+    
+    if (!editorContent.trim()) {
+       alert("학습할 내용이 비어있습니다. 내용을 작성한 후 다시 시도해주세요.");
+       return;
+    }
+    
+    if (confirm("이 글의 문체를 현재 페르소나의 '스타일 DNA'에 추가 학습시키시겠습니까?")) {
       setIsLearning(true);
       try {
         const success = await onLearnStyle(editorContent, topic, profile.id || '');
@@ -212,6 +221,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         }
       } catch (e) {
         // Error handled in parent
+        console.error(e);
       } finally {
         setIsLearning(false);
       }

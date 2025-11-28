@@ -1,5 +1,4 @@
 
-
 import React, { useState, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
@@ -112,20 +111,34 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, profiles = []
   };
 
   const handleLearnStyle = async (item: GeneratedContent) => {
-    if (!user || !item.profileId) return;
+    if (!user) return;
+    
+    // 1. Check if Profile ID is missing (Legacy Data Support)
+    if (!item.profileId) {
+      alert("이 콘텐츠는 연결된 페르소나 정보가 없어(구 버전 데이터) 스타일을 학습할 수 없습니다.");
+      return;
+    }
+
+    // 2. Check if the profile still exists
+    if (!profileMap[item.profileId]) {
+       alert("이 콘텐츠를 생성한 페르소나가 삭제되어 스타일을 학습할 수 없습니다.");
+       return;
+    }
     
     // Prevent double triggering
     if (learningId === item.id || learnedIds.has(item.id)) return;
 
-    if (confirm("이 글의 스타일을 프로필에 학습시키시겠습니까?")) {
+    if (confirm(`'${profileMap[item.profileId]}' 페르소나에 이 글의 스타일을 추가 학습시키시겠습니까?`)) {
       setLearningId(item.id);
       try {
         const success = await onLearnStyle(item.content, item.originalTopic, item.profileId);
         if (success) {
            setLearnedIds(prev => new Set(prev).add(item.id));
+           // Optional: Show a toast or small notification here if needed
         }
       } catch (e) {
         console.error("Learn Style Error", e);
+        alert("학습 중 오류가 발생했습니다.");
       } finally {
         setLearningId(null);
       }
