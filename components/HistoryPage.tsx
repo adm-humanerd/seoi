@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
+import parse from 'html-react-parser';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 
@@ -30,6 +31,17 @@ const getRelativeTimeGroup = (timestamp: number) => {
   if (diffDays < 30) return "이번 달";
   
   return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+};
+
+// Helper: Smart Content Renderer (Markdown vs HTML)
+const ContentRenderer: React.FC<{ content: string }> = ({ content }) => {
+  // Simple check if content looks like HTML
+  const isHtml = /<\/?[a-z][\s\S]*>/i.test(content);
+
+  if (isHtml) {
+    return <>{parse(content)}</>;
+  }
+  return <ReactMarkdown>{content}</ReactMarkdown>;
 };
 
 export const HistoryPage: React.FC<HistoryPageProps> = ({ 
@@ -106,7 +118,18 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   }, [filteredHistory]);
 
   const handleCopy = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
+    // If copying HTML, try to get plain text or just copy raw
+    // For Tiptap content (HTML), it might be better to copy text content only?
+    // For now, let's strip HTML tags for clipboard if it looks like HTML
+    const isHtml = /<\/?[a-z][\s\S]*>/i.test(text);
+    let clipboardText = text;
+    if (isHtml) {
+       const tempDiv = document.createElement('div');
+       tempDiv.innerHTML = text;
+       clipboardText = tempDiv.textContent || tempDiv.innerText || text;
+    }
+    
+    navigator.clipboard.writeText(clipboardText);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -150,10 +173,19 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     if (confirm(`'${profileMap[item.profileId]}' 페르소나에 이 글의 스타일을 추가 학습시키시겠습니까?`)) {
       setLearningId(item.id);
       try {
-        const success = await onLearnStyle(item.content, item.originalTopic, item.profileId);
+        const isHtml = /<\/?[a-z][\s\S]*>/i.test(item.content);
+        let contentToLearn = item.content;
+        
+        // Convert HTML to Text for better style learning
+        if (isHtml) {
+           const tempDiv = document.createElement('div');
+           tempDiv.innerHTML = item.content;
+           contentToLearn = tempDiv.textContent || tempDiv.innerText || item.content;
+        }
+
+        const success = await onLearnStyle(contentToLearn, item.originalTopic, item.profileId);
         if (success) {
            setLearnedIds(prev => new Set(prev).add(item.id));
-           // Optional: Show a toast or small notification here if needed
         }
       } catch (e) {
         console.error("Learn Style Error", e);
@@ -339,7 +371,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             onClick={() => setViewingItem(item)}
                           >
                               <div className="prose prose-sm max-w-none text-slate-600 text-xs leading-relaxed line-clamp-[6] opacity-80 group-hover/card:opacity-100 transition-opacity">
-                                 <ReactMarkdown>{item.content}</ReactMarkdown>
+                                 <ContentRenderer content={item.content} />
                               </div>
                               <div className="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-white via-white/80 to-transparent pointer-events-none"></div>
                               
@@ -396,7 +428,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
             {/* Modal Body */}
             <div className="p-8 overflow-y-auto flex-1 bg-white">
                <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-brand-sage prose-blockquote:border-brand-sage">
-                  <ReactMarkdown>{viewingItem.content}</ReactMarkdown>
+                  <ContentRenderer content={viewingItem.content} />
                </div>
             </div>
             
