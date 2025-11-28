@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -717,7 +718,9 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
   if (!responseText) throw new Error("분석 결과를 생성하지 못했습니다.");
 
   try {
-    const profile = JSON.parse(responseText) as DigitalTwinProfile;
+    // Robust cleanup for JSON parsing (removes markdown code blocks if present)
+    const jsonStr = responseText.replace(/```json\n?|\n?```/g, '').trim();
+    const profile = JSON.parse(jsonStr) as DigitalTwinProfile;
     profile.analyzedAt = Date.now();
     return profile;
   } catch (e) {

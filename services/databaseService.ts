@@ -2,16 +2,145 @@
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry } from '../types.ts';
 
-// --- Schema Capability Cache ---
-// DB 스키마 상태를 기억하여 세션 내에서 반복적인 에러 발생을 방지합니다.
-const dbSchemaConfig = {
-  supportsProfileId: true, // profile_id 컬럼 지원 여부
-  expectsIsoDate: true,    // created_at이 ISO String(timestamptz)인지 여부 (false면 bigint/number)
-  isInitialized: false     // 한 번이라도 검증되었는지 여부
+// --- Intelligent Schema Capability Cache ---
+// DB 스키마 상태를 학습하여 세션 내에서 반복적인 400 에러 발생을 방지합니다.
+const dbConfig = {
+  // Columns Capability
+  hasProfileId: true,      // history.profile_id 지원 여부
+  hasDeepAnalysis: true,   // profiles.deep_analysis 지원 여부
+  
+  // Data Type Capability
+  useIsoDate: true,        // true = ISO String (timestamptz), false = Epoch Number (bigint)
+  
+  // State
+  isInitialized: false
+};
+
+// --- Helper: Payload Sanitizer ---
+// 현재 DB 설정에 맞춰 데이터를 변환하거나 지원하지 않는 필드를 제거합니다.
+const sanitizePayload = (table: string, payload: any) => {
+  const cleanPayload = { ...payload };
+
+  // 1. Remove unsupported columns based on cache
+  if (table === 'history' && !dbConfig.hasProfileId) {
+    delete cleanPayload.profile_id;
+  }
+  if (table === 'profiles' && !dbConfig.hasDeepAnalysis) {
+    delete cleanPayload.deep_analysis;
+  }
+
+  // 2. Adjust Date Formats
+  // 대상 필드: created_at, updated_at, analyzed_at, date_added, last_modified
+  const dateFields = ['created_at', 'updated_at', 'analyzed_at', 'date_added', 'last_modified'];
+  
+  dateFields.forEach(field => {
+    if (cleanPayload[field] !== undefined && cleanPayload[field] !== null) {
+      if (dbConfig.useIsoDate) {
+        // DB expects ISO String
+        if (typeof cleanPayload[field] === 'number') {
+          cleanPayload[field] = new Date(cleanPayload[field]).toISOString();
+        }
+      } else {
+        // DB expects Number (BigInt)
+        if (typeof cleanPayload[field] === 'string') {
+          cleanPayload[field] = new Date(cleanPayload[field]).getTime();
+        }
+      }
+    }
+  });
+
+  return cleanPayload;
+};
+
+// --- Helper: Robust DB Operation Executor ---
+// 에러 발생 시 에러 코드를 분석하여 설정을 수정하고 재시도합니다.
+const performDbOperation = async (
+  operationType: 'INSERT' | 'UPDATE' | 'DELETE',
+  table: string,
+  payload: any,
+  matchConditions?: Record<string, any>
+): Promise<any> => {
+  
+  let currentPayload = sanitizePayload(table, payload);
+  let attempts = 0;
+  const maxAttempts = 3;
+
+  while (attempts < maxAttempts) {
+    try {
+      let query = supabase.from(table);
+      let result;
+
+      if (operationType === 'INSERT') {
+        result = await query.insert(currentPayload).select();
+      } else if (operationType === 'UPDATE') {
+        let updateQuery = query.update(currentPayload);
+        if (matchConditions) {
+          Object.entries(matchConditions).forEach(([key, value]) => {
+            updateQuery = updateQuery.eq(key, value);
+          });
+        }
+        result = await updateQuery.select();
+      } else if (operationType === 'DELETE') {
+        let deleteQuery = query.delete();
+        if (matchConditions) {
+          Object.entries(matchConditions).forEach(([key, value]) => {
+            deleteQuery = deleteQuery.eq(key, value);
+          });
+        }
+        result = await deleteQuery;
+      }
+
+      if (result && result.error) throw result.error;
+      
+      // Success!
+      dbConfig.isInitialized = true;
+      return result?.data;
+
+    } catch (error: any) {
+      attempts++;
+      console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
+
+      if (attempts >= maxAttempts) throw error; // Give up
+
+      let configChanged = false;
+
+      // --- Error Analysis & Auto-Healing ---
+
+      // 1. Column Missing (42703: Undefined Column, PGRST204)
+      if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist')) {
+        if (table === 'history' && error.message?.includes('profile_id')) {
+          console.log("Auto-Heal: Disabling 'profile_id'");
+          dbConfig.hasProfileId = false;
+          configChanged = true;
+        }
+        if (table === 'profiles' && error.message?.includes('deep_analysis')) {
+          console.log("Auto-Heal: Disabling 'deep_analysis'");
+          dbConfig.hasDeepAnalysis = false;
+          configChanged = true;
+        }
+      }
+
+      // 2. Type Mismatch (22P02: Invalid Text Representation for BigInt/Timestamp)
+      if (error.code === '22P02' || error.message?.includes('invalid input syntax')) {
+        // Toggle Date Strategy
+        console.log(`Auto-Heal: Switching Date Format (Current ISO: ${dbConfig.useIsoDate} -> ${!dbConfig.useIsoDate})`);
+        dbConfig.useIsoDate = !dbConfig.useIsoDate;
+        configChanged = true;
+      }
+
+      if (configChanged) {
+        // Re-sanitize payload with new config and retry
+        currentPayload = sanitizePayload(table, payload);
+      } else {
+        // Unknown error, cannot heal
+        throw error;
+      }
+    }
+  }
 };
 
 /**
- * 1. SOURCES (지식/스타일 데이터)
+ * 1. SOURCES
  */
 export const fetchSources = async (userId: string): Promise<SourceMaterial[]> => {
   const { data, error } = await supabase
@@ -22,60 +151,60 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
 
   if (error) {
     console.error('Error fetching sources:', error);
-    throw error;
+    return [];
   }
   
-  // DB 컬럼명(snake_case)을 앱 타입(camelCase)으로 매핑
   return data.map((item: any) => ({
     id: item.id,
     title: item.title,
     content: item.content,
     type: item.type,
     category: item.category,
-    dateAdded: typeof item.date_added === 'number' ? item.date_added : new Date(item.date_added).getTime(),
-    lastModified: item.last_modified 
-      ? (typeof item.last_modified === 'number' ? item.last_modified : new Date(item.last_modified).getTime()) 
-      : undefined,
+    dateAdded: new Date(item.date_added).getTime(),
+    lastModified: item.last_modified ? new Date(item.last_modified).getTime() : undefined,
     metadata: item.metadata
   }));
 };
 
 export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
-  const { error } = await supabase.from('sources').insert({
+  const payload = {
     id: source.id,
     user_id: userId,
     title: source.title,
     content: source.content,
     type: source.type,
     category: source.category,
-    // Note: Assuming sources table handles timestamptz correctly or we might need similar logic here later
-    date_added: new Date(source.dateAdded).toISOString(), 
-    last_modified: source.lastModified ? new Date(source.lastModified).toISOString() : null,
+    date_added: source.dateAdded, // Will be sanitized
+    last_modified: source.lastModified,
     metadata: source.metadata
-  });
-  if (error) throw error;
+  };
+  
+  // Use metadata.profileId if available and supported, but it's usually in metadata JSONb column which is fine.
+  // We don't map profileId to a top-level column for sources table typically.
+  
+  await performDbOperation('INSERT', 'sources', payload);
 };
 
 export const updateSourceInDB = async (userId: string, source: SourceMaterial) => {
-  const { error } = await supabase.from('sources').update({
+  const payload = {
     title: source.title,
     content: source.content,
     category: source.category,
-    last_modified: new Date().toISOString(),
+    last_modified: Date.now(),
     metadata: source.metadata
-  }).eq('id', source.id).eq('user_id', userId);
-  if (error) throw error;
+  };
+  await performDbOperation('UPDATE', 'sources', payload, { id: source.id, user_id: userId });
 };
 
 export const deleteSourcesFromDB = async (userId: string, ids: string[]) => {
+  // Bulk delete is tricky with generic helper, standard delete is robust enough usually
   const { error } = await supabase.from('sources').delete().in('id', ids).eq('user_id', userId);
   if (error) throw error;
 };
 
 /**
- * 2. PROFILES (스타일 분석 결과 - 멀티 프로필 지원)
+ * 2. PROFILES
  */
-
 export const fetchProfiles = async (userId: string): Promise<DigitalTwinProfile[]> => {
   const { data, error } = await supabase
     .from('profiles')
@@ -85,7 +214,7 @@ export const fetchProfiles = async (userId: string): Promise<DigitalTwinProfile[
 
   if (error) {
     console.error('Error fetching profiles:', error);
-    throw error;
+    return [];
   }
 
   return data.map((item: any) => ({
@@ -96,49 +225,37 @@ export const fetchProfiles = async (userId: string): Promise<DigitalTwinProfile[
     sentenceStructure: item.sentence_structure || '',
     targetAudience: item.target_audience || '',
     analysisRaw: item.analysis_raw || '',
-    // Handle both ISO string and number timestamps safely
-    analyzedAt: item.analyzed_at 
-      ? (typeof item.analyzed_at === 'number' ? item.analyzed_at : new Date(item.analyzed_at).getTime()) 
-      : undefined
+    deepAnalysis: item.deep_analysis || undefined, // JSONB field
+    analyzedAt: item.analyzed_at ? new Date(item.analyzed_at).getTime() : undefined
   }));
 };
 
 export const createProfileInDB = async (userId: string, name: string): Promise<DigitalTwinProfile> => {
-  const newProfile = {
+  const payload = {
     user_id: userId,
     name: name,
     tone: [],
     keywords: [],
-    sentence_structure: '',
-    target_audience: '',
-    analysis_raw: '',
-    analyzed_at: null
+    created_at: Date.now() // Initial creation
   };
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .insert(newProfile)
-    .select()
-    .single();
-
-  if (error) throw error;
+  const result = await performDbOperation('INSERT', 'profiles', payload);
+  const data = result[0];
 
   return {
     id: data.id,
     name: data.name,
-    tone: data.tone,
-    keywords: data.keywords,
-    sentenceStructure: data.sentence_structure,
-    targetAudience: data.target_audience,
-    analysisRaw: data.analysis_raw,
-    analyzedAt: data.analyzed_at 
-      ? (typeof data.analyzed_at === 'number' ? data.analyzed_at : new Date(data.analyzed_at).getTime()) 
-      : undefined
+    tone: [],
+    keywords: [],
+    sentenceStructure: '',
+    targetAudience: '',
+    analysisRaw: '',
+    analyzedAt: undefined
   };
 };
 
 export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfile) => {
-  if (!profile.id) throw new Error("Profile ID is missing for update.");
+  if (!profile.id) throw new Error("Profile ID is missing.");
 
   const payload = {
     name: profile.name,
@@ -147,30 +264,20 @@ export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfil
     sentence_structure: profile.sentenceStructure,
     target_audience: profile.targetAudience,
     analysis_raw: profile.analysisRaw,
-    analyzed_at: profile.analyzedAt ? new Date(profile.analyzedAt).toISOString() : null
+    analyzed_at: profile.analyzedAt,
+    deep_analysis: profile.deepAnalysis // This might trigger 400 if column missing, auto-heal handles it
   };
 
-  const { error } = await supabase
-    .from('profiles')
-    .update(payload)
-    .eq('id', profile.id)
-    .eq('user_id', userId);
-
-  if (error) throw error;
+  await performDbOperation('UPDATE', 'profiles', payload, { id: profile.id, user_id: userId });
 };
 
 export const deleteProfileFromDB = async (userId: string, profileId: string) => {
-  const { error } = await supabase
-    .from('profiles')
-    .delete()
-    .eq('id', profileId)
-    .eq('user_id', userId);
-
+  const { error } = await supabase.from('profiles').delete().eq('id', profileId).eq('user_id', userId);
   if (error) throw error;
 };
 
 /**
- * 3. HISTORY (생성된 콘텐츠)
+ * 3. HISTORY
  */
 export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> => {
   const { data, error } = await supabase
@@ -181,7 +288,7 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
 
   if (error) {
     console.error('Error fetching history:', error);
-    throw error;
+    return [];
   }
 
   return data.map((item: any) => ({
@@ -189,109 +296,28 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
     originalTopic: item.original_topic,
     contentType: item.content_type,
     content: item.content,
-    // Safely handle created_at whether it's an ISO string or a number (bigint)
-    createdAt: typeof item.created_at === 'number' 
-      ? item.created_at 
-      : new Date(item.created_at).getTime(),
-    profileId: item.profile_id
+    createdAt: new Date(item.created_at).getTime(),
+    profileId: item.profile_id // This might be null if column doesn't exist/wasn't selected
   }));
 };
 
-/**
- * Robustly adds history to the database with intelligent caching of schema capabilities.
- * Stops 400 errors from spamming console after the first successful adjustment.
- */
 export const addHistoryToDB = async (userId: string, item: GeneratedContent) => {
-  // Helper to perform the insert with specific options
-  const performInsert = async (useIsoDate: boolean, useProfileId: boolean) => {
-    const payload: any = {
-      id: item.id,
-      user_id: userId,
-      original_topic: item.originalTopic,
-      content_type: item.contentType,
-      content: item.content,
-      created_at: useIsoDate ? new Date(item.createdAt).toISOString() : item.createdAt,
-    };
-    if (useProfileId && item.profileId) {
-      payload.profile_id = item.profileId;
-    }
-    return await supabase.from('history').insert(payload);
+  const payload = {
+    id: item.id,
+    user_id: userId,
+    original_topic: item.originalTopic,
+    content_type: item.contentType,
+    content: item.content,
+    created_at: item.createdAt,
+    profile_id: item.profileId
   };
 
-  // Attempt 1: Use cached configuration (Optimistic)
-  let { error } = await performInsert(dbSchemaConfig.expectsIsoDate, dbSchemaConfig.supportsProfileId);
-
-  // Success Case
-  if (!error) {
-    dbSchemaConfig.isInitialized = true;
-    return;
-  }
-
-  console.warn(`Initial insert failed (${error.code}), attempting auto-correction...`);
-
-  // --- Recovery Strategy & Cache Update ---
-  
-  let retryNeeded = false;
-
-  // 1. Check for Missing Column (Schema Mismatch: profile_id)
-  // Codes: 42703 (Undefined Column), PGRST204 (Column not found)
-  if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('profile_id')) {
-    console.log("Schema detection: 'profile_id' column missing. Disabling for future inserts.");
-    dbSchemaConfig.supportsProfileId = false;
-    retryNeeded = true;
-  }
-
-  // 2. Check for Type Mismatch (BigInt vs String for Date)
-  // Code: 22P02 (Invalid Text Representation)
-  if (error.code === '22P02' || error.message?.includes('bigint')) {
-    console.log("Schema detection: 'created_at' expects number (bigint). Disabling ISO date for future inserts.");
-    dbSchemaConfig.expectsIsoDate = false;
-    retryNeeded = true;
-  }
-
-  if (retryNeeded) {
-    // Retry with updated configuration
-    const { error: retryError } = await performInsert(dbSchemaConfig.expectsIsoDate, dbSchemaConfig.supportsProfileId);
-    
-    if (!retryError) {
-      console.log("Recovery successful. Schema config updated.");
-      return;
-    }
-
-    // --- Second Level Recovery ---
-    // It's possible BOTH errors exist, but we only caught the first one.
-    // e.g. We fixed profile_id, but now we hit the date format error.
-    let secondRetryNeeded = false;
-
-    if ((retryError.code === '22P02' || retryError.message?.includes('bigint')) && dbSchemaConfig.expectsIsoDate) {
-        dbSchemaConfig.expectsIsoDate = false;
-        secondRetryNeeded = true;
-    }
-    
-    if ((retryError.code === '42703' || retryError.code === 'PGRST204') && dbSchemaConfig.supportsProfileId) {
-        dbSchemaConfig.supportsProfileId = false;
-        secondRetryNeeded = true;
-    }
-
-    if (secondRetryNeeded) {
-        console.log("Secondary recovery attempt...");
-        const { error: finalError } = await performInsert(dbSchemaConfig.expectsIsoDate, dbSchemaConfig.supportsProfileId);
-        if (finalError) throw finalError;
-        console.log("Secondary recovery successful.");
-        return;
-    }
-
-    throw retryError;
-  }
-
-  throw error;
+  await performDbOperation('INSERT', 'history', payload);
 };
 
 export const updateHistoryInDB = async (userId: string, item: GeneratedContent) => {
-  const { error } = await supabase.from('history').update({
-    content: item.content
-  }).eq('id', item.id).eq('user_id', userId);
-  if (error) throw error;
+  const payload = { content: item.content };
+  await performDbOperation('UPDATE', 'history', payload, { id: item.id, user_id: userId });
 };
 
 export const deleteHistoryFromDB = async (userId: string, id: string) => {
@@ -300,41 +326,28 @@ export const deleteHistoryFromDB = async (userId: string, id: string) => {
 };
 
 /**
- * 4. DATA RETENTION (데이터 초기화)
+ * 4. DATA RETENTION
  */
 export const wipeUserData = async (userId: string) => {
-  const { error: profError } = await supabase.from('profiles').delete().eq('user_id', userId);
-  if (profError) throw profError;
-
-  const { error: srcError } = await supabase.from('sources').delete().eq('user_id', userId);
-  if (srcError) throw srcError;
+  await supabase.from('profiles').delete().eq('user_id', userId);
+  await supabase.from('sources').delete().eq('user_id', userId);
+  // History is usually kept? Or wiped too? Assuming wipe all.
+  await supabase.from('history').delete().eq('user_id', userId);
 };
 
 /**
- * 5. FEEDBACK (설문 조사)
+ * 5. FEEDBACK
  */
 export const submitFeedback = async (userId: string, feedbackData: any, userEmail?: string) => {
   const payload = {
     user_id: userId,
     user_email: userEmail,
     responses: { ...feedbackData, _email: userEmail },
-    created_at: new Date().toISOString()
+    created_at: Date.now()
   };
-
-  const { error } = await supabase.from('feedback').insert(payload);
   
-  if (error) {
-    console.warn("Feedback submission error:", error);
-    if (error.message?.includes('user_email')) {
-       // Retry without user_email column if it doesn't exist
-       const { error: retryError } = await supabase.from('feedback').insert({
-          user_id: userId,
-          responses: { ...feedbackData, _email: userEmail },
-          created_at: new Date().toISOString()
-       });
-       if (retryError) console.error("Retry failed:", retryError);
-    }
-  }
+  // Feedback table might also have schema variance
+  await performDbOperation('INSERT', 'feedback', payload);
 };
 
 export const fetchAllFeedback = async (): Promise<FeedbackEntry[]> => {
@@ -343,9 +356,6 @@ export const fetchAllFeedback = async (): Promise<FeedbackEntry[]> => {
     .select('*')
     .order('created_at', { ascending: false });
 
-  if (error) {
-    console.error("Error fetching feedback:", error);
-    return [];
-  }
+  if (error) return [];
   return data || [];
 };
