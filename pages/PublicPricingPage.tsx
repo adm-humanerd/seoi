@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -89,7 +90,7 @@ export const PublicPricingPage: React.FC = () => {
             <div className="border border-slate-200 rounded-2xl p-8 hover:border-brand-sage transition-all bg-white relative opacity-80 hover:opacity-100">
               <div className="absolute top-0 right-0 bg-slate-100 text-slate-500 text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg border-b border-l border-slate-200">COMING SOON</div>
               <h3 className="text-xl font-bold text-brand-black mb-2">Team</h3>
-              <div className="text-4xl font-extrabold text-brand-black mb-6">₩99,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
+              <div className="text-4xl font-extrabold text-slate-300 mb-6 tracking-tight">출시 예정</div>
               <p className="text-sm text-slate-600 mb-8 h-10">여러 페르소나를 관리해야 하는 에이전시 및 팀.</p>
               
               <button 
