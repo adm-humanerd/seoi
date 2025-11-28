@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -69,7 +68,15 @@ export const BlogEditorPage: React.FC = () => {
         class: 'prose max-w-none focus:outline-none',
       },
       handleDrop: (view, event, slice, moved) => {
-        if (!moved && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+        // 1. Allow internal drag-and-drop (moving text blocks)
+        // If 'moved' is true, it means content is being moved within the editor.
+        // Returning false tells Tiptap to handle it using its default behavior (which works).
+        if (moved) {
+          return false; 
+        }
+
+        // 2. Handle external files (Images)
+        if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
           const file = event.dataTransfer.files[0];
           if (file.type.startsWith('image/')) {
             event.preventDefault();
@@ -82,10 +89,11 @@ export const BlogEditorPage: React.FC = () => {
                 view.dispatch(transaction);
               }
             });
-            return true;
+            return true; // We handled it
           }
         }
-        return false;
+        
+        return false; // Default behavior
       },
       handlePaste: (view, event) => {
         if (event.clipboardData && event.clipboardData.files && event.clipboardData.files.length > 0) {
@@ -154,10 +162,13 @@ export const BlogEditorPage: React.FC = () => {
     setIsSaving(true);
     try {
       const htmlContent = editor.getHTML();
+      // Ensure no H1s slip through (handled in service too, but good for optimistic UI)
+      const cleanContent = htmlContent.replace(/<h1\b[^>]*>/gi, '<h2>').replace(/<\/h1>/gi, '</h2>');
+      
       const post = {
         id: id,
         title,
-        content: htmlContent,
+        content: cleanContent,
         category: category.trim() || 'General' // Default category if empty
       };
       await savePost(post);
@@ -402,7 +413,7 @@ export const BlogEditorPage: React.FC = () => {
         </div>
         
         <div className="mt-12 pt-6 border-t border-slate-100 text-center text-xs text-slate-400">
-           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H1, H2, H3, 코드블록, 이미지 등)
+           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H2, H3, 코드블록, 이미지 등)
         </div>
       </div>
     </div>

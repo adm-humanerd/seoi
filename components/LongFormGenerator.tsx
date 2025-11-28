@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -93,7 +94,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         class: 'prose max-w-none focus:outline-none',
       },
       handleDrop: (view, event, slice, moved) => {
-        if (!moved && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+        if (moved) {
+          return false; // Allow internal drag and drop
+        }
+        if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
           const file = event.dataTransfer.files[0];
           if (file.type.startsWith('image/')) {
             event.preventDefault();

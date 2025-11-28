@@ -1,5 +1,4 @@
 
-
 import { supabase } from './supabaseClient.ts';
 import { BlogPost } from '../types.ts';
 
@@ -111,14 +110,23 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("로그인이 필요합니다.");
 
-  // Create a plain text excerpt from HTML content
+  // 1. Create a plain text excerpt from HTML content
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = post.content || '';
   const plainText = tempDiv.textContent || tempDiv.innerText || '';
   const excerpt = plainText.substring(0, 150) + (plainText.length > 150 ? '...' : '');
 
+  // 2. Semantic Hierarchy Enforcer:
+  // Convert all H1 tags in the body to H2.
+  // The actual Blog Post Page uses the Title field as the H1.
+  // Having H1s in the body ruins SEO and visual hierarchy.
+  const sanitizedContent = (post.content || '')
+    .replace(/<h1\b[^>]*>/gi, '<h2>')
+    .replace(/<\/h1>/gi, '</h2>');
+
   const payload = {
     ...post,
+    content: sanitizedContent, // Use fixed content
     excerpt,
     category: post.category || 'General', // Default category
     author_id: user.id,
