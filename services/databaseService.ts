@@ -183,16 +183,34 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
 };
 
 export const addHistoryToDB = async (userId: string, item: GeneratedContent) => {
-  const { error } = await supabase.from('history').insert({
+  // Base Payload (Fields we are 100% sure exist)
+  const basePayload = {
     id: item.id,
     user_id: userId,
     original_topic: item.originalTopic,
     content_type: item.contentType,
     content: item.content,
-    created_at: new Date(item.createdAt).toISOString(), // Convert to ISO String
-    profile_id: item.profileId // Save profile relation
-  });
-  if (error) throw error;
+    created_at: new Date(item.createdAt).toISOString(),
+  };
+
+  // Full Payload (Try to include profile_id if it exists)
+  const fullPayload = item.profileId ? { ...basePayload, profile_id: item.profileId } : basePayload;
+
+  // 1. Try inserting with all fields
+  const { error } = await supabase.from('history').insert(fullPayload);
+
+  if (error) {
+    // 2. Dynamic Fallback: If error is due to missing column (Postgres 42703 or PostgREST PGRST204)
+    // and we were trying to insert profile_id, try again without it.
+    if (item.profileId && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('column'))) {
+      console.warn("Schema mismatch (profile_id missing). Retrying insert with base payload.");
+      const { error: retryError } = await supabase.from('history').insert(basePayload);
+      if (retryError) throw retryError;
+      return; // Success on retry
+    }
+    // If it's another error, throw it
+    throw error;
+  }
 };
 
 export const updateHistoryInDB = async (userId: string, item: GeneratedContent) => {
