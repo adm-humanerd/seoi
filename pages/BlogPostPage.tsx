@@ -109,43 +109,45 @@ export const BlogPostPage: React.FC = () => {
 
       <PublicNavbar />
       
-      <article className="max-w-3xl mx-auto px-6 py-20">
-        <div className="mb-10">
-          <div className="flex justify-between items-start">
-             <Link to="/blog" className="text-sm text-slate-400 hover:text-brand-black mb-6 inline-block">← Blog List</Link>
-             {subscription.tier === 'ADMIN' && (
-                <button 
-                  onClick={() => navigate(`/blog/edit/${post.id}`)}
-                  className="text-sm px-3 py-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-600"
-                >
-                  수정
-                </button>
-             )}
+      <main>
+        <article className="max-w-3xl mx-auto px-6 py-20">
+          <div className="mb-10">
+            <div className="flex justify-between items-start">
+               <Link to="/blog" className="text-sm text-slate-400 hover:text-brand-black mb-6 inline-block">← Blog List</Link>
+               {subscription.tier === 'ADMIN' && (
+                  <button 
+                    onClick={() => navigate(`/blog/edit/${post.id}`)}
+                    className="text-sm px-3 py-1 bg-slate-100 hover:bg-slate-200 rounded text-slate-600"
+                  >
+                    수정
+                  </button>
+               )}
+            </div>
+            
+            <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-4 leading-tight">
+              {post.title}
+            </h1>
+            <time className="text-slate-400 text-sm">
+              {new Date(post.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
+            </time>
           </div>
-          
-          <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-4 leading-tight">
-            {post.title}
-          </h1>
-          <time className="text-slate-400 text-sm">
-            {new Date(post.created_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}
-          </time>
-        </div>
 
-        {/* Render Sanitized HTML */}
-        <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl prose-img:shadow-lg prose-headings:text-brand-black">
-          {parse(sanitizedContent)}
-        </div>
-      </article>
+          {/* Render Sanitized HTML */}
+          <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl prose-img:shadow-lg prose-headings:text-brand-black">
+            {parse(sanitizedContent)}
+          </div>
+        </article>
 
-      <div className="max-w-3xl mx-auto px-6 pb-20 border-t border-slate-100 pt-10">
-        <div className="bg-brand-light/30 rounded-2xl p-8 text-center">
-          <h3 className="text-xl font-bold mb-3">나만의 콘텐츠를 만들고 싶으신가요?</h3>
-          <p className="text-slate-600 mb-6">SEO-i와 함께 당신의 문체로 글을 작성해보세요.</p>
-          <Link to="/login" className="inline-block px-6 py-3 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-colors">
-            무료로 시작하기
-          </Link>
+        <div className="max-w-3xl mx-auto px-6 pb-20 border-t border-slate-100 pt-10">
+          <div className="bg-brand-light/30 rounded-2xl p-8 text-center">
+            <h3 className="text-xl font-bold mb-3">나만의 콘텐츠를 만들고 싶으신가요?</h3>
+            <p className="text-slate-600 mb-6">SEO-i와 함께 당신의 문체로 글을 작성해보세요.</p>
+            <Link to="/login" className="inline-block px-6 py-3 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-colors">
+              무료로 시작하기
+            </Link>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

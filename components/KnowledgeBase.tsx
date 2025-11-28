@@ -303,10 +303,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             
             {/* Category Select */}
             <div className="flex gap-2 mb-2">
-                 <button onClick={() => setCategory('STYLE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage ring-1 ring-brand-sage' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}>
+                 <button onClick={() => setCategory('STYLE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage ring-1 ring-brand-sage' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
                     <span>🎭</span> 스타일 학습용
                  </button>
-                 <button onClick={() => setCategory('KNOWLEDGE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'KNOWLEDGE' ? 'bg-blue-50 text-blue-600 ring-1 ring-blue-200' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}>
+                 <button onClick={() => setCategory('KNOWLEDGE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'KNOWLEDGE' ? 'bg-blue-50 text-blue-600 ring-1 ring-blue-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
                     <span>🧠</span> 지식 참조용
                  </button>
             </div>
@@ -326,7 +326,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-slate-700">파일 업로드</p>
-                    <p className="text-[10px] text-slate-400">PDF, Word, PPT, 이미지 (Drag & Drop)</p>
+                    <p className="text-[10px] text-slate-500">PDF, Word, PPT, 이미지 (Drag & Drop)</p>
                   </div>
                 </div>
                 {processingStatus && (
@@ -345,7 +345,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       placeholder="URL 입력 (https://...)" 
                       value={urlInput} 
                       onChange={(e) => setUrlInput(e.target.value)} 
-                      className="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-1 focus:ring-brand-black outline-none transition-all placeholder:text-slate-300"
+                      className="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:ring-1 focus:ring-brand-black outline-none transition-all placeholder:text-slate-400"
                       onKeyDown={(e) => { if(e.key === 'Enter') handleUrlAdd(); }}
                     />
                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -436,17 +436,17 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                                       {source.title}
                                     </h4>
                                     <div className="flex items-center gap-2 flex-wrap">
-                                       <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide ${source.category === 'STYLE' ? 'bg-slate-100 text-slate-500' : 'bg-blue-50 text-blue-500'}`}>
+                                       <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide ${source.category === 'STYLE' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-600'}`}>
                                           {source.category === 'STYLE' ? 'Style' : 'Knowledge'}
                                        </span>
                                        {source.metadata?.profileId && !activeProfileId && (
-                                          <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
+                                          <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
                                              <span className="w-1 h-1 rounded-full bg-slate-400"></span>
                                              {profileNameMap[source.metadata.profileId] || 'Unknown'}
                                           </span>
                                        )}
                                        {source.metadata?.url && (
-                                          <span className="text-[9px] text-slate-300 truncate max-w-[80px]">{new URL(source.metadata.url).hostname}</span>
+                                          <span className="text-[9px] text-slate-400 truncate max-w-[80px]">{new URL(source.metadata.url).hostname}</span>
                                        )}
                                     </div>
                                   </div>
@@ -471,7 +471,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       ))}
                   </ul>
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-12 text-slate-300 gap-3">
+                  <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-3">
                       <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                       </div>
@@ -491,7 +491,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </div>
               <h3 className="font-bold text-lg text-center mb-2">소스 삭제</h3>
-              <p className="text-sm text-slate-500 text-center mb-6">선택한 소스를 삭제하시겠습니까?<br/>이 작업은 되돌릴 수 없습니다.</p>
+              <p className="text-sm text-slate-600 text-center mb-6">선택한 소스를 삭제하시겠습니까?<br/>이 작업은 되돌릴 수 없습니다.</p>
               <div className="flex gap-3">
                  <button onClick={cancelDelete} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600 transition-colors">취소</button>
                  <button onClick={confirmDelete} className="flex-1 py-2.5 bg-brand-red text-white rounded-lg text-sm font-bold hover:bg-red-600 transition-colors shadow-lg shadow-red-200">삭제</button>

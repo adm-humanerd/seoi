@@ -7,14 +7,6 @@ import { decryptData } from "../utils/secureStorage.ts";
 import mammoth from "mammoth";
 // @ts-ignore
 import JSZip from "jszip";
-// @ts-ignore
-import * as pdfjsLib from "pdfjs-dist";
-
-// Initialize PDF.js worker
-if (typeof window !== 'undefined' && pdfjsLib) {
-  // Use the worker from the CDN mapping
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://aistudiocdn.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs";
-}
 
 /**
  * UTILITY: Get configuration for the active provider
@@ -77,6 +69,15 @@ const fileToBase64 = (file: File): Promise<string> => {
 // Helper: Extract text from PDF using PDF.js (Local, Fast)
 const extractTextFromPdfLocal = async (file: File): Promise<string> => {
   try {
+    // Dynamic import to reduce bundle size
+    // @ts-ignore
+    const pdfjsLib = await import("pdfjs-dist");
+    
+    // Initialize PDF.js worker if not already set
+    if (typeof window !== 'undefined' && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://aistudiocdn.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs";
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
     const pdf = await loadingTask.promise;

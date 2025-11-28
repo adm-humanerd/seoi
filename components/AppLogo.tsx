@@ -15,6 +15,8 @@ export const AppLogo: React.FC<AppLogoProps> = ({ className = "h-8", variant = '
         src="https://i.postimg.cc/9QdbJckX/baegyeongjegeo-seoi-logo.png" 
         alt="SEO-i Symbol" 
         className={className}
+        width="32"
+        height="32"
         onError={(e) => {
           e.currentTarget.style.display = 'none';
           const span = document.createElement('span');
@@ -31,6 +33,8 @@ export const AppLogo: React.FC<AppLogoProps> = ({ className = "h-8", variant = '
       src="https://i.postimg.cc/y8ZtBqrf/seoi_logo_no_bg.png" 
       alt="SEO-i Logo" 
       className={className}
+      width="128"
+      height="32"
       onError={(e) => {
         e.currentTarget.style.display = 'none';
         const span = document.createElement('span');
