@@ -2,13 +2,65 @@
 import { supabase } from './supabaseClient.ts';
 import { BlogPost } from '../types.ts';
 
+// SQL Fix Script for Console (To help developers fix the DB)
+const MISSING_TABLE_SQL = `
+-- [Supabase SQL Editor에서 실행하여 테이블을 생성하세요]
+
+-- 1. posts 테이블 생성
+create table if not exists public.posts (
+  id uuid default gen_random_uuid() primary key,
+  title text not null,
+  content text,
+  excerpt text,
+  author_id uuid references auth.users(id) default auth.uid(),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- 2. RLS(보안) 활성화
+alter table public.posts enable row level security;
+
+-- 3. 정책 설정
+-- 누구나 조회 가능
+create policy "Public posts are viewable by everyone" on public.posts for select using (true);
+-- 로그인한 사용자는 글 작성 가능
+create policy "Authenticated users can insert posts" on public.posts for insert with check (auth.role() = 'authenticated');
+-- 본인 글만 수정 가능
+create policy "Users can update own posts" on public.posts for update using (auth.uid() = author_id);
+-- 본인 글만 삭제 가능
+create policy "Users can delete own posts" on public.posts for delete using (auth.uid() = author_id);
+
+-- 4. 이미지 업로드용 Storage 버킷 생성 (이미 존재하면 무시)
+insert into storage.buckets (id, name, public) values ('blog-assets', 'blog-assets', true)
+on conflict (id) do nothing;
+
+-- Storage 정책
+create policy "Public Access" on storage.objects for select using ( bucket_id = 'blog-assets' );
+create policy "Auth Upload" on storage.objects for insert with check ( bucket_id = 'blog-assets' and auth.role() = 'authenticated' );
+`;
+
+const handleTableError = (error: any) => {
+  // PGRST205: Relation not found (Table missing)
+  if (error.code === 'PGRST205' || error.message?.includes('Could not find the table') || error.message?.includes('404')) {
+    console.warn("%c⚠️ [DB 오류 해결 가이드] 'posts' 테이블이 없습니다. 아래 SQL을 복사하여 Supabase SQL Editor에서 실행하세요:", "color: #ff4b4b; font-weight: bold; font-size: 12px;");
+    console.log(MISSING_TABLE_SQL);
+    throw new Error("데이터베이스에 'posts' 테이블이 없습니다. 브라우저 콘솔(F12)에 출력된 SQL 생성 스크립트를 확인하세요.");
+  }
+  throw error;
+};
+
 export const getPosts = async (): Promise<BlogPost[]> => {
   const { data, error } = await supabase
     .from('posts')
     .select('*')
     .order('created_at', { ascending: false });
   if (error) {
-    console.error("Error fetching posts:", error);
+    if (error.code === 'PGRST205') {
+       console.warn("⚠️ Missing Table 'posts'. See console for SQL fix.");
+       console.log(MISSING_TABLE_SQL);
+    } else {
+       console.error("Error fetching posts:", error);
+    }
     return [];
   }
   return data || [];
@@ -55,13 +107,13 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) handleTableError(error);
   return data;
 };
 
 export const deletePost = async (id: string) => {
    const { error } = await supabase.from('posts').delete().eq('id', id);
-   if (error) throw error;
+   if (error) handleTableError(error);
 };
 
 export const uploadBlogImage = async (file: File): Promise<string> => {
@@ -79,8 +131,9 @@ export const uploadBlogImage = async (file: File): Promise<string> => {
     
     // Help user identify missing bucket issue
     if (uploadError.message.includes("Bucket not found") || uploadError.message.includes("row not found")) {
-      const msg = "Supabase Storage에 'blog-assets' 버킷이 존재하지 않습니다. SQL Editor에서 버킷 생성 스크립트를 실행해주세요.";
+      const msg = "Supabase Storage에 'blog-assets' 버킷이 존재하지 않습니다. F12 콘솔의 SQL 스크립트를 확인하여 버킷을 생성하세요.";
       console.warn(msg);
+      console.log(MISSING_TABLE_SQL); // Also log SQL here as it contains bucket creation
       alert(msg);
     }
     
