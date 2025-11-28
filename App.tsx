@@ -551,12 +551,17 @@ const Dashboard: React.FC = () => {
         
         {/* Top: Logo & Persona Selector */}
         <div className="p-4">
-           <div className="mb-8 flex items-center justify-center lg:justify-start gap-3 overflow-hidden">
-              <AppLogo variant="icon" className="w-8 h-8 shrink-0" />
-              <div className="flex items-center opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-300 whitespace-nowrap">
-                 <AppLogo variant="full" className="h-5 w-auto" />
-                 <span className="text-[10px] font-normal text-slate-400 ml-1.5 mt-0.5">Studio</span>
+           {/* Consolidated Single Logo Layout */}
+           <div className="mb-8 flex items-center justify-center lg:justify-start gap-1 overflow-hidden">
+              {/* Logo Image with CSS Crop Transition */}
+              <div className="h-8 overflow-hidden w-8 lg:w-32 group-hover/sidebar:w-32 transition-all duration-300 ease-in-out shrink-0 relative">
+                 <AppLogo variant="full" className="h-8 w-auto max-w-none absolute left-0 top-0 object-left object-contain" />
               </div>
+              
+              {/* Studio Text */}
+              <span className="text-[10px] font-normal text-slate-400 mt-1 opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-300 whitespace-nowrap">
+                 Studio
+              </span>
            </div>
 
            {/* Persona Switcher (Minified vs Expanded) */}
