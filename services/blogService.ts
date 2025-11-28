@@ -117,12 +117,10 @@ export const savePost = async (post: Partial<BlogPost>): Promise<BlogPost> => {
   const excerpt = plainText.substring(0, 150) + (plainText.length > 150 ? '...' : '');
 
   // 2. Semantic Hierarchy Enforcer:
-  // Convert all H1 tags in the body to H2.
-  // The actual Blog Post Page uses the Title field as the H1.
-  // Having H1s in the body ruins SEO and visual hierarchy.
+  // Safer replacement: Match start/end tags together to avoid orphan tags breaking the layout.
+  // Replaces <h1 ...>Content</h1> with <h2 ...>Content</h2>
   const sanitizedContent = (post.content || '')
-    .replace(/<h1\b[^>]*>/gi, '<h2>')
-    .replace(/<\/h1>/gi, '</h2>');
+    .replace(/<h1(\b[^>]*)>([\s\S]*?)<\/h1>/gi, '<h2$1>$2</h2>');
 
   const payload = {
     ...post,

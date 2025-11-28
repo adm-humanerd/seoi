@@ -68,11 +68,11 @@ export const BlogEditorPage: React.FC = () => {
         class: 'prose max-w-none focus:outline-none',
       },
       handleDrop: (view, event, slice, moved) => {
-        // 1. Allow internal drag-and-drop (moving text blocks)
-        // If 'moved' is true, it means content is being moved within the editor.
-        // Returning false tells Tiptap to handle it using its default behavior (which works).
+        // 1. Internal text movement (Drag & Drop selected text)
+        // If moved is true, it means we are moving content within the editor.
+        // We return false to let ProseMirror/Tiptap handle it normally.
         if (moved) {
-          return false; 
+          return false;
         }
 
         // 2. Handle external files (Images)
@@ -93,7 +93,8 @@ export const BlogEditorPage: React.FC = () => {
           }
         }
         
-        return false; // Default behavior
+        // For everything else, return false to let default behavior proceed
+        return false;
       },
       handlePaste: (view, event) => {
         if (event.clipboardData && event.clipboardData.files && event.clipboardData.files.length > 0) {
@@ -142,10 +143,9 @@ export const BlogEditorPage: React.FC = () => {
           setCategory(post.category || '');
           // Only set content if editor is empty to avoid overwriting
           if (editor.isEmpty) {
-            // Auto-convert H1 to H2 on load to ensure document structure (Title is H1)
+            // Auto-convert H1 to H2 on load to ensure document structure using safe regex
             const safeContent = post.content
-              .replace(/<h1\b[^>]*>/gi, '<h2>')
-              .replace(/<\/h1>/gi, '</h2>');
+              .replace(/<h1(\b[^>]*)>([\s\S]*?)<\/h1>/gi, '<h2$1>$2</h2>');
             editor.commands.setContent(safeContent);
           }
         }
@@ -162,8 +162,8 @@ export const BlogEditorPage: React.FC = () => {
     setIsSaving(true);
     try {
       const htmlContent = editor.getHTML();
-      // Ensure no H1s slip through (handled in service too, but good for optimistic UI)
-      const cleanContent = htmlContent.replace(/<h1\b[^>]*>/gi, '<h2>').replace(/<\/h1>/gi, '</h2>');
+      // Ensure no H1s slip through using safe regex
+      const cleanContent = htmlContent.replace(/<h1(\b[^>]*)>([\s\S]*?)<\/h1>/gi, '<h2$1>$2</h2>');
       
       const post = {
         id: id,
@@ -307,7 +307,7 @@ export const BlogEditorPage: React.FC = () => {
               {/* Bubble Menu: Expanded Notion Style */}
               <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex items-center gap-1 bg-white border border-slate-200 shadow-xl rounded-lg p-1">
                 
-                {/* 1. Block Type Switchers */}
+                {/* 1. Block Type Switchers - H1 Removed */}
                 <button
                   onClick={() => editor.chain().focus().setParagraph().run()}
                   className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-medium text-xs min-w-[32px] ${editor.isActive('paragraph') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
