@@ -179,9 +179,6 @@ export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
     metadata: source.metadata
   };
   
-  // Use metadata.profileId if available and supported, but it's usually in metadata JSONb column which is fine.
-  // We don't map profileId to a top-level column for sources table typically.
-  
   await performDbOperation('INSERT', 'sources', payload);
 };
 
@@ -200,6 +197,37 @@ export const deleteSourcesFromDB = async (userId: string, ids: string[]) => {
   // Bulk delete is tricky with generic helper, standard delete is robust enough usually
   const { error } = await supabase.from('sources').delete().in('id', ids).eq('user_id', userId);
   if (error) throw error;
+};
+
+// --- ACTIVE LEARNING FEATURE ---
+export const learnStyleFromContent = async (
+  userId: string, 
+  profileId: string, 
+  content: string, 
+  topic: string
+): Promise<SourceMaterial> => {
+  // 1. Create a SourceMaterial object
+  const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+  
+  const newSource: SourceMaterial = {
+    id: newId,
+    title: `[Learned] ${topic.substring(0, 30)}${topic.length > 30 ? '...' : ''}`,
+    content: content,
+    type: 'text',
+    category: 'STYLE',
+    dateAdded: Date.now(),
+    metadata: {
+      profileId: profileId,
+      isLearned: true,
+      originalTopic: topic
+    }
+  };
+
+  // 2. Add to DB
+  await addSourceToDB(userId, newSource);
+  
+  // 3. Return the new source for state update
+  return newSource;
 };
 
 /**

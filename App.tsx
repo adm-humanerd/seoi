@@ -12,7 +12,7 @@ import {
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
   fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB,
   fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB,
-  wipeUserData
+  wipeUserData, learnStyleFromContent
 } from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
@@ -382,6 +382,23 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  // NEW: Handle Active Learning & State Sync
+  const handleLearnStyle = async (content: string, topic: string, profileId: string) => {
+    if (!user) return;
+    try {
+      // 1. DB Update & Get New Source
+      const newSource = await learnStyleFromContent(user.id, profileId, content, topic);
+      
+      // 2. State Update (Immediate UI Reflection)
+      setSources(prev => [newSource, ...prev]);
+      
+      alert("성공적으로 학습되었습니다. '스타일 DNA' 분석을 다시 수행하면 반영됩니다.");
+    } catch (e) {
+      console.error(e);
+      alert("학습 중 오류가 발생했습니다.");
+    }
+  };
+
   const handleNavigateToGenerator = (topic: string) => {
      setGeneratorInitialTopic(topic);
      navigate('/app/generate');
@@ -698,6 +715,7 @@ const Dashboard: React.FC = () => {
                      onUpdateContent={handleUpdateContent}
                      onDeleteContent={handleDeleteContent}
                      initialTopic={generatorInitialTopic}
+                     onLearnStyle={handleLearnStyle}
                   />
                </div>
             } />
@@ -708,6 +726,7 @@ const Dashboard: React.FC = () => {
                      profiles={profiles}
                      onUpdateContent={handleUpdateContent}
                      onDeleteContent={handleDeleteContent}
+                     onLearnStyle={handleLearnStyle}
                   />
                </div>
             } />
