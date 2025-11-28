@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { ReactRenderer } from '@tiptap/react';
 import { Extension } from '@tiptap/core';

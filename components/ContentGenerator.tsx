@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent } from '../types.ts';
@@ -638,7 +637,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                             >
                                <div className={`${selectedType === type.id ? 'text-brand-black' : 'text-slate-400'}`}>
                                   {type.icon}
-                               </div>
+                                </div>
                                <div className={`text-sm font-bold ${selectedType === type.id ? 'text-brand-black' : 'text-slate-600'}`}>{type.label}</div>
                             </button>
                          ))}

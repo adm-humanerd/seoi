@@ -1,4 +1,3 @@
-
 export const editorStyles = `
   .ProseMirror {
     outline: none;
