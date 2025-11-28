@@ -74,14 +74,12 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       return matchesSearch;
     });
 
-    // 3. Category Separation for Widget View (Optional: currently listing all but sorted?)
-    // Actually, in the UI we might want to just show all sorted by date.
-    
-    if (isWidget && !searchQuery) {
-        return result.slice(0, 10); // Show slightly more in widget
-    }
     return result;
-  }, [sources, searchQuery, isWidget, activeProfileId]);
+  }, [sources, searchQuery, activeProfileId]);
+
+  // Widget Logic: Limit to 3 items
+  const displaySources = (isWidget && !searchQuery) ? filteredSources.slice(0, 3) : filteredSources;
+  const remainingCount = filteredSources.length - displaySources.length;
 
   const clearError = () => {
     setErrorMessage(null);
@@ -445,9 +443,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
              </div>
 
              <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
-                {filteredSources.length > 0 ? (
+                {displaySources.length > 0 ? (
                   <ul className="space-y-2">
-                      {filteredSources.map((source) => (
+                      {displaySources.map((source) => (
                         <li key={source.id} className={`bg-white border border-slate-100 rounded-xl p-3 hover:border-slate-300 hover:shadow-sm transition-all group ${editingId === source.id ? 'ring-2 ring-brand-black border-transparent' : ''}`}>
                             <div className="flex justify-between items-start">
                               <div className="flex items-start gap-3 min-w-0">
@@ -511,6 +509,20 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       </div>
                       <p className="text-xs font-medium">등록된 소스가 없습니다</p>
                   </div>
+                )}
+                
+                {/* Widget "Load More" Indicator */}
+                {isWidget && remainingCount > 0 && (
+                    <div className="mt-3 text-center">
+                        <Link to="/app/sources" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-50 border border-slate-100 text-xs font-bold text-slate-500 hover:text-brand-sage hover:border-brand-sage/30 hover:bg-brand-sage/5 transition-all group">
+                            <div className="flex -space-x-1">
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-sage transition-colors"></div>
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-sage transition-colors opacity-70"></div>
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-sage transition-colors opacity-40"></div>
+                            </div>
+                            <span>+{remainingCount}개 더보기</span>
+                        </Link>
+                    </div>
                 )}
              </div>
           </div>
