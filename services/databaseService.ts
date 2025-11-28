@@ -1,3 +1,4 @@
+
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry } from '../types.ts';
 
@@ -182,35 +183,87 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
   }));
 };
 
+/**
+ * Robustly adds history to the database, handling schema and type mismatches.
+ */
 export const addHistoryToDB = async (userId: string, item: GeneratedContent) => {
-  // Base Payload (Fields we are 100% sure exist)
-  const basePayload = {
-    id: item.id,
-    user_id: userId,
-    original_topic: item.originalTopic,
-    content_type: item.contentType,
-    content: item.content,
-    created_at: new Date(item.createdAt).toISOString(),
+  // Configurable Helper
+  const performInsert = async (useIsoDate: boolean, useProfileId: boolean) => {
+    const payload: any = {
+      id: item.id,
+      user_id: userId,
+      original_topic: item.originalTopic,
+      content_type: item.contentType,
+      content: item.content,
+      created_at: useIsoDate ? new Date(item.createdAt).toISOString() : item.createdAt,
+    };
+    if (useProfileId && item.profileId) {
+      payload.profile_id = item.profileId;
+    }
+    return await supabase.from('history').insert(payload);
   };
 
-  // Full Payload (Try to include profile_id if it exists)
-  const fullPayload = item.profileId ? { ...basePayload, profile_id: item.profileId } : basePayload;
+  // Attempt 1: Standard (ISO Date + Profile ID if exists)
+  let { error } = await performInsert(true, true);
 
-  // 1. Try inserting with all fields
-  const { error } = await supabase.from('history').insert(fullPayload);
+  if (!error) return;
 
-  if (error) {
-    // 2. Dynamic Fallback: If error is due to missing column (Postgres 42703 or PostgREST PGRST204)
-    // and we were trying to insert profile_id, try again without it.
-    if (item.profileId && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('column'))) {
-      console.warn("Schema mismatch (profile_id missing). Retrying insert with base payload.");
-      const { error: retryError } = await supabase.from('history').insert(basePayload);
-      if (retryError) throw retryError;
-      return; // Success on retry
-    }
-    // If it's another error, throw it
-    throw error;
+  console.warn("History insert failed, attempting recovery...", error.code, error.message);
+
+  let useProfileId = true;
+  let useIsoDate = true;
+  
+  // --- Recovery Strategy ---
+  
+  // 1. Check for Missing Column (Schema Mismatch: profile_id)
+  const isProfileIdMissing = error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('profile_id');
+  if (isProfileIdMissing) {
+    useProfileId = false;
   }
+
+  // 2. Check for Type Mismatch (BigInt vs String for Date)
+  // Code 22P02: invalid input syntax for type bigint
+  const isTypeMismatch = error.code === '22P02' || error.message?.includes('bigint');
+  if (isTypeMismatch) {
+    useIsoDate = false;
+  }
+
+  // If we identified a fixable cause, retry immediately
+  if (isProfileIdMissing || isTypeMismatch) {
+    console.log(`Retrying insert with: ProfileID=${useProfileId}, IsoDate=${useIsoDate}`);
+    const { error: retryError } = await performInsert(useIsoDate, useProfileId);
+    
+    if (!retryError) return;
+
+    // --- Second Level Recovery ---
+    // If the retry failed, it might be because BOTH issues were present but we only caught one.
+    // e.g. First error was "Missing Profile ID", we fixed it, but now we hit "Type Mismatch" on Date.
+    
+    let secondRetryNeeded = false;
+    
+    // Check if Date Type failed on the retry
+    if ((retryError.code === '22P02' || retryError.message?.includes('bigint')) && useIsoDate) {
+      useIsoDate = false;
+      secondRetryNeeded = true;
+    }
+    
+    // Check if Profile ID failed on the retry (unlikely order, but possible)
+    if ((retryError.code === '42703' || retryError.code === 'PGRST204') && useProfileId) {
+      useProfileId = false;
+      secondRetryNeeded = true;
+    }
+
+    if (secondRetryNeeded) {
+      console.log(`Second retry insert with: ProfileID=${useProfileId}, IsoDate=${useIsoDate}`);
+      const { error: finalError } = await performInsert(useIsoDate, useProfileId);
+      if (finalError) throw finalError;
+      return;
+    }
+
+    throw retryError;
+  }
+
+  throw error;
 };
 
 export const updateHistoryInDB = async (userId: string, item: GeneratedContent) => {
