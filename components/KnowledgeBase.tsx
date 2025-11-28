@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useMemo, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
@@ -343,10 +344,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 </div>
             </div>
 
-            {/* 2. URL Input (Improved UX) */}
-            <div className={`relative bg-white border border-slate-200 rounded-xl transition-all ${processingStatus ? 'ring-1 ring-brand-sage border-transparent' : 'focus-within:border-brand-black focus-within:ring-1 focus-within:ring-brand-black'}`}>
+            {/* 2. URL Input (Clean Redesign) */}
+            <div className={`relative bg-white rounded-xl transition-all shadow-sm group focus-within:ring-2 focus-within:ring-brand-black ${processingStatus ? 'ring-2 ring-brand-sage' : ''}`}>
                {processingStatus && (
-                  <div className="absolute inset-0 bg-white/90 backdrop-blur-[1px] z-10 rounded-xl flex flex-col items-center justify-center text-center p-4">
+                  <div className="absolute inset-0 bg-white/95 z-20 rounded-xl flex flex-col items-center justify-center text-center p-4">
                      <span className="animate-spin w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full mb-2"></span>
                      <span className="text-xs font-bold text-brand-sage">{processingStatus}</span>
                      {processingDetail && (
@@ -355,13 +356,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                )}
                
-               <div className="flex flex-col">
-                  <div className="relative">
+               <div className="flex items-center px-4 py-3 bg-white border border-slate-200 rounded-xl focus-within:border-brand-black/50 transition-colors">
+                  <div className="flex-1">
                      <textarea 
-                        placeholder="URL 입력 (블로그, 뉴스, 유튜브, SNS 프로필 등)" 
+                        placeholder="URL을 입력하세요 (블로그, 뉴스, 유튜브, SNS...)" 
                         value={urlInput} 
                         onChange={(e) => setUrlInput(e.target.value)} 
-                        className="w-full pl-9 pr-20 py-3 text-sm bg-transparent border-none focus:ring-0 resize-none min-h-[50px] max-h-[120px] placeholder:text-slate-400 text-slate-700"
+                        className="w-full bg-transparent border-none focus:ring-0 resize-none min-h-[24px] max-h-[100px] placeholder:text-slate-400 text-slate-700 text-sm p-0 leading-relaxed"
                         rows={urlInput.includes('\n') ? 3 : 1}
                         onKeyDown={(e) => { 
                            if(e.key === 'Enter' && !e.shiftKey) {
@@ -370,23 +371,22 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                            }
                         }}
                       />
-                     <svg className="absolute left-3 top-3.5 text-slate-400 w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                     
-                     <button 
-                        onClick={handleUrlAdd} 
-                        disabled={!urlInput.trim() || !!processingStatus}
-                        className="absolute right-2 top-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                     >
-                        추가
-                     </button>
                   </div>
-                  {/* Hints */}
-                  <div className="px-3 pb-2 flex gap-3 text-[10px] text-slate-400 border-t border-slate-50 pt-2 bg-slate-50/50 rounded-b-xl">
-                     <span className="flex items-center gap-1 font-bold">지원:</span>
-                     <span className="flex items-center gap-1">📺 YouTube</span>
-                     <span className="flex items-center gap-1">📝 Blog (Naver, Tistory, Brunch)</span>
-                     <span className="flex items-center gap-1">🐦 SNS Profile (X, Threads)</span>
-                  </div>
+                  <button 
+                     onClick={handleUrlAdd} 
+                     disabled={!urlInput.trim() || !!processingStatus}
+                     className="ml-2 w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-brand-black hover:text-white text-slate-500 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50 flex-shrink-0"
+                     title="추가"
+                  >
+                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+                  </button>
+               </div>
+               
+               {/* Minimal Hints Below Input */}
+               <div className="flex gap-3 text-[10px] text-slate-400 px-2 mt-1.5 justify-end opacity-70">
+                  <span className="flex items-center gap-1">📺 YouTube</span>
+                  <span className="flex items-center gap-1">📝 Blog (Naver/Tistory)</span>
+                  <span className="flex items-center gap-1">🐦 SNS</span>
                </div>
             </div>
 

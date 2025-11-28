@@ -62,7 +62,8 @@ const Dashboard: React.FC = () => {
   const [showFeedback, setShowFeedback] = useState(false);
   
   // Sidebar State: Pinned (Fixed) vs Hover (Overlay)
-  const [isPinned, setIsPinned] = useState(true); // Default to pinned for better UX on larger screens
+  // Changed default to false (Collapsed by default)
+  const [isPinned, setIsPinned] = useState(false); 
   const [isHovered, setIsHovered] = useState(false);
   
   // Derived State: Expanded if Pinned OR Hovered
@@ -667,7 +668,7 @@ const Dashboard: React.FC = () => {
                            <div className="relative flex-shrink-0">
                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold transition-all shadow-sm ${isActive ? `${avatarColor} text-white` : 'bg-slate-100 text-slate-500'}`}>
                                   {initials}
-                               </div>
+                                </div>
                                {isAnalyzed && (
                                  <div className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white bg-green-500" title="Ready"></div>
                                )}
