@@ -865,16 +865,16 @@ export const generateContent = async (
       formatInstruction = "Structure: SEO-friendly Blog Post. Use Markdown headers (H1, H2, H3), bullet points, and short paragraphs. Focus on readability and depth.";
       break;
     case ContentType.INSTAGRAM:
-      formatInstruction = "Structure: Instagram Caption. Engaging hook, spacing for readability, emojis, and relevant hashtags at the end. Casual and visual tone. Keep it concise (under 2000 chars).";
+      formatInstruction = "Structure: Instagram Caption. Engaging hook (first line is critical), spacing for readability, relevant emojis, and 5-10 targeted hashtags at the very end. Casual, visual tone. Length: 150-300 words.";
       break;
     case ContentType.LINKEDIN:
       formatInstruction = "Structure: LinkedIn Post. Professional yet personal. Use line breaks for readability. Start with a strong hook or insight. End with a thought-provoking question or call to action.";
       break;
     case ContentType.X_THREAD:
-      formatInstruction = "Structure: X (Twitter) Thread. A series of connected short posts. CRITICAL: Each post MUST be strictly under 280 characters. Separate each tweet with '---' or numbered markers (1/N). Fast-paced, punchy, conversational.";
+      formatInstruction = "Structure: X (Twitter) Thread. A series of connected short posts. CRITICAL constraint: Each individual post MUST be strictly under 280 characters. Use '---' or '(1/N)' to separate tweets clearly. Tone: Fast-paced, punchy, conversational. No long paragraphs.";
       break;
     case ContentType.THREADS:
-      formatInstruction = "Structure: Threads Post. Conversational, stream-of-consciousness style. CRITICAL: Keep total length under 500 characters if possible. If the topic is deep, split into a numbered thread (e.g. 1/3, 2/3). Casual, inviting, no hashtags in body.";
+      formatInstruction = "Structure: Threads Post. Conversational, stream-of-consciousness style. CRITICAL constraint: Total length MUST be under 500 characters. If the topic requires more depth, split into a numbered thread (e.g., 1/3, 2/3). Casual, inviting, no hashtags in body.";
       break;
     case ContentType.YOUTUBE_SCRIPT:
       formatInstruction = "Structure: YouTube Video Script (Long-form). Include [Intro], [Body], and [Outro]. Use spoken language, colloquialisms, and indicate visual cues if necessary (e.g., [Cut to B-Roll]).";
