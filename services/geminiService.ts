@@ -341,84 +341,119 @@ const detectPlatform = (url: string): PlatformType => {
 };
 
 /**
- * CLIENT-SIDE YOUTUBE SCRAPER (Proxy Method)
- * This bypasses the need for an official API Key and Google Search Grounding limits.
+ * UPDATED: CLIENT-SIDE YOUTUBE SCRAPER (Proxy Method)
+ * Try to get Transcript. If fails, try to get Metadata (Title/Desc) from HTML.
+ * This ensures we get SOMETHING even if the API Key is invalid or captions are missing.
  */
-const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
-  try {
-    const proxyList = [
-      (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-      (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}` 
-    ];
+const scrapeYoutubeData = async (videoId: string): Promise<{ title: string; content: string; isTranscript: boolean }> => {
+  const proxyList = [
+    (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}` 
+  ];
 
-    let html = "";
-    let lastError;
+  let html = "";
+  let lastError;
 
-    for (const makeProxyUrl of proxyList) {
-      try {
-        const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
-        const response = await fetch(makeProxyUrl(videoUrl));
-        if (!response.ok) throw new Error(`Proxy error: ${response.status}`);
-        html = await response.text();
-        if (html.includes("captionTracks")) break; 
-      } catch (e) {
-        lastError = e;
-        continue;
-      }
+  // 1. Fetch Video Page HTML
+  for (const makeProxyUrl of proxyList) {
+    try {
+      const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      const response = await fetch(makeProxyUrl(videoUrl));
+      if (!response.ok) throw new Error(`Proxy error: ${response.status}`);
+      html = await response.text();
+      if (html.length > 1000) break; // Valid HTML fetch
+    } catch (e) {
+      lastError = e;
+      continue;
     }
+  }
 
-    if (!html) throw lastError || new Error("Failed to fetch video page via proxy");
+  if (!html) throw lastError || new Error("Failed to fetch video page via proxy");
 
-    // Extract Caption Tracks JSON
+  // 2. Try Extracting Transcript
+  try {
     const captionsRegex = /"captionTracks":\s*(\[.*?\])/;
     const match = captionsRegex.exec(html);
 
-    if (!match) {
-      throw new Error("No caption tracks found. The video might not have subtitles.");
+    if (match) {
+      const tracks = JSON.parse(match[1]);
+      const preferredLang = 'ko'; 
+      const track = tracks.find((t: any) => t.languageCode === preferredLang) || 
+                    tracks.find((t: any) => t.languageCode === 'en') || 
+                    tracks[0];
+
+      if (track && track.baseUrl) {
+        // Fetch Transcript XML
+        const transcriptUrl = track.baseUrl;
+        let transcriptXml = "";
+        
+        for (const makeProxyUrl of proxyList) {
+          try {
+            const response = await fetch(makeProxyUrl(transcriptUrl));
+            if (!response.ok) continue;
+            transcriptXml = await response.text();
+            if (transcriptXml.includes("<transcript>")) break;
+          } catch (e) { continue; }
+        }
+
+        if (transcriptXml) {
+          // Parse XML to Text
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(transcriptXml, "text/xml");
+          const texts = xmlDoc.getElementsByTagName("text");
+
+          let fullTranscript = "";
+          for (let i = 0; i < texts.length; i++) {
+            const line = texts[i].textContent;
+            // Safety: Limit transcript length to ~100k chars to prevent memory issues with 10h+ videos
+            if (line && fullTranscript.length < 100000) {
+                fullTranscript += line + " ";
+            }
+          }
+          
+          if (fullTranscript.trim().length > 0) {
+             const titleMatch = html.match(/<meta name="title" content="(.*?)">/);
+             const title = titleMatch ? titleMatch[1] : `YouTube Video (${videoId})`;
+             
+             return {
+                 title: title,
+                 content: fullTranscript.trim(),
+                 isTranscript: true
+             };
+          }
+        }
+      }
     }
-
-    const tracks = JSON.parse(match[1]);
-    const preferredLang = 'ko'; 
-    const track = tracks.find((t: any) => t.languageCode === preferredLang) || 
-                  tracks.find((t: any) => t.languageCode === 'en') || 
-                  tracks[0];
-
-    if (!track || !track.baseUrl) {
-      throw new Error("No usable subtitle track URL found.");
-    }
-
-    // Fetch Transcript XML
-    const transcriptUrl = track.baseUrl;
-    let transcriptXml = "";
-    
-    for (const makeProxyUrl of proxyList) {
-      try {
-        const response = await fetch(makeProxyUrl(transcriptUrl));
-        if (!response.ok) continue;
-        transcriptXml = await response.text();
-        if (transcriptXml.includes("<transcript>")) break;
-      } catch (e) { continue; }
-    }
-
-    if (!transcriptXml) throw new Error("Failed to fetch transcript XML.");
-
-    // Parse XML to Text
-    const parser = new DOMParser();
-    const xmlDoc = parser.parseFromString(transcriptXml, "text/xml");
-    const texts = xmlDoc.getElementsByTagName("text");
-
-    let fullTranscript = "";
-    for (let i = 0; i < texts.length; i++) {
-      const line = texts[i].textContent;
-      if (line) fullTranscript += line + " ";
-    }
-
-    return fullTranscript.trim();
-
-  } catch (error: any) {
-    console.warn("Manual YouTube Scraping Failed:", error);
-    throw error;
+  } catch (e) {
+    console.warn("Transcript extraction failed, falling back to metadata scraping", e);
   }
+
+  // 3. Fallback: Extract Metadata from HTML (Title & Description)
+  // This works even if API Key is invalid and Captions are missing.
+  try {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      
+      const title = doc.querySelector('meta[name="title"]')?.getAttribute('content') || 
+                    doc.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
+                    `YouTube Video (${videoId})`;
+                    
+      const description = doc.querySelector('meta[name="description"]')?.getAttribute('content') || 
+                          doc.querySelector('meta[property="og:description"]')?.getAttribute('content') ||
+                          "";
+
+      // If we got at least a title, return it
+      if (title) {
+          return {
+              title: title,
+              content: `[NOTE: 자막이 없어 영상 설명(Metadata)을 가져왔습니다.]\n\nTitle: ${title}\n\nDescription:\n${description}`,
+              isTranscript: false
+          };
+      }
+  } catch (e) {
+      console.warn("Metadata scraping failed", e);
+  }
+
+  throw new Error("Could not scrape Transcript or Metadata from YouTube page.");
 };
 
 /**
@@ -442,6 +477,9 @@ const fetchYoutubeApiMetadata = async (videoId: string): Promise<{title: string,
       const res = await fetch(url);
       
       if (!res.ok) {
+        if (res.status === 403) {
+            throw new Error(`YouTube API Error: 403 (Google Cloud Console에서 해당 키의 'YouTube Data API v3' 권한을 활성화해야 합니다)`);
+        }
         throw new Error(`YouTube API Error: ${res.status} (Key likely invalid or missing YouTube Data API v3 scope)`);
       }
       
@@ -475,36 +513,38 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
       const videoId = u.searchParams.get('v');
       
       if (videoId) {
-         // 1. Try Direct Scraping (Best Quality - Transcript)
+         // 1. Try Scraping (Transcript OR Metadata) - No API Key needed
          try {
-             const transcriptText = await fetchYoutubeTranscript(videoId);
-             if (transcriptText.length > 50) {
-                return {
-                   title: `[YouTube Transcript] Video ID: ${videoId}`,
-                   content: transcriptText,
-                   links: [url]
-                };
-             }
+             const scrapedData = await scrapeYoutubeData(videoId);
+             
+             // If we got transcript, great. If only metadata, warn user but proceed.
+             const disclaimer = scrapedData.isTranscript 
+                ? `[YouTube Transcript] Video ID: ${videoId}` 
+                : `[YouTube Metadata] Video ID: ${videoId} (자막 미지원)`;
+
+             return {
+                 title: scrapedData.title,
+                 content: scrapedData.content,
+                 links: [url]
+             };
          } catch (scrapeError) {
-             console.warn("Scraping failed, attempting API fallback...", scrapeError);
+             console.warn("Scraping failed entirely, attempting API fallback...", scrapeError);
          }
 
-         // 2. Try Official API Metadata (Backup Quality - No Lying)
+         // 2. Try Official API Metadata (Last Resort)
          try {
              const meta = await fetchYoutubeApiMetadata(videoId);
-             // Warn user that this is metadata, not transcript
-             const disclaimer = `[NOTE: 자막(Transcript)을 추출할 수 없어 영상 메타데이터(설명란)로 대체합니다. ${isStyle ? '스타일 분석 정확도가 낮을 수 있습니다.' : '핵심 내용이 일부 누락될 수 있습니다.'}]\n\n`;
+             const disclaimer = `[NOTE: 스크래핑 실패로 공식 API를 통해 메타데이터를 가져왔습니다.]\n\n`;
              return {
                  title: meta.title,
                  content: `${disclaimer}Title: ${meta.title}\nDescription: ${meta.description}`,
                  links: [url]
              };
-         } catch (apiError) {
+         } catch (apiError: any) {
              console.warn("API Metadata failed", apiError);
+             // Combined Error Message
+             throw new Error(`YOUTUBE_ACCESS_FAILED: 영상 접근 실패.\n1. 자막이 없거나 스크래핑이 차단됨.\n2. API 키 오류: ${apiError.message}`);
          }
-
-         // 3. Fail Explicitly (Do NOT Fallback to Search/Hallucination)
-         throw new Error("YOUTUBE_ACCESS_FAILED: 자막을 가져올 수 없으며, API 메타데이터 접근도 실패했습니다. (YouTube Data API v3 활성화 또는 키 확인 필요)");
       }
   }
   
