@@ -10,7 +10,7 @@ const dbConfig = {
   hasDeepAnalysis: true,   // profiles.deep_analysis 지원 여부
   
   // Data Type Capability
-  useIsoDate: true,        // true = ISO String (timestamptz), false = Epoch Number (bigint)
+  useIsoDate: false,        // Default to False (Epoch BigInt) based on error 'invalid input syntax for type bigint'
   
   // State
   isInitialized: false

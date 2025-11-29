@@ -343,32 +343,42 @@ const detectPlatform = (url: string): PlatformType => {
 /**
  * UPDATED: CLIENT-SIDE YOUTUBE SCRAPER (Proxy Method)
  * Try to get Transcript. If fails, try to get Metadata (Title/Desc) from HTML.
- * This ensures we get SOMETHING even if the API Key is invalid or captions are missing.
+ * Uses multiple proxies for redundancy.
  */
 const scrapeYoutubeData = async (videoId: string): Promise<{ title: string; content: string; isTranscript: boolean }> => {
   const proxyList = [
+    (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
     (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-    (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}` 
+    (url: string) => `https://thingproxy.freeboard.io/fetch/${url}`
   ];
 
   let html = "";
   let lastError;
 
-  // 1. Fetch Video Page HTML
+  // 1. Fetch Video Page HTML with proxy rotation
   for (const makeProxyUrl of proxyList) {
     try {
       const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
-      const response = await fetch(makeProxyUrl(videoUrl));
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s Timeout
+
+      const response = await fetch(makeProxyUrl(videoUrl), { 
+          signal: controller.signal,
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36' }
+      });
+      clearTimeout(timeoutId);
+
       if (!response.ok) throw new Error(`Proxy error: ${response.status}`);
       html = await response.text();
       if (html.length > 1000) break; // Valid HTML fetch
     } catch (e) {
+      console.warn("Proxy fetch failed, trying next...", e);
       lastError = e;
       continue;
     }
   }
 
-  if (!html) throw lastError || new Error("Failed to fetch video page via proxy");
+  if (!html) throw lastError || new Error("Failed to fetch video page via proxies");
 
   // 2. Try Extracting Transcript
   try {
@@ -389,7 +399,10 @@ const scrapeYoutubeData = async (videoId: string): Promise<{ title: string; cont
         
         for (const makeProxyUrl of proxyList) {
           try {
-            const response = await fetch(makeProxyUrl(transcriptUrl));
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+            const response = await fetch(makeProxyUrl(transcriptUrl), { signal: controller.signal });
+            clearTimeout(timeoutId);
             if (!response.ok) continue;
             transcriptXml = await response.text();
             if (transcriptXml.includes("<transcript>")) break;
