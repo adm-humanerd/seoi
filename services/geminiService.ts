@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
+import { supabase } from "./supabaseClient.ts";
 // @ts-ignore
 import mammoth from "mammoth";
 // @ts-ignore
@@ -145,6 +146,11 @@ const validateFileSignature = async (file: File): Promise<boolean> => {
         // For other images, we rely on browser MIME detection for now to avoid blocking valid but rare formats
         resolve(true); 
       }
+      // Video/Audio
+      else if (type.startsWith('audio/') || type.startsWith('video/')) {
+         // Basic check for media files - accepting them for now as Gemini can handle them
+         resolve(true);
+      }
       // Text files have no specific magic number, usually accepted if not binary
       else {
         resolve(true);
@@ -215,14 +221,30 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       return { title: file.name, content: response.text || "" };
     }
 
-    // 4. Handle DOCX
+    // 4. Handle Audio/Video (Multimodal)
+    else if (fileType.startsWith('audio/') || fileType.startsWith('video/')) {
+      const base64 = await fileToBase64(file);
+      // Determine model based on complexity - Pro is better for long audio context
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash', // Flash is good for audio
+        contents: {
+          parts: [
+            { inlineData: { mimeType: fileType, data: base64 } },
+            { text: "Listen to this audio/video carefully. Provide a full verbatim transcript of what is being said. If there are multiple speakers, distinguish them. Also note the tone and emotion." }
+          ]
+        }
+      });
+      return { title: file.name, content: response.text || "" };
+    }
+
+    // 5. Handle DOCX
     else if (fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
       const arrayBuffer = await file.arrayBuffer();
       const result = await mammoth.extractRawText({ arrayBuffer });
       return { title: file.name, content: result.value || "" };
     }
 
-    // 5. Handle PPTX
+    // 6. Handle PPTX
     else if (fileType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation') {
       const arrayBuffer = await file.arrayBuffer();
       const zip = new JSZip();
@@ -254,7 +276,7 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       return { title: file.name, content: slidesText.join("\n\n") || "" };
     }
 
-    // 6. Handle JSON
+    // 7. Handle JSON
     else if (fileType === 'application/json' || file.name.toLowerCase().endsWith('.json')) {
       const text = await readFileAsText(file);
       try {
@@ -267,7 +289,7 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
       }
     }
 
-    // 7. Fallback Text
+    // 8. Fallback Text
     else {
       const text = await readFileAsText(file);
       return { title: file.name, content: text };
@@ -341,180 +363,6 @@ const detectPlatform = (url: string): PlatformType => {
 };
 
 /**
- * UPDATED: CLIENT-SIDE YOUTUBE SCRAPER (Proxy Method)
- * Try to get Transcript. If fails, try to get Metadata (Title/Desc) from HTML.
- * Uses multiple proxies for redundancy.
- */
-const scrapeYoutubeData = async (videoId: string): Promise<{ title: string; content: string; isTranscript: boolean }> => {
-  // REMOVED 'thingproxy' because it is down/unreliable.
-  const proxyList = [
-    (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
-    (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
-  ];
-
-  let html = "";
-  let lastError;
-
-  // 1. Fetch Video Page HTML with proxy rotation
-  for (const makeProxyUrl of proxyList) {
-    try {
-      const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s Timeout
-
-      const response = await fetch(makeProxyUrl(videoUrl), { 
-          signal: controller.signal,
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36' }
-      });
-      clearTimeout(timeoutId);
-
-      if (!response.ok) throw new Error(`Proxy error: ${response.status}`);
-      html = await response.text();
-      if (html.length > 1000) break; // Valid HTML fetch
-    } catch (e) {
-      console.warn("Proxy fetch failed, trying next...", e);
-      lastError = e;
-      continue;
-    }
-  }
-
-  if (!html) throw lastError || new Error("Failed to fetch video page via proxies");
-
-  // 2. Try Extracting Transcript
-  try {
-    const captionsRegex = /"captionTracks":\s*(\[.*?\])/;
-    const match = captionsRegex.exec(html);
-
-    if (match) {
-      const tracks = JSON.parse(match[1]);
-      const preferredLang = 'ko'; 
-      const track = tracks.find((t: any) => t.languageCode === preferredLang) || 
-                    tracks.find((t: any) => t.languageCode === 'en') || 
-                    tracks[0];
-
-      if (track && track.baseUrl) {
-        // Fetch Transcript XML
-        const transcriptUrl = track.baseUrl;
-        let transcriptXml = "";
-        
-        for (const makeProxyUrl of proxyList) {
-          try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 5000);
-            const response = await fetch(makeProxyUrl(transcriptUrl), { signal: controller.signal });
-            clearTimeout(timeoutId);
-            if (!response.ok) continue;
-            transcriptXml = await response.text();
-            if (transcriptXml.includes("<transcript>")) break;
-          } catch (e) { continue; }
-        }
-
-        if (transcriptXml) {
-          // Parse XML to Text
-          const parser = new DOMParser();
-          const xmlDoc = parser.parseFromString(transcriptXml, "text/xml");
-          const texts = xmlDoc.getElementsByTagName("text");
-
-          let fullTranscript = "";
-          for (let i = 0; i < texts.length; i++) {
-            const line = texts[i].textContent;
-            // Safety: Limit transcript length to ~100k chars to prevent memory issues with 10h+ videos
-            if (line && fullTranscript.length < 100000) {
-                fullTranscript += line + " ";
-            }
-          }
-          
-          if (fullTranscript.trim().length > 0) {
-             const titleMatch = html.match(/<meta name="title" content="(.*?)">/);
-             const title = titleMatch ? titleMatch[1] : `YouTube Video (${videoId})`;
-             
-             return {
-                 title: title,
-                 content: fullTranscript.trim(),
-                 isTranscript: true
-             };
-          }
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Transcript extraction failed, falling back to metadata scraping", e);
-  }
-
-  // 3. Fallback: Extract Metadata from HTML (Title & Description)
-  // This works even if API Key is invalid and Captions are missing.
-  try {
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      
-      const title = doc.querySelector('meta[name="title"]')?.getAttribute('content') || 
-                    doc.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
-                    "";
-                    
-      const description = doc.querySelector('meta[name="description"]')?.getAttribute('content') || 
-                          doc.querySelector('meta[property="og:description"]')?.getAttribute('content') ||
-                          "";
-
-      // CRITICAL: Filter out generic "YouTube" titles that mean bot detection page or consent page
-      if (title && title.trim() !== "YouTube" && !title.includes("Before you continue")) {
-          return {
-              title: title,
-              content: `[NOTE: 자막이 없어 영상 설명(Metadata)을 가져왔습니다.]\n\nTitle: ${title}\n\nDescription:\n${description}`,
-              isTranscript: false
-          };
-      }
-  } catch (e) {
-      console.warn("Metadata scraping failed", e);
-  }
-
-  throw new Error("Could not scrape Transcript or Metadata from YouTube page.");
-};
-
-/**
- * OFFICIAL YOUTUBE API METADATA FETCH
- * Used as a fallback when scraping fails to prevent hallucination.
- * Uses YOUTUBE_API_KEY if available, else API_KEY.
- */
-const fetchYoutubeApiMetadata = async (videoId: string): Promise<{title: string, description: string}> => {
-    // 1. Prioritize YOUTUBE_API_KEY, fallback to generic API_KEY
-    // @ts-ignore
-    const youtubeKey = process.env.YOUTUBE_API_KEY;
-    // @ts-ignore
-    const geminiKey = process.env.API_KEY;
-    
-    const apiKey = youtubeKey || geminiKey;
-
-    console.log(`[YouTube API] Using key: ${youtubeKey ? 'YOUTUBE_API_KEY (Specific)' : 'API_KEY (Fallback)'} ...${apiKey?.slice(-4)}`);
-
-    if (!apiKey) throw new Error("YouTube API Key not configured (YOUTUBE_API_KEY or API_KEY missing)");
-
-    try {
-      const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${apiKey}`;
-      const res = await fetch(url);
-      
-      if (!res.ok) {
-        if (res.status === 403) {
-            throw new Error(`YouTube API Error: 403 (Google Cloud Console에서 해당 키의 'YouTube Data API v3' 권한을 활성화해야 합니다)`);
-        }
-        throw new Error(`YouTube API Error: ${res.status} (Key likely invalid or missing YouTube Data API v3 scope)`);
-      }
-      
-      const data = await res.json();
-      if (!data.items || data.items.length === 0) {
-        throw new Error("Video not found via API");
-      }
-      
-      const snippet = data.items[0].snippet;
-      return {
-          title: snippet.title,
-          description: snippet.description || "No description available."
-      };
-    } catch (e: any) {
-      console.error("Official YouTube API Call Failed:", e.message);
-      throw e;
-    }
-}
-
-/**
  * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
  */
 export const extractContentFromUrl = async (rawUrl: string, category: SourceCategory = 'KNOWLEDGE'): Promise<{ title: string; content: string; links: string[] }> => {
@@ -522,51 +370,34 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
   const platform = detectPlatform(url);
   const isStyle = category === 'STYLE';
   
-  // --- YOUTUBE SPECIAL LOGIC (STRICT ANTI-HALLUCINATION) ---
+  // --- YOUTUBE SPECIAL LOGIC (EDGE FUNCTION) ---
   if (platform === 'YOUTUBE') {
       const u = new URL(url);
       const videoId = u.searchParams.get('v');
       
       if (videoId) {
-         // 1. Try Scraping (Transcript OR Metadata) - No API Key needed
          try {
-             const scrapedData = await scrapeYoutubeData(videoId);
-             
-             // If we got transcript, great. If only metadata, warn user but proceed.
-             const disclaimer = scrapedData.isTranscript 
-                ? `[YouTube Transcript] Video ID: ${videoId}` 
-                : `[YouTube Metadata] Video ID: ${videoId} (자막 미지원)`;
+             console.log(`[YouTube] Invoking Edge Function for ${videoId}`);
+             const { data, error } = await supabase.functions.invoke('get-transcript', {
+               body: { videoId }
+             });
+
+             if (error) throw error;
+             if (data.error) throw new Error(data.error);
 
              return {
-                 title: scrapedData.title,
-                 content: scrapedData.content,
+                 title: data.title,
+                 content: data.content,
                  links: [url]
              };
-         } catch (scrapeError) {
-             console.warn("Scraping failed entirely or returned generic page, attempting API fallback...", scrapeError);
-         }
-
-         // 2. Try Official API Metadata (Last Resort)
-         try {
-             const meta = await fetchYoutubeApiMetadata(videoId);
-             const disclaimer = `[SYSTEM: 자막 추출 실패 (프록시 차단/자막 없음). API로 정확한 메타데이터를 대신 가져왔습니다.]\n\n`;
-             return {
-                 title: meta.title,
-                 content: `${disclaimer}Title: ${meta.title}\nDescription: ${meta.description}`,
-                 links: [url]
-             };
-         } catch (apiError: any) {
-             console.warn("API Metadata failed", apiError);
-             
-             // 3. Fallback to Grounding (Search for Transcript)
-             // If API fails (no key), ask Gemini to FIND the transcript text online.
-             console.log("Attempting Grounding search for transcript...");
-             // We let it fall through to the default prompt logic below, but override the instruction
+         } catch (edgeError: any) {
+             console.error("Edge Function Failed:", edgeError);
+             throw new Error(`YOUTUBE_ACCESS_FAILED: 영상 분석에 실패했습니다. (Edge Function Error: ${edgeError.message})`);
          }
       }
   }
   
-  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS & YOUTUBE FALLBACK) ---
+  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS) ---
   
   let instruction = "";
   
@@ -575,17 +406,6 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
     : "Your GOAL is to extract 'Knowledge'. Get the key facts, detailed explanations, and arguments. A detailed summary is acceptable if verbatim text is unavailable.";
 
   switch (platform) {
-    case 'YOUTUBE':
-        // Only hits here if scraping AND API failed.
-        instruction = `
-          Target: YouTube Video ID ${cleanUrl(rawUrl).split('v=')[1] || ''}.
-          Task: Search Google for the **TRANSCRIPT**, **SCRIPT**, or **SUBTITLES** of this video.
-          If found, extract the spoken text VERBATIM.
-          If NO transcript is found, extract a detailed summary of the video content from reviews or articles.
-          ${styleFocus}
-        `;
-        break;
-        
     case 'NAVER_BLOG':
     case 'TISTORY':
     case 'BRUNCH':
