@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
       'process.env': JSON.stringify({
         // Fix: Explicitly map API_KEY so it's accessible as process.env.API_KEY in the app
         API_KEY: env.API_KEY || env.VITE_API_KEY || env.GOOGLE_API_KEY || env.GEMINI_API_KEY || '',
+        YOUTUBE_API_KEY: env.YOUTUBE_API_KEY || env.VITE_YOUTUBE_API_KEY || '',
         SUPABASE_URL: env.SUPABASE_URL || env.VITE_SUPABASE_URL || '',
         SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
         PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN || env.VITE_PADDLE_CLIENT_TOKEN || ''

@@ -483,6 +483,8 @@ const fetchYoutubeApiMetadata = async (videoId: string): Promise<{title: string,
     
     const apiKey = youtubeKey || geminiKey;
 
+    console.log(`[YouTube API] Using key: ${youtubeKey ? 'YOUTUBE_API_KEY (Specific)' : 'API_KEY (Fallback)'} ...${apiKey?.slice(-4)}`);
+
     if (!apiKey) throw new Error("YouTube API Key not configured (YOUTUBE_API_KEY or API_KEY missing)");
 
     try {
