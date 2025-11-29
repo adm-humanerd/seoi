@@ -865,22 +865,22 @@ export const generateContent = async (
       formatInstruction = "Structure: SEO-friendly Blog Post. Use Markdown headers (H1, H2, H3), bullet points, and short paragraphs. Focus on readability and depth.";
       break;
     case ContentType.INSTAGRAM:
-      formatInstruction = "Structure: Instagram Caption. Engaging hook, spacing for readability, emojis, and relevant hashtags at the end. Casual and visual tone.";
+      formatInstruction = "Structure: Instagram Caption. Engaging hook, spacing for readability, emojis, and relevant hashtags at the end. Casual and visual tone. Keep it concise (under 2000 chars).";
       break;
     case ContentType.LINKEDIN:
       formatInstruction = "Structure: LinkedIn Post. Professional yet personal. Use line breaks for readability. Start with a strong hook or insight. End with a thought-provoking question or call to action.";
       break;
     case ContentType.X_THREAD:
-      formatInstruction = "Structure: X (Twitter) Thread. A series of connected short posts. Max 280 chars per post (but provide the full text separated by '---' or numbering). Fast-paced, punchy, conversational.";
+      formatInstruction = "Structure: X (Twitter) Thread. A series of connected short posts. CRITICAL: Each post MUST be strictly under 280 characters. Separate each tweet with '---' or numbered markers (1/N). Fast-paced, punchy, conversational.";
       break;
     case ContentType.THREADS:
-      formatInstruction = "Structure: Threads Post. Conversational, stream-of-consciousness style. Slightly longer than X but shorter than a blog. Casual and inviting engagement.";
+      formatInstruction = "Structure: Threads Post. Conversational, stream-of-consciousness style. CRITICAL: Keep total length under 500 characters if possible. If the topic is deep, split into a numbered thread (e.g. 1/3, 2/3). Casual, inviting, no hashtags in body.";
       break;
     case ContentType.YOUTUBE_SCRIPT:
       formatInstruction = "Structure: YouTube Video Script (Long-form). Include [Intro], [Body], and [Outro]. Use spoken language, colloquialisms, and indicate visual cues if necessary (e.g., [Cut to B-Roll]).";
       break;
     case ContentType.SHORT_FORM_SCRIPT:
-      formatInstruction = "Structure: Short-form Video Script (TikTok/Reels/Shorts). Under 60 seconds reading time. Fast-paced. Hook in the first 3 seconds. Visual descriptions in brackets. Very colloquial.";
+      formatInstruction = "Structure: Short-form Video Script (TikTok/Reels/Shorts). Under 60 seconds reading time (approx 150-200 words). Fast-paced. Hook in the first 3 seconds. Visual descriptions in brackets. Very colloquial.";
       break;
     case ContentType.PODCAST_SCRIPT:
       formatInstruction = "Structure: Podcast Script/Outline. Audio-first format. Conversational, natural flow, pauses, and clear structure for listening. Use spoken grammar.";

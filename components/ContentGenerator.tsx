@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -538,17 +537,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
            </div>
 
            {/* Main Editor Area */}
-           <div className="flex-1 flex flex-col relative bg-[#FAFAFA]">
-              <div className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 flex flex-col h-full">
-                 <div className="bg-white rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col relative overflow-hidden">
+           <div className="flex-1 flex flex-col relative bg-[#FAFAFA] min-h-0">
+              <div className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 flex flex-col h-full min-h-0">
+                 <div className="bg-white rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col relative overflow-hidden h-full">
                     {/* Toolbar */}
                     <div className="px-6 py-3 border-b border-slate-50 bg-white flex gap-2 items-center text-xs text-slate-400">
                        <span className="font-bold text-brand-black px-2 py-1 bg-slate-100 rounded flex items-center gap-2">
                           {currentTypeInfo.icon}
                           {currentTypeInfo.label}
                        </span>
-                       <span>•</span>
-                       <span>Tiptap Editor</span>
                        {isUploading && <span className="ml-auto text-brand-sage animate-pulse">이미지 업로드 중...</span>}
                     </div>
                     
@@ -558,7 +555,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                           {renderSkeleton()}
                        </div>
                     ) : (
-                       <div className="flex-1 p-6 md:p-10 overflow-y-auto custom-scrollbar">
+                       <div className="flex-1 p-6 md:p-10 overflow-y-auto custom-scrollbar relative">
                           {editor && (
                             <>
                               <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex items-center gap-1 bg-white border border-slate-200 shadow-xl rounded-lg p-1">
