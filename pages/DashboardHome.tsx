@@ -1,4 +1,5 @@
-import React from 'react';
+
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile, SourceMaterial, GeneratedContent } from '../types.ts';
 
@@ -14,6 +15,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
    recentHistory 
 }) => {
    
+   // Filter Sources based on Active Profile
+   const filteredSources = useMemo(() => {
+      if (!activeProfile?.id) return recentSources;
+      return recentSources.filter(source => source.metadata?.profileId === activeProfile.id);
+   }, [recentSources, activeProfile]);
+
+   // Filter History based on Active Profile
+   const filteredHistory = useMemo(() => {
+      if (!activeProfile?.id) return recentHistory;
+      return recentHistory.filter(item => item.profileId === activeProfile.id);
+   }, [recentHistory, activeProfile]);
+
    // Helper: Format relative time
    const getRelativeTime = (timestamp: number) => {
       const diff = Date.now() - timestamp;
@@ -117,7 +130,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   </div>
                   
                   <div className="space-y-3">
-                     {recentSources.slice(0, 3).map(source => (
+                     {filteredSources.slice(0, 3).map(source => (
                         <div key={source.id} className="group bg-white p-4 rounded-2xl border border-slate-100 hover:border-slate-200 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.04)] transition-all flex items-center justify-between cursor-default">
                            <div className="flex items-center gap-3 min-w-0 overflow-hidden">
                               <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-110 ${source.type === 'file' ? 'bg-orange-50 text-orange-500' : 'bg-blue-50 text-blue-500'}`}>
@@ -144,9 +157,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                            </Link>
                         </div>
                      ))}
-                     {recentSources.length === 0 && (
+                     {filteredSources.length === 0 && (
                         <div className="p-8 text-center border-2 border-dashed border-slate-100 rounded-2xl bg-slate-50/30">
-                           <p className="text-xs text-slate-400 mb-2 font-medium">등록된 지식 소스가 없습니다.</p>
+                           <p className="text-xs text-slate-400 mb-2 font-medium">이 페르소나에 등록된 소스가 없습니다.</p>
                            <Link to="/app/sources" className="text-[10px] font-bold text-brand-sage bg-brand-sage/10 px-3 py-1.5 rounded-full hover:bg-brand-sage hover:text-white transition-all">소스 추가하기</Link>
                         </div>
                      )}
@@ -164,7 +177,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   </div>
 
                   <div className="space-y-3">
-                     {recentHistory.slice(0, 3).map(item => (
+                     {filteredHistory.slice(0, 3).map(item => (
                         <Link to="/app/history" key={item.id} className="group block bg-white p-4 rounded-2xl border border-slate-100 hover:border-brand-sage/30 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.04)] hover:-translate-y-0.5 transition-all">
                            <div className="flex justify-between items-start mb-2">
                               <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-slate-50 text-slate-500 rounded border border-slate-100 group-hover:bg-brand-black group-hover:text-white group-hover:border-transparent transition-colors">
@@ -182,9 +195,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                            </p>
                         </Link>
                      ))}
-                     {recentHistory.length === 0 && (
+                     {filteredHistory.length === 0 && (
                         <div className="p-8 text-center border-2 border-dashed border-slate-100 rounded-2xl bg-slate-50/30">
-                           <p className="text-xs text-slate-400 font-medium">아직 작성된 글이 없습니다.</p>
+                           <p className="text-xs text-slate-400 font-medium">이 페르소나로 작성된 글이 없습니다.</p>
                         </div>
                      )}
                   </div>
