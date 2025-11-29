@@ -346,10 +346,10 @@ const detectPlatform = (url: string): PlatformType => {
  * Uses multiple proxies for redundancy.
  */
 const scrapeYoutubeData = async (videoId: string): Promise<{ title: string; content: string; isTranscript: boolean }> => {
+  // REMOVED 'thingproxy' because it is down/unreliable.
   const proxyList = [
     (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
-    (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-    (url: string) => `https://thingproxy.freeboard.io/fetch/${url}`
+    (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
   ];
 
   let html = "";
@@ -557,13 +557,16 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
              };
          } catch (apiError: any) {
              console.warn("API Metadata failed", apiError);
-             // Combined Error Message
-             throw new Error(`YOUTUBE_ACCESS_FAILED: 영상 접근 실패.\n1. 자막이 없거나 스크래핑이 차단됨.\n2. API 키 오류: ${apiError.message}`);
+             
+             // 3. Fallback to Grounding (Search for Transcript)
+             // If API fails (no key), ask Gemini to FIND the transcript text online.
+             console.log("Attempting Grounding search for transcript...");
+             // We let it fall through to the default prompt logic below, but override the instruction
          }
       }
   }
   
-  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS) ---
+  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS & YOUTUBE FALLBACK) ---
   
   let instruction = "";
   
@@ -572,8 +575,17 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
     : "Your GOAL is to extract 'Knowledge'. Get the key facts, detailed explanations, and arguments. A detailed summary is acceptable if verbatim text is unavailable.";
 
   switch (platform) {
-    // YouTube removed from here to prevent search fallback hallucination
-    
+    case 'YOUTUBE':
+        // Only hits here if scraping AND API failed.
+        instruction = `
+          Target: YouTube Video ID ${cleanUrl(rawUrl).split('v=')[1] || ''}.
+          Task: Search Google for the **TRANSCRIPT**, **SCRIPT**, or **SUBTITLES** of this video.
+          If found, extract the spoken text VERBATIM.
+          If NO transcript is found, extract a detailed summary of the video content from reviews or articles.
+          ${styleFocus}
+        `;
+        break;
+        
     case 'NAVER_BLOG':
     case 'TISTORY':
     case 'BRUNCH':
