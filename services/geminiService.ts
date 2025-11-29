@@ -363,41 +363,92 @@ const detectPlatform = (url: string): PlatformType => {
 };
 
 /**
- * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
+ * Extracts content from a URL.
+ * For YouTube: Uses Edge Function Ingest -> Status Polling architecture for long video support.
+ * For others: Uses Gemini Search Grounding.
  */
-export const extractContentFromUrl = async (rawUrl: string, category: SourceCategory = 'KNOWLEDGE'): Promise<{ title: string; content: string; links: string[] }> => {
+export const extractContentFromUrl = async (
+  rawUrl: string, 
+  category: SourceCategory = 'KNOWLEDGE',
+  onProgress?: (status: string) => void
+): Promise<{ title: string; content: string; links: string[] }> => {
   const url = cleanUrl(rawUrl);
   const platform = detectPlatform(url);
   const isStyle = category === 'STYLE';
   
-  // --- YOUTUBE SPECIAL LOGIC (EDGE FUNCTION) ---
+  // --- YOUTUBE SPECIAL LOGIC (LONG VIDEO PIPELINE) ---
   if (platform === 'YOUTUBE') {
       const u = new URL(url);
       const videoId = u.searchParams.get('v');
       
       if (videoId) {
          try {
-             console.log(`[YouTube] Invoking Edge Function for ${videoId}`);
-             const { data, error } = await supabase.functions.invoke('get-transcript', {
-               body: { videoId }
+             // 1. INGEST REQUEST
+             if (onProgress) onProgress("영상 분석 요청 중...");
+             console.log(`[YouTube] Requesting Ingest for ${videoId}`);
+             
+             const { data: ingestData, error: ingestError } = await supabase.functions.invoke('youtube-ingest', {
+               body: { videoUrl: url }
              });
 
-             if (error) throw error;
-             if (data.error) throw new Error(data.error);
+             if (ingestError) throw ingestError;
+             const { jobId } = ingestData;
+             
+             console.log(`[YouTube] Job Started: ${jobId}`);
 
-             return {
-                 title: data.title,
-                 content: data.content,
-                 links: [url]
-             };
+             // 2. STATUS POLLING LOOP
+             let attempts = 0;
+             const maxAttempts = 720; // 1 Hour max (5s interval * 720) - ample time for 3hr videos with parallel workers
+             
+             while (attempts < maxAttempts) {
+                attempts++;
+                await new Promise(resolve => setTimeout(resolve, 5000)); // Poll every 5s
+
+                const { data: statusData, error: statusError } = await supabase.functions.invoke('youtube-status', {
+                   body: { jobId }
+                });
+
+                if (statusError) {
+                   console.warn("Status poll error (retrying):", statusError);
+                   continue; // Retry on network blip
+                }
+
+                const { status, progress, full_text, title, error_text } = statusData;
+
+                if (status === 'done') {
+                   if (onProgress) onProgress("분석 완료!");
+                   return {
+                      title: title || `YouTube Video (${videoId})`,
+                      content: full_text,
+                      links: [url]
+                   };
+                }
+
+                if (status === 'failed') {
+                   throw new Error(`YouTube Analysis Failed: ${error_text || 'Unknown Error'}`);
+                }
+
+                // Update Progress
+                if (onProgress) {
+                   const percent = progress || 0;
+                   onProgress(`영상 분석 중... ${percent}%`);
+                }
+             }
+             
+             throw new Error("Timeout: 영상 분석 시간이 너무 오래 걸립니다.");
+
          } catch (edgeError: any) {
-             console.error("Edge Function Failed:", edgeError);
-             throw new Error(`YOUTUBE_ACCESS_FAILED: 영상 분석에 실패했습니다. (Edge Function Error: ${edgeError.message})`);
+             console.error("Edge Function Pipeline Failed:", edgeError);
+             
+             // Fallback: If edge function fails (e.g. not deployed yet), try Gemini Grounding
+             if (onProgress) onProgress("분석 실패. AI 검색으로 재시도 중...");
+             console.warn("Falling back to Gemini Search Grounding...");
+             // Proceed to default flow below
          }
       }
   }
   
-  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS) ---
+  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS OR FALLBACK) ---
   
   let instruction = "";
   

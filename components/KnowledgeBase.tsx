@@ -173,8 +173,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
        setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
        setProcessingDetail(url);
        try {
-         // Pass the current category (STYLE/KNOWLEDGE) to the extractor
-         const { title, content, links } = await extractContentFromUrl(url, category);
+         // Pass the current category (STYLE/KNOWLEDGE) AND onProgress callback
+         const { title, content, links } = await extractContentFromUrl(
+            url, 
+            category, 
+            (progressMsg) => setProcessingStatus(progressMsg) // Update status with real-time progress
+         );
+         
          // FIX: Use crypto.randomUUID()
          const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
          onAddSource({
@@ -402,8 +407,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                
                {/* Minimal Hints Below Input */}
                <div className="flex gap-3 text-[10px] text-slate-400 px-2 mt-1.5 justify-end opacity-70">
-                  <span className="flex items-center gap-1">📺 YouTube</span>
-                  <span className="flex items-center gap-1">📝 Blog (Naver/Tistory)</span>
+                  <span className="flex items-center gap-1">📺 YouTube (Long Form Supported)</span>
+                  <span className="flex items-center gap-1">📝 Blog</span>
                   <span className="flex items-center gap-1">🐦 SNS</span>
                </div>
             </div>
