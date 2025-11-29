@@ -448,14 +448,14 @@ const scrapeYoutubeData = async (videoId: string): Promise<{ title: string; cont
       
       const title = doc.querySelector('meta[name="title"]')?.getAttribute('content') || 
                     doc.querySelector('meta[property="og:title"]')?.getAttribute('content') ||
-                    `YouTube Video (${videoId})`;
+                    "";
                     
       const description = doc.querySelector('meta[name="description"]')?.getAttribute('content') || 
                           doc.querySelector('meta[property="og:description"]')?.getAttribute('content') ||
                           "";
 
-      // If we got at least a title, return it
-      if (title) {
+      // CRITICAL: Filter out generic "YouTube" titles that mean bot detection page or consent page
+      if (title && title.trim() !== "YouTube" && !title.includes("Before you continue")) {
           return {
               title: title,
               content: `[NOTE: 자막이 없어 영상 설명(Metadata)을 가져왔습니다.]\n\nTitle: ${title}\n\nDescription:\n${description}`,
@@ -541,13 +541,13 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
                  links: [url]
              };
          } catch (scrapeError) {
-             console.warn("Scraping failed entirely, attempting API fallback...", scrapeError);
+             console.warn("Scraping failed entirely or returned generic page, attempting API fallback...", scrapeError);
          }
 
          // 2. Try Official API Metadata (Last Resort)
          try {
              const meta = await fetchYoutubeApiMetadata(videoId);
-             const disclaimer = `[NOTE: 스크래핑 실패로 공식 API를 통해 메타데이터를 가져왔습니다.]\n\n`;
+             const disclaimer = `[SYSTEM: 자막 추출 실패 (프록시 차단/자막 없음). API로 정확한 메타데이터를 대신 가져왔습니다.]\n\n`;
              return {
                  title: meta.title,
                  content: `${disclaimer}Title: ${meta.title}\nDescription: ${meta.description}`,
