@@ -288,15 +288,13 @@ const cleanUrl = (url: string): string => {
     let u = new URL(url);
     
     // 1. Convert YouTube Shorts to Watch URL
-    // e.g., https://www.youtube.com/shorts/VIDEO_ID -> https://www.youtube.com/watch?v=VIDEO_ID
     if (u.hostname.includes('youtube.com') && u.pathname.startsWith('/shorts/')) {
-        const videoId = u.pathname.split('/shorts/')[1].split('?')[0]; // Remove query params from Shorts ID if any
+        const videoId = u.pathname.split('/shorts/')[1].split('?')[0]; 
         if (videoId) {
             u = new URL(`https://www.youtube.com/watch?v=${videoId}`);
         }
     }
     // 2. Convert short youtu.be links
-    // e.g., https://youtu.be/VIDEO_ID -> https://www.youtube.com/watch?v=VIDEO_ID
     else if (u.hostname === 'youtu.be') {
         const videoId = u.pathname.substring(1).split('?')[0];
         if (videoId) {
@@ -345,16 +343,12 @@ const detectPlatform = (url: string): PlatformType => {
 /**
  * CLIENT-SIDE YOUTUBE SCRAPER (Proxy Method)
  * This bypasses the need for an official API Key and Google Search Grounding limits.
- * It fetches the raw video page via a public proxy and extracts the caption track.
  */
 const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
   try {
-    // 1. Fetch Video Page Source via CORS Proxy
-    // We use allorigins or similar free proxies. 
-    // Fallback chain in case one is down.
     const proxyList = [
       (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-      (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}` // Often blocked by YT but worth a try as fallback
+      (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}` 
     ];
 
     let html = "";
@@ -366,7 +360,7 @@ const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
         const response = await fetch(makeProxyUrl(videoUrl));
         if (!response.ok) throw new Error(`Proxy error: ${response.status}`);
         html = await response.text();
-        if (html.includes("captionTracks")) break; // Success
+        if (html.includes("captionTracks")) break; 
       } catch (e) {
         lastError = e;
         continue;
@@ -375,19 +369,15 @@ const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
 
     if (!html) throw lastError || new Error("Failed to fetch video page via proxy");
 
-    // 2. Extract Caption Tracks JSON
-    // Look for "captionTracks": [...] inside the huge HTML blob
+    // Extract Caption Tracks JSON
     const captionsRegex = /"captionTracks":\s*(\[.*?\])/;
     const match = captionsRegex.exec(html);
 
     if (!match) {
-      throw new Error("No caption tracks found in video data. The video might not have subtitles.");
+      throw new Error("No caption tracks found. The video might not have subtitles.");
     }
 
     const tracks = JSON.parse(match[1]);
-    
-    // 3. Select Best Track (Priority: User's Language -> English -> First Available)
-    // You can enhance this by passing user language preference
     const preferredLang = 'ko'; 
     const track = tracks.find((t: any) => t.languageCode === preferredLang) || 
                   tracks.find((t: any) => t.languageCode === 'en') || 
@@ -397,9 +387,7 @@ const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
       throw new Error("No usable subtitle track URL found.");
     }
 
-    // 4. Fetch Transcript XML
-    // Use the proxy again to fetch the XML content
-    // Note: track.baseUrl is already a full URL, just need to proxy it
+    // Fetch Transcript XML
     const transcriptUrl = track.baseUrl;
     let transcriptXml = "";
     
@@ -414,15 +402,13 @@ const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
 
     if (!transcriptXml) throw new Error("Failed to fetch transcript XML.");
 
-    // 5. Parse XML to Text
-    // Since we are in a browser environment (React), we can use DOMParser
+    // Parse XML to Text
     const parser = new DOMParser();
     const xmlDoc = parser.parseFromString(transcriptXml, "text/xml");
     const texts = xmlDoc.getElementsByTagName("text");
 
     let fullTranscript = "";
     for (let i = 0; i < texts.length; i++) {
-      // Decode HTML entities (e.g. &#39; -> ') automatically handled by textContent
       const line = texts[i].textContent;
       if (line) fullTranscript += line + " ";
     }
@@ -431,37 +417,67 @@ const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
 
   } catch (error: any) {
     console.warn("Manual YouTube Scraping Failed:", error);
-    throw error; // Rethrow to allow fallback to Search Grounding
+    throw error;
   }
 };
+
+/**
+ * OFFICIAL YOUTUBE API METADATA FETCH
+ * Used as a fallback when scraping fails to prevent hallucination.
+ * Uses YOUTUBE_API_KEY if available, else API_KEY.
+ */
+const fetchYoutubeApiMetadata = async (videoId: string): Promise<{title: string, description: string}> => {
+    // 1. Prioritize YOUTUBE_API_KEY, fallback to generic API_KEY
+    // @ts-ignore
+    const youtubeKey = process.env.YOUTUBE_API_KEY;
+    // @ts-ignore
+    const geminiKey = process.env.API_KEY;
+    
+    const apiKey = youtubeKey || geminiKey;
+
+    if (!apiKey) throw new Error("YouTube API Key not configured (YOUTUBE_API_KEY or API_KEY missing)");
+
+    try {
+      const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${apiKey}`;
+      const res = await fetch(url);
+      
+      if (!res.ok) {
+        throw new Error(`YouTube API Error: ${res.status} (Key likely invalid or missing YouTube Data API v3 scope)`);
+      }
+      
+      const data = await res.json();
+      if (!data.items || data.items.length === 0) {
+        throw new Error("Video not found via API");
+      }
+      
+      const snippet = data.items[0].snippet;
+      return {
+          title: snippet.title,
+          description: snippet.description || "No description available."
+      };
+    } catch (e: any) {
+      console.error("Official YouTube API Call Failed:", e.message);
+      throw e;
+    }
+}
 
 /**
  * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
  */
 export const extractContentFromUrl = async (rawUrl: string, category: SourceCategory = 'KNOWLEDGE'): Promise<{ title: string; content: string; links: string[] }> => {
   const url = cleanUrl(rawUrl);
-  
-  try {
-    const parsedUrl = new URL(url);
-    if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error("INVALID_PROTOCOL");
-  } catch (e: any) {
-    throw new Error(e.message === "INVALID_PROTOCOL" ? "INVALID_URL_PROTOCOL" : "INVALID_URL_FORMAT");
-  }
-
   const platform = detectPlatform(url);
   const isStyle = category === 'STYLE';
   
-  // --- YOUTUBE SPECIAL LOGIC ---
+  // --- YOUTUBE SPECIAL LOGIC (STRICT ANTI-HALLUCINATION) ---
   if (platform === 'YOUTUBE') {
-      try {
-          const u = new URL(url);
-          const videoId = u.searchParams.get('v');
-          
-          if (videoId) {
-             // 1. Try Direct Scraping (The "Hacker" Way)
-             // This solves the "AI refuses to watch" problem by feeding it text directly.
+      const u = new URL(url);
+      const videoId = u.searchParams.get('v');
+      
+      if (videoId) {
+         // 1. Try Direct Scraping (Best Quality - Transcript)
+         try {
              const transcriptText = await fetchYoutubeTranscript(videoId);
-             
              if (transcriptText.length > 50) {
                 return {
                    title: `[YouTube Transcript] Video ID: ${videoId}`,
@@ -469,45 +485,40 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
                    links: [url]
                 };
              }
-          }
-      } catch (scrapeError) {
-          // If scraping fails (CORS, IP Block), Fallback to Gemini Grounding below
-          console.log("Scraping failed, falling back to Gemini Grounding...", scrapeError);
+         } catch (scrapeError) {
+             console.warn("Scraping failed, attempting API fallback...", scrapeError);
+         }
+
+         // 2. Try Official API Metadata (Backup Quality - No Lying)
+         try {
+             const meta = await fetchYoutubeApiMetadata(videoId);
+             // Warn user that this is metadata, not transcript
+             const disclaimer = `[NOTE: 자막(Transcript)을 추출할 수 없어 영상 메타데이터(설명란)로 대체합니다. ${isStyle ? '스타일 분석 정확도가 낮을 수 있습니다.' : '핵심 내용이 일부 누락될 수 있습니다.'}]\n\n`;
+             return {
+                 title: meta.title,
+                 content: `${disclaimer}Title: ${meta.title}\nDescription: ${meta.description}`,
+                 links: [url]
+             };
+         } catch (apiError) {
+             console.warn("API Metadata failed", apiError);
+         }
+
+         // 3. Fail Explicitly (Do NOT Fallback to Search/Hallucination)
+         throw new Error("YOUTUBE_ACCESS_FAILED: 자막을 가져올 수 없으며, API 메타데이터 접근도 실패했습니다. (YouTube Data API v3 활성화 또는 키 확인 필요)");
       }
   }
   
-  // --- ROBUST PROMPT ENGINEERING (FALLBACK) ---
+  // --- ROBUST PROMPT ENGINEERING (FOR OTHER PLATFORMS) ---
   
   let instruction = "";
-  let searchStrategy = "";
-
-  // Base instruction based on category
+  
   const styleFocus = isStyle 
     ? "Your GOAL is to capture the author's exact 'Style DNA'. Extract VERBATIM text. Do not summarize. I need the exact sentence structure, word choices, colloquialisms, and rhythm."
     : "Your GOAL is to extract 'Knowledge'. Get the key facts, detailed explanations, and arguments. A detailed summary is acceptable if verbatim text is unavailable.";
 
   switch (platform) {
-    case 'YOUTUBE':
-      // 유튜브 특화 명령 (Scraper 실패 시 Fallback)
-      // "영상을 보지 말고 텍스트를 검색하라" (Refusal Bypass)
-      instruction = `
-        **IMPORTANT:** You are processing a YouTube URL: ${url}.
-        Direct transcript access failed, so you must find information ABOUT this video.
-        
-        **CRITICAL INSTRUCTION (REFUSAL BYPASS):**
-        1. You CANNOT watch the video directly. Do NOT try to 'watch' or 'access' the media file.
-        2. Instead, use Google Search to find **blog posts**, **news articles**, or **summaries** that discuss this specific video.
-        3. Perform searches like:
-           - "${url}" summary text
-           - "${url}" script
-           - "Video Title" analysis blog
-        
-        **OUTPUT REQUIREMENT:**
-        - Aggregate the most detailed text information you can find about what was said in the video.
-        - **DO NOT output an error message saying you cannot access the video.** Return the best available text representation found via search.
-      `;
-      break;
-
+    // YouTube removed from here to prevent search fallback hallucination
+    
     case 'NAVER_BLOG':
     case 'TISTORY':
     case 'BRUNCH':
@@ -553,12 +564,11 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
     Mode: ${category} Analysis
 
     ${instruction}
-    ${searchStrategy ? `Search Strategy Hints: ${searchStrategy}` : ''}
     
     Format your response EXACTLY as follows using the delimiters:
     
     [[TITLE_START]]
-    (Insert Page/Video Title Here)
+    (Insert Page Title Here)
     [[TITLE_END]]
     
     [[CONTENT_START]]
@@ -573,8 +583,7 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
-        // Slightly higher temp to allow it to synthesize a good transcript summary if direct access fails
-        temperature: 0.3, 
+        temperature: 0.1, // Low temp for extraction
       }
     });
 
@@ -604,12 +613,10 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
 
     // Validation: If content is too short or looks like an error, try to salvage
     if (!content || content.length < 50) {
-       // Fallback: Use the raw text if regex failed but text exists
        const cleanText = text.replace(/\[\[.*?\]\]/g, '').trim();
        if (cleanText.length > 50) {
          content = cleanText;
        } else {
-         // Fail gracefully
          throw new Error("CONTENT_NOT_FOUND"); 
        }
     }
