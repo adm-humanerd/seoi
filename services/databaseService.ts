@@ -16,6 +16,78 @@ const dbConfig = {
   isInitialized: false
 };
 
+// --- CORE SCHEMA DEFINITION (For Debugging/Setup) ---
+const CORE_SCHEMA_SQL = `
+-- [Supabase SQL Editor에서 실행] 
+-- 테이블이 없거나 스키마 오류 발생 시 이 스크립트를 실행하여 복구하세요.
+
+-- 1. Profiles (사용자 페르소나)
+create table if not exists public.profiles (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) not null,
+  name text,
+  tone text[],
+  keywords text[],
+  sentence_structure text,
+  target_audience text,
+  analysis_raw text,
+  deep_analysis jsonb,
+  analyzed_at bigint, -- bigint로 설정 (Date.now())
+  created_at bigint
+);
+
+-- 2. Sources (지식/스타일 소스)
+create table if not exists public.sources (
+  id text primary key,
+  user_id uuid references auth.users(id) not null,
+  title text,
+  content text,
+  type text,
+  category text,
+  date_added bigint,
+  last_modified bigint,
+  metadata jsonb
+);
+
+-- 3. History (생성 기록)
+create table if not exists public.history (
+  id text primary key,
+  user_id uuid references auth.users(id) not null,
+  original_topic text,
+  content_type text,
+  content text,
+  created_at bigint,
+  profile_id uuid
+);
+
+-- 4. Feedback (피드백)
+create table if not exists public.feedback (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id),
+  user_email text,
+  responses jsonb,
+  created_at bigint
+);
+
+-- 5. RLS (보안 정책) 활성화 및 설정
+alter table public.profiles enable row level security;
+alter table public.sources enable row level security;
+alter table public.history enable row level security;
+alter table public.feedback enable row level security;
+
+-- 기존 정책 삭제 (중복 방지)
+drop policy if exists "Users can manage own profiles" on public.profiles;
+drop policy if exists "Users can manage own sources" on public.sources;
+drop policy if exists "Users can manage own history" on public.history;
+drop policy if exists "Users can insert feedback" on public.feedback;
+
+-- 새 정책 생성
+create policy "Users can manage own profiles" on public.profiles for all using (auth.uid() = user_id);
+create policy "Users can manage own sources" on public.sources for all using (auth.uid() = user_id);
+create policy "Users can manage own history" on public.history for all using (auth.uid() = user_id);
+create policy "Users can insert feedback" on public.feedback for insert with check (true);
+`;
+
 // --- Helper: Payload Sanitizer ---
 // 현재 DB 설정에 맞춰 데이터를 변환하거나 지원하지 않는 필드를 제거합니다.
 const sanitizePayload = (table: string, payload: any) => {
@@ -100,6 +172,13 @@ const performDbOperation = async (
       attempts++;
       console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
 
+      // 0. Table Missing (42P01)
+      if (error.code === '42P01' || error.message?.includes('relation') && error.message?.includes('does not exist')) {
+         console.warn("%c⚠️ [DB 테이블 누락 감지] 아래 SQL을 복사하여 Supabase SQL Editor에서 실행하세요:", "color: #ff4b4b; font-weight: bold; font-size: 12px;");
+         console.log(CORE_SCHEMA_SQL);
+         if (attempts >= maxAttempts) throw new Error("DB 테이블이 없습니다. 개발자 도구 콘솔의 SQL을 실행해주세요.");
+      }
+
       if (attempts >= maxAttempts) throw error; // Give up
 
       let configChanged = false;
@@ -132,8 +211,8 @@ const performDbOperation = async (
         // Re-sanitize payload with new config and retry
         currentPayload = sanitizePayload(table, payload);
       } else {
-        // Unknown error, cannot heal
-        throw error;
+        // Unknown error, cannot heal, retry anyway in case of transient network issue
+        // But if it's a hard error, it will fail again.
       }
     }
   }
@@ -151,6 +230,7 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
 
   if (error) {
     console.error('Error fetching sources:', error);
+    // Silent fail for fetch, return empty
     return [];
   }
   
