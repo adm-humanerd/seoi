@@ -303,8 +303,12 @@ const cleanUrl = (url: string): string => {
             u = new URL(`https://www.youtube.com/watch?v=${videoId}`);
         }
     }
+    // 3. Handle m.youtube.com
+    else if (u.hostname === 'm.youtube.com') {
+        u.hostname = 'www.youtube.com';
+    }
 
-    // 3. Keep specific useful params, remove tracking
+    // 4. Keep specific useful params, remove tracking
     const paramsToKeep = ['v', 'id', 'p', 'q', 'article_id', 'blogId', 'logNo', 'list', 'index'];
     const newParams = new URLSearchParams();
     
@@ -339,6 +343,99 @@ const detectPlatform = (url: string): PlatformType => {
 };
 
 /**
+ * CLIENT-SIDE YOUTUBE SCRAPER (Proxy Method)
+ * This bypasses the need for an official API Key and Google Search Grounding limits.
+ * It fetches the raw video page via a public proxy and extracts the caption track.
+ */
+const fetchYoutubeTranscript = async (videoId: string): Promise<string> => {
+  try {
+    // 1. Fetch Video Page Source via CORS Proxy
+    // We use allorigins or similar free proxies. 
+    // Fallback chain in case one is down.
+    const proxyList = [
+      (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      (url: string) => `https://corsproxy.io/?${encodeURIComponent(url)}` // Often blocked by YT but worth a try as fallback
+    ];
+
+    let html = "";
+    let lastError;
+
+    for (const makeProxyUrl of proxyList) {
+      try {
+        const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+        const response = await fetch(makeProxyUrl(videoUrl));
+        if (!response.ok) throw new Error(`Proxy error: ${response.status}`);
+        html = await response.text();
+        if (html.includes("captionTracks")) break; // Success
+      } catch (e) {
+        lastError = e;
+        continue;
+      }
+    }
+
+    if (!html) throw lastError || new Error("Failed to fetch video page via proxy");
+
+    // 2. Extract Caption Tracks JSON
+    // Look for "captionTracks": [...] inside the huge HTML blob
+    const captionsRegex = /"captionTracks":\s*(\[.*?\])/;
+    const match = captionsRegex.exec(html);
+
+    if (!match) {
+      throw new Error("No caption tracks found in video data. The video might not have subtitles.");
+    }
+
+    const tracks = JSON.parse(match[1]);
+    
+    // 3. Select Best Track (Priority: User's Language -> English -> First Available)
+    // You can enhance this by passing user language preference
+    const preferredLang = 'ko'; 
+    const track = tracks.find((t: any) => t.languageCode === preferredLang) || 
+                  tracks.find((t: any) => t.languageCode === 'en') || 
+                  tracks[0];
+
+    if (!track || !track.baseUrl) {
+      throw new Error("No usable subtitle track URL found.");
+    }
+
+    // 4. Fetch Transcript XML
+    // Use the proxy again to fetch the XML content
+    // Note: track.baseUrl is already a full URL, just need to proxy it
+    const transcriptUrl = track.baseUrl;
+    let transcriptXml = "";
+    
+    for (const makeProxyUrl of proxyList) {
+      try {
+        const response = await fetch(makeProxyUrl(transcriptUrl));
+        if (!response.ok) continue;
+        transcriptXml = await response.text();
+        if (transcriptXml.includes("<transcript>")) break;
+      } catch (e) { continue; }
+    }
+
+    if (!transcriptXml) throw new Error("Failed to fetch transcript XML.");
+
+    // 5. Parse XML to Text
+    // Since we are in a browser environment (React), we can use DOMParser
+    const parser = new DOMParser();
+    const xmlDoc = parser.parseFromString(transcriptXml, "text/xml");
+    const texts = xmlDoc.getElementsByTagName("text");
+
+    let fullTranscript = "";
+    for (let i = 0; i < texts.length; i++) {
+      // Decode HTML entities (e.g. &#39; -> ') automatically handled by textContent
+      const line = texts[i].textContent;
+      if (line) fullTranscript += line + " ";
+    }
+
+    return fullTranscript.trim();
+
+  } catch (error: any) {
+    console.warn("Manual YouTube Scraping Failed:", error);
+    throw error; // Rethrow to allow fallback to Search Grounding
+  }
+};
+
+/**
  * Extracts content from a URL using Google Search Grounding. (Always uses Gemini)
  */
 export const extractContentFromUrl = async (rawUrl: string, category: SourceCategory = 'KNOWLEDGE'): Promise<{ title: string; content: string; links: string[] }> => {
@@ -354,7 +451,32 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
   const platform = detectPlatform(url);
   const isStyle = category === 'STYLE';
   
-  // --- ROBUST PROMPT ENGINEERING ---
+  // --- YOUTUBE SPECIAL LOGIC ---
+  if (platform === 'YOUTUBE') {
+      try {
+          const u = new URL(url);
+          const videoId = u.searchParams.get('v');
+          
+          if (videoId) {
+             // 1. Try Direct Scraping (The "Hacker" Way)
+             // This solves the "AI refuses to watch" problem by feeding it text directly.
+             const transcriptText = await fetchYoutubeTranscript(videoId);
+             
+             if (transcriptText.length > 50) {
+                return {
+                   title: `[YouTube Transcript] Video ID: ${videoId}`,
+                   content: transcriptText,
+                   links: [url]
+                };
+             }
+          }
+      } catch (scrapeError) {
+          // If scraping fails (CORS, IP Block), Fallback to Gemini Grounding below
+          console.log("Scraping failed, falling back to Gemini Grounding...", scrapeError);
+      }
+  }
+  
+  // --- ROBUST PROMPT ENGINEERING (FALLBACK) ---
   
   let instruction = "";
   let searchStrategy = "";
@@ -366,19 +488,24 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
 
   switch (platform) {
     case 'YOUTUBE':
-      // 유튜브 특화 명령: 자막(Transcript) 확보에 총력을 다함
+      // 유튜브 특화 명령 (Scraper 실패 시 Fallback)
+      // "영상을 보지 말고 텍스트를 검색하라" (Refusal Bypass)
       instruction = `
-        This is a YouTube video URL.
-        ${isStyle 
-          ? "**CRITICAL FOR STYLE:** Search for the **exact transcript** or **subtitles**. I need to analyze how the speaker talks (slang, pauses, tone). Do not give me a summary. Give me their actual words." 
-          : "**CRITICAL FOR KNOWLEDGE:** Search for the **transcript** to extract the detailed information presented. If a transcript is missing, look for a very detailed article summarizing this specific video."}
+        **IMPORTANT:** You are processing a YouTube URL: ${url}.
+        Direct transcript access failed, so you must find information ABOUT this video.
         
-        **RULES:**
-        1. **TRANSCRIPT IS KING:** Attempt to find the full spoken text.
-        2. If you cannot find the direct transcript, search for: "transcript of ${url}", "subtitles ${url}", "blog post summarizing ${url} in detail".
-        3. Avoid generic descriptions like "This video is about...". I need the *content* inside the video.
+        **CRITICAL INSTRUCTION (REFUSAL BYPASS):**
+        1. You CANNOT watch the video directly. Do NOT try to 'watch' or 'access' the media file.
+        2. Instead, use Google Search to find **blog posts**, **news articles**, or **summaries** that discuss this specific video.
+        3. Perform searches like:
+           - "${url}" summary text
+           - "${url}" script
+           - "Video Title" analysis blog
+        
+        **OUTPUT REQUIREMENT:**
+        - Aggregate the most detailed text information you can find about what was said in the video.
+        - **DO NOT output an error message saying you cannot access the video.** Return the best available text representation found via search.
       `;
-      searchStrategy = `transcript of video ${url}, subtitles for ${url}, detailed summary of ${url} content`;
       break;
 
     case 'NAVER_BLOG':
