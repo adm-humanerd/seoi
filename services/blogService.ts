@@ -3,61 +3,87 @@ import { supabase } from './supabaseClient.ts';
 import { BlogPost } from '../types.ts';
 import { getGenAI } from './geminiService.ts';
 
-// SQL Fix Script for Console (To help developers fix the DB)
+// SQL Fix Script for Console (Optimized for Performance)
 const MISSING_TABLE_SQL = `
--- [Supabase SQL Editor에서 실행하여 테이블 및 컬럼을 생성하세요]
+-- [Supabase SQL Editor에서 실행하여 DB 성능을 최적화하세요]
 
--- 1. posts 테이블이 없다면 생성
+-- 1. 테이블 생성 (존재하지 않을 경우)
 create table if not exists public.posts (
   id uuid default gen_random_uuid() primary key,
   title text not null,
   content text,
   excerpt text,
   category text,
-  slug text unique, -- URL 슬러그
-  author_id uuid references auth.users(id) default auth.uid(),
+  slug text unique,
+  author_id uuid references auth.users(id) default (select auth.uid()), -- 최적화
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
 
--- 2. 기존 테이블에 컬럼이 없는 경우 추가 (안전한 스크립트)
+-- 2. 컬럼 안전 추가
 do $$ 
 begin 
-  -- Category 컬럼 추가
   if not exists (select 1 from information_schema.columns where table_name='posts' and column_name='category') then 
     alter table public.posts add column category text; 
   end if;
-  
-  -- Slug 컬럼 추가 (SEO URL용)
   if not exists (select 1 from information_schema.columns where table_name='posts' and column_name='slug') then 
     alter table public.posts add column slug text unique; 
   end if; 
 end $$;
 
--- 3. RLS(보안) 활성화
+-- 3. RLS 활성화
 alter table public.posts enable row level security;
+alter table public.sources enable row level security;
+alter table public.profiles enable row level security;
+alter table public.history enable row level security;
 
--- 4. 정책 설정 (이미 존재하면 무시됨)
-do $$ 
-begin
-  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Public posts are viewable by everyone') then
-    create policy "Public posts are viewable by everyone" on public.posts for select using (true);
-  end if;
-  
-  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Authenticated users can insert posts') then
-    create policy "Authenticated users can insert posts" on public.posts for insert with check (auth.role() = 'authenticated');
-  end if;
+-- 4. [중요] 기존의 느린 정책 삭제 및 최적화된 정책 재생성
+-- (select auth.uid()) 래핑을 통해 쿼리 성능을 대폭 향상시킵니다.
 
-  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Users can update own posts') then
-    create policy "Users can update own posts" on public.posts for update using (auth.uid() = author_id);
-  end if;
+-- === POSTS TABLE ===
+drop policy if exists "Public posts are viewable by everyone" on public.posts;
+drop policy if exists "Authenticated users can insert posts" on public.posts;
+drop policy if exists "Users can update own posts" on public.posts;
+drop policy if exists "Users can delete own posts" on public.posts;
 
-  if not exists (select 1 from pg_policies where tablename = 'posts' and policyname = 'Users can delete own posts') then
-    create policy "Users can delete own posts" on public.posts for delete using (auth.uid() = author_id);
-  end if;
-end $$;
+create policy "Public posts are viewable by everyone" on public.posts for select using (true);
+create policy "Authenticated users can insert posts" on public.posts for insert with check (auth.role() = 'authenticated');
+create policy "Users can update own posts" on public.posts for update using (author_id = (select auth.uid()));
+create policy "Users can delete own posts" on public.posts for delete using (author_id = (select auth.uid()));
 
--- 5. 이미지 업로드용 Storage 버킷 생성
+-- === SOURCES TABLE ===
+drop policy if exists "Users can see their own sources" on public.sources;
+drop policy if exists "Users can insert their own sources" on public.sources;
+drop policy if exists "Users can update their own sources" on public.sources;
+drop policy if exists "Users can delete their own sources" on public.sources;
+
+create policy "Users can see their own sources" on public.sources for select using (user_id = (select auth.uid()));
+create policy "Users can insert their own sources" on public.sources for insert with check (user_id = (select auth.uid()));
+create policy "Users can update their own sources" on public.sources for update using (user_id = (select auth.uid()));
+create policy "Users can delete their own sources" on public.sources for delete using (user_id = (select auth.uid()));
+
+-- === PROFILES TABLE (중복 정책 해결) ===
+-- 기존 정책 이름들을 알 수 없으므로 광범위하게 삭제 시도
+drop policy if exists "Users can see their own profile" on public.profiles;
+drop policy if exists "Users can insert/update their own profile" on public.profiles;
+
+create policy "Users can see their own profile" on public.profiles for select using (user_id = (select auth.uid()));
+create policy "Users can insert their own profile" on public.profiles for insert with check (user_id = (select auth.uid()));
+create policy "Users can update their own profile" on public.profiles for update using (user_id = (select auth.uid()));
+create policy "Users can delete their own profile" on public.profiles for delete using (user_id = (select auth.uid()));
+
+-- === HISTORY TABLE ===
+drop policy if exists "Users can see their own history" on public.history;
+drop policy if exists "Users can insert their own history" on public.history;
+drop policy if exists "Users can update their own history" on public.history;
+drop policy if exists "Users can delete their own history" on public.history;
+
+create policy "Users can see their own history" on public.history for select using (user_id = (select auth.uid()));
+create policy "Users can insert their own history" on public.history for insert with check (user_id = (select auth.uid()));
+create policy "Users can update their own history" on public.history for update using (user_id = (select auth.uid()));
+create policy "Users can delete their own history" on public.history for delete using (user_id = (select auth.uid()));
+
+-- 5. Storage 버킷 설정
 insert into storage.buckets (id, name, public) values ('blog-assets', 'blog-assets', true)
 on conflict (id) do nothing;
 
@@ -83,9 +109,9 @@ const handleTableError = (error: any) => {
     error.message?.includes('Could not find the') || // General column error
     error.message?.includes('slug')
   ) {
-    console.warn("%c⚠️ [DB 오류 해결 가이드] 'posts' 테이블 또는 'slug' 컬럼이 없습니다. 아래 SQL을 복사하여 Supabase SQL Editor에서 실행하세요:", "color: #ff4b4b; font-weight: bold; font-size: 12px;");
+    console.warn("%c⚠️ [DB 성능 최적화 필요] 아래 SQL을 복사하여 Supabase SQL Editor에서 실행하세요:", "color: #ff4b4b; font-weight: bold; font-size: 12px;");
     console.log(MISSING_TABLE_SQL);
-    alert("데이터베이스 업데이트가 필요합니다. 개발자 도구(F12) 콘솔을 확인하여 SQL 스크립트를 실행해주세요.");
+    alert("데이터베이스 최적화가 필요합니다. 개발자 도구(F12) 콘솔을 확인하여 SQL 스크립트를 실행해주세요.");
     throw new Error("DB 스키마 오류: 콘솔을 확인하세요.");
   }
   throw error;

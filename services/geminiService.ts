@@ -280,17 +280,37 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
 };
 
 /**
- * Clean URL parameters (UTM, etc.) to improve grounding relevance
+ * Clean URL parameters to improve grounding relevance
+ * UPDATED: Handle YouTube Shorts and standard redirects
  */
 const cleanUrl = (url: string): string => {
   try {
-    const u = new URL(url);
-    // Keep 'v' for YouTube, remove tracking params
-    const paramsToKeep = ['v', 'id', 'p', 'q', 'article_id', 'blogId', 'logNo'];
+    let u = new URL(url);
+    
+    // 1. Convert YouTube Shorts to Watch URL
+    // e.g., https://www.youtube.com/shorts/VIDEO_ID -> https://www.youtube.com/watch?v=VIDEO_ID
+    if (u.hostname.includes('youtube.com') && u.pathname.startsWith('/shorts/')) {
+        const videoId = u.pathname.split('/shorts/')[1].split('?')[0]; // Remove query params from Shorts ID if any
+        if (videoId) {
+            u = new URL(`https://www.youtube.com/watch?v=${videoId}`);
+        }
+    }
+    // 2. Convert short youtu.be links
+    // e.g., https://youtu.be/VIDEO_ID -> https://www.youtube.com/watch?v=VIDEO_ID
+    else if (u.hostname === 'youtu.be') {
+        const videoId = u.pathname.substring(1).split('?')[0];
+        if (videoId) {
+            u = new URL(`https://www.youtube.com/watch?v=${videoId}`);
+        }
+    }
+
+    // 3. Keep specific useful params, remove tracking
+    const paramsToKeep = ['v', 'id', 'p', 'q', 'article_id', 'blogId', 'logNo', 'list', 'index'];
     const newParams = new URLSearchParams();
     
     u.searchParams.forEach((value, key) => {
-      if (paramsToKeep.includes(key) || !key.startsWith('utm_') || key.startsWith('fbclid')) {
+      // Keep whitelisted params or non-tracking params
+      if (paramsToKeep.includes(key) || (!key.startsWith('utm_') && !key.startsWith('fbclid') && !key.startsWith('_ga'))) {
         newParams.append(key, value);
       }
     });
@@ -334,51 +354,88 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
   const platform = detectPlatform(url);
   const isStyle = category === 'STYLE';
   
-  // Construct a specialized prompt based on the platform and category
-  let instruction = "";
+  // --- ROBUST PROMPT ENGINEERING ---
   
-  // Base instruction for STYLE category (Crucial for Digital Twin)
-  const styleEnforcement = isStyle 
-    ? "**CRITICAL:** This text is for style analysis (Machine Learning). DO NOT SUMMARIZE. Extract the text VERBATIM (word-for-word) as written by the author. Preserve all unique sentence structures, line breaks, tone, and colloquialisms."
-    : "Extract detailed information.";
+  let instruction = "";
+  let searchStrategy = "";
+
+  // Base instruction based on category
+  const styleFocus = isStyle 
+    ? "Your GOAL is to capture the author's exact 'Style DNA'. Extract VERBATIM text. Do not summarize. I need the exact sentence structure, word choices, colloquialisms, and rhythm."
+    : "Your GOAL is to extract 'Knowledge'. Get the key facts, detailed explanations, and arguments. A detailed summary is acceptable if verbatim text is unavailable.";
 
   switch (platform) {
     case 'YOUTUBE':
-      instruction = `This is a YouTube video URL. ${isStyle ? "Extract the **FULL VERBATIM TRANSCRIPT**." : "Extract a detailed summary."} ${styleEnforcement} If it's a speech or vlog, capture exactly how the speaker talks.`;
+      // 유튜브 특화 명령: 자막(Transcript) 확보에 총력을 다함
+      instruction = `
+        This is a YouTube video URL.
+        ${isStyle 
+          ? "**CRITICAL FOR STYLE:** Search for the **exact transcript** or **subtitles**. I need to analyze how the speaker talks (slang, pauses, tone). Do not give me a summary. Give me their actual words." 
+          : "**CRITICAL FOR KNOWLEDGE:** Search for the **transcript** to extract the detailed information presented. If a transcript is missing, look for a very detailed article summarizing this specific video."}
+        
+        **RULES:**
+        1. **TRANSCRIPT IS KING:** Attempt to find the full spoken text.
+        2. If you cannot find the direct transcript, search for: "transcript of ${url}", "subtitles ${url}", "blog post summarizing ${url} in detail".
+        3. Avoid generic descriptions like "This video is about...". I need the *content* inside the video.
+      `;
+      searchStrategy = `transcript of video ${url}, subtitles for ${url}, detailed summary of ${url} content`;
       break;
+
     case 'NAVER_BLOG':
     case 'TISTORY':
     case 'BRUNCH':
-      instruction = `This is a blog profile or article URL. If it's a specific article, extract the **FULL BODY TEXT VERBATIM**. ${styleEnforcement} Ignore navigation and sidebars.`;
+      instruction = `
+        This is a Korean blog post (Naver/Tistory/Brunch).
+        ${styleFocus}
+        
+        **CRITICAL:**
+        1. Extract the **MAIN BODY TEXT** of the article.
+        2. IGNORE navigation bars, sidebars, comments, and footers.
+        3. If it is Naver Blog, it might be in an iframe. Use Google Search to find the actual content text indexed from this URL.
+      `;
       break;
+
     case 'X_TWITTER':
     case 'THREADS':
-      instruction = `This is a social media profile URL. Collect **recent text-based posts** (tweets/threads). ${styleEnforcement} Aggregate the author's own writings to analyze their short-form writing style.`;
+      instruction = `
+        This is a social media thread/profile.
+        ${styleFocus}
+        
+        **CRITICAL:**
+        1. Aggregate the text from the posts/tweets.
+        2. Focus on the *voice* of the author. Short, punchy sentences? Emojis?
+      `;
       break;
-    case 'INSTAGRAM':
-      instruction = `This is an Instagram profile URL. Extract the **full captions** of recent posts. ${styleEnforcement} Focus on the storytelling style in the captions.`;
-      break;
+
     default:
-      instruction = `Extract the **FULL BODY CONTENT** of this webpage. ${styleEnforcement} Do not summarize briefly. I need detailed, comprehensive text. Ignore navigation menus, footers, ads.`;
+      instruction = `
+        Extract the content from this webpage.
+        ${styleFocus}
+        
+        **CRITICAL:**
+        1. Ignore cookie banners, popups, and ads.
+        2. Get the main article text.
+      `;
       break;
   }
 
   const prompt = `
-    You are an intelligent web crawler and content extractor.
+    You are an advanced web crawler and content extractor agent.
     Target URL: ${url}
-    Platform Detected: ${platform}
-    Extraction Mode: ${category} (Style Analysis vs Knowledge Base)
+    Platform: ${platform}
+    Mode: ${category} Analysis
 
     ${instruction}
+    ${searchStrategy ? `Search Strategy Hints: ${searchStrategy}` : ''}
     
     Format your response EXACTLY as follows using the delimiters:
     
     [[TITLE_START]]
-    (Insert Page/Profile Title Here)
+    (Insert Page/Video Title Here)
     [[TITLE_END]]
     
     [[CONTENT_START]]
-    (Insert Extracted Content Here)
+    (Insert Extracted Content Here. Length must be sufficient for analysis.)
     [[CONTENT_END]]
   `;
 
@@ -389,6 +446,8 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
+        // Slightly higher temp to allow it to synthesize a good transcript summary if direct access fails
+        temperature: 0.3, 
       }
     });
 
@@ -408,7 +467,6 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
     const titleMatch = text.match(/\[\[TITLE_START\]\]([\s\S]*?)\[\[TITLE_END\]\]/);
     const contentMatch = text.match(/\[\[CONTENT_START\]\]([\s\S]*?)\[\[CONTENT_END\]\]/);
 
-    // Fallback if delimiters are missing (model didn't follow instructions perfectly)
     const title = titleMatch 
       ? titleMatch[1].trim() 
       : (text.match(/Title:\s*(.*)/i)?.[1]?.trim() || `Source: ${new URL(url).hostname}`);
@@ -417,15 +475,17 @@ export const extractContentFromUrl = async (rawUrl: string, category: SourceCate
       ? contentMatch[1].trim() 
       : text.replace(/\[\[.*?\]\]/g, '').trim(); 
 
-    // If content is still too short or empty, check if the raw text is actually the content
+    // Validation: If content is too short or looks like an error, try to salvage
     if (!content || content.length < 50) {
+       // Fallback: Use the raw text if regex failed but text exists
        const cleanText = text.replace(/\[\[.*?\]\]/g, '').trim();
        if (cleanText.length > 50) {
          content = cleanText;
+       } else {
+         // Fail gracefully
+         throw new Error("CONTENT_NOT_FOUND"); 
        }
     }
-
-    if (!content) throw new Error("NO_CONTENT");
 
     return { title, content, links: uniqueLinks };
   } catch (error: any) {
