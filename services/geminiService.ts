@@ -364,7 +364,7 @@ const detectPlatform = (url: string): PlatformType => {
 
 /**
  * Extracts content from a URL.
- * For YouTube: Uses Edge Function Ingest -> Status Polling architecture for long video support.
+ * For YouTube: Uses Edge Function Ingest -> Polling architecture for long video support.
  * For others: Uses Gemini Search Grounding.
  */
 export const extractContentFromUrl = async (
@@ -383,7 +383,7 @@ export const extractContentFromUrl = async (
       
       if (videoId) {
          try {
-             // 1. INGEST REQUEST
+             // 1. INGEST REQUEST (POST 'youtube-ingest')
              if (onProgress) onProgress("영상 분석 요청 중...");
              console.log(`[YouTube] Requesting Ingest for ${videoId}`);
              
@@ -392,46 +392,72 @@ export const extractContentFromUrl = async (
              });
 
              if (ingestError) throw ingestError;
-             const { jobId } = ingestData;
+             const { job_id: jobId } = ingestData || {};
+             
+             if (!jobId) throw new Error("No job ID returned from ingest");
              
              console.log(`[YouTube] Job Started: ${jobId}`);
 
-             // 2. STATUS POLLING LOOP
+             // 2. STATUS POLLING LOOP (GET 'transcript-status')
+             // NOTE: Backend code for transcript-status enforces GET method and query param.
              let attempts = 0;
-             const maxAttempts = 720; // 1 Hour max (5s interval * 720) - ample time for 3hr videos with parallel workers
+             const maxAttempts = 720; // 1 Hour max (5s interval * 720)
              
              while (attempts < maxAttempts) {
                 attempts++;
                 await new Promise(resolve => setTimeout(resolve, 5000)); // Poll every 5s
 
-                const { data: statusData, error: statusError } = await supabase.functions.invoke('youtube-status', {
-                   body: { jobId }
+                const { data: statusData, error: statusError } = await supabase.functions.invoke(`transcript-status?job_id=${jobId}`, {
+                   method: 'GET'
                 });
 
                 if (statusError) {
                    console.warn("Status poll error (retrying):", statusError);
-                   continue; // Retry on network blip
+                   // Retry on transient errors
+                   continue; 
                 }
 
-                const { status, progress, full_text, title, error_text } = statusData;
+                const { job, chunks } = statusData || {}; 
+                const status = job?.status;
+
+                // Update Progress
+                if (onProgress && job) {
+                   const total = job.total_chunks || 1;
+                   const processed = job.processed_chunks || 0;
+                   const percent = total > 0 ? Math.floor((processed / total) * 100) : 0;
+                   
+                   let statusMsg = "영상 처리 중...";
+                   if (status === 'queued') statusMsg = "대기 중...";
+                   else if (status === 'ingesting') statusMsg = "오디오 추출 중...";
+                   else if (status === 'processing') statusMsg = "텍스트 변환 중...";
+                   
+                   onProgress(`${statusMsg} (${percent}%)`);
+                }
 
                 if (status === 'done') {
-                   if (onProgress) onProgress("분석 완료!");
+                   if (onProgress) onProgress("분석 완료! 텍스트 결합 중...");
+                   
+                   // Combine chunks
+                   // Schema: chunks have `chunk_index`, `text`. Sort by index.
+                   const fullText = chunks && Array.isArray(chunks)
+                      ? chunks.sort((a: any, b: any) => (a.chunk_index || 0) - (b.chunk_index || 0))
+                          .map((c: any) => c.text || "")
+                          .join(" ")
+                      : "";
+
+                   if (!fullText) {
+                      throw new Error("Transcript is empty");
+                   }
+
                    return {
-                      title: title || `YouTube Video (${videoId})`,
-                      content: full_text,
+                      title: job.title || `YouTube Video (${videoId})`,
+                      content: fullText,
                       links: [url]
                    };
                 }
 
                 if (status === 'failed') {
-                   throw new Error(`YouTube Analysis Failed: ${error_text || 'Unknown Error'}`);
-                }
-
-                // Update Progress
-                if (onProgress) {
-                   const percent = progress || 0;
-                   onProgress(`영상 분석 중... ${percent}%`);
+                   throw new Error(`YouTube Analysis Failed: ${job.error_text || 'Unknown Error'}`);
                 }
              }
              
@@ -440,8 +466,8 @@ export const extractContentFromUrl = async (
          } catch (edgeError: any) {
              console.error("Edge Function Pipeline Failed:", edgeError);
              
-             // Fallback: If edge function fails (e.g. not deployed yet), try Gemini Grounding
-             if (onProgress) onProgress("분석 실패. AI 검색으로 재시도 중...");
+             // Fallback: If edge function fails, try Gemini Grounding
+             if (onProgress) onProgress("서버 분석 실패. AI 검색으로 재시도 중...");
              console.warn("Falling back to Gemini Search Grounding...");
              // Proceed to default flow below
          }
