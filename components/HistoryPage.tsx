@@ -1,9 +1,10 @@
+
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import parse from 'html-react-parser';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import { inlineEditorStyles } from '../utils/editorUtils.ts';
+import { editorStyles } from '../utils/editorUtils.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -36,7 +37,7 @@ const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange:
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none focus:outline-none text-slate-700 leading-relaxed',
+        class: 'prose max-w-none focus:outline-none min-h-[300px]',
       },
     },
   });
@@ -58,12 +59,13 @@ const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange:
   }
 
   return (
-    <div className="relative"> {/* Wrapper to prevent removeChild error */}
-      <style>{inlineEditorStyles}</style>
+    <div className="relative bg-white border border-slate-200 rounded-xl p-4 shadow-inner"> 
+      <style>{editorStyles}</style>
       
-      {/* Bubble Menu */}
+      {/* Bubble Menu - Matching Main Editor */}
       {editor && (
         <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex items-center gap-1 bg-white border border-slate-200 shadow-xl rounded-lg p-1 z-50">
+          <button onClick={() => editor.chain().focus().setParagraph().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-medium text-xs min-w-[32px] ${editor.isActive('paragraph') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}>Text</button>
           <button onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs min-w-[28px] ${editor.isActive('heading', { level: 2 }) ? 'bg-brand-sage/10 text-brand-sage' : ''}`}>H2</button>
           <button onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs min-w-[28px] ${editor.isActive('heading', { level: 3 }) ? 'bg-brand-sage/10 text-brand-sage' : ''}`}>H3</button>
           <div className="w-px h-4 bg-slate-200 mx-1" />
@@ -73,10 +75,11 @@ const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange:
           <button onClick={() => editor.chain().focus().toggleCode().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('code') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button>
           <div className="w-px h-4 bg-slate-200 mx-1" />
           <button onClick={setLink} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('link') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+          <button onClick={() => editor.chain().focus().toggleBlockquote().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('blockquote') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg></button>
         </BubbleMenu>
       )}
 
-      <EditorContent editor={editor} className="bg-slate-50 border border-slate-200 rounded-lg p-3 min-h-[200px]" />
+      <EditorContent editor={editor} className="outline-none" />
     </div>
   );
 };

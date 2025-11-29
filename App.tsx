@@ -66,12 +66,17 @@ const Dashboard: React.FC = () => {
   // Cross-Component Communication
   const [generatorInitialTopic, setGeneratorInitialTopic] = useState('');
 
-  // Clear generator topic when navigating away from generator
+  // Handle incoming state from other pages (e.g., LongForm OSMU, Dashboard Use This)
   useEffect(() => {
-    if (location.pathname !== '/app/generate') {
-      setGeneratorInitialTopic('');
+    if (location.state && location.state.initialTopic) {
+       setGeneratorInitialTopic(location.state.initialTopic);
+       // Clear state to prevent persistence on reload (optional, but good practice)
+       window.history.replaceState({}, document.title);
+    } else if (location.pathname !== '/app/generate') {
+       // Clear topic when navigating away
+       setGeneratorInitialTopic('');
     }
-  }, [location.pathname]);
+  }, [location]);
 
   useEffect(() => {
     initPaddleService();
