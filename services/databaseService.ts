@@ -199,8 +199,16 @@ const performDbOperation = async (
         }
       }
 
-      // 2. Type Mismatch (22P02: Invalid Text Representation for BigInt/Timestamp)
-      if (error.code === '22P02' || error.message?.includes('invalid input syntax')) {
+      // 2. Type Mismatch or Out of Range (22P02, 22008)
+      // 22P02: Invalid Text Representation (e.g. string -> bigint)
+      // 22008: DateTime Field Overflow (e.g. number -> timestamp)
+      if (
+        error.code === '22P02' || 
+        error.code === '22008' || 
+        error.message?.includes('invalid input syntax') ||
+        error.message?.includes('date/time field value out of range') ||
+        error.message?.includes('out of range')
+      ) {
         // Toggle Date Strategy
         console.log(`Auto-Heal: Switching Date Format (Current ISO: ${dbConfig.useIsoDate} -> ${!dbConfig.useIsoDate})`);
         dbConfig.useIsoDate = !dbConfig.useIsoDate;
