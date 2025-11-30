@@ -16,6 +16,7 @@ import {
 } from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
+import { NotificationProvider, useNotification } from './contexts/NotificationContext.tsx';
 import { initializePaddle as initPaddleService } from './services/paddleService.ts';
 import { LoginPage } from './components/LoginPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
@@ -47,6 +48,7 @@ const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { canGenerate, incrementUsage, upgradeToPlan, subscription, daysRemaining, graceDaysRemaining, markDataAsWiped, canAddProfile } = useSubscription();
+  const { notify } = useNotification();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -112,6 +114,7 @@ const Dashboard: React.FC = () => {
         }
       } catch (error) {
         console.error("Data loading failed", error);
+        notify('error', "데이터를 불러오는 중 문제가 발생했습니다.");
       } finally {
         setIsLoadingData(false);
       }
@@ -127,6 +130,7 @@ const Dashboard: React.FC = () => {
       setHistory(prev => prev.map(h => h.id === item.id ? item : h));
     } catch (e) {
       console.error("Update failed", e);
+      notify('error', "저장 실패");
     }
   };
 
@@ -135,8 +139,10 @@ const Dashboard: React.FC = () => {
     try {
       await deleteHistoryFromDB(user.id, id);
       setHistory(prev => prev.filter(h => h.id !== id));
+      notify('success', "삭제되었습니다.");
     } catch (e) {
       console.error("Delete failed", e);
+      notify('error', "삭제 실패");
     }
   };
 
@@ -146,13 +152,13 @@ const Dashboard: React.FC = () => {
     if (!user || !activeProfileId) return false;
     const activeProfile = profiles.find(p => p.id === activeProfileId);
     if (!activeProfile || !activeProfile.analyzedAt) {
-       alert("스타일 분석이 필요합니다.");
+       notify('warning', "스타일 분석이 필요합니다. 먼저 '스타일 DNA' 메뉴에서 분석을 진행해주세요.", 5000);
        navigate('/app/style');
        return false;
     }
     
     if (!canGenerate) {
-       alert("이용 한도를 초과했습니다. 플랜을 업그레이드 해주세요.");
+       notify('error', "이용 한도를 초과했습니다. 무제한 생성을 위해 플랜을 업그레이드 해주세요.", 6000);
        navigate('/pricing');
        return false;
     }
@@ -192,7 +198,7 @@ const Dashboard: React.FC = () => {
     } catch (error) {
       console.error(error);
       setHistory(prev => prev.filter(item => item.id !== tempId));
-      alert("생성 중 오류가 발생했습니다.");
+      notify('error', "콘텐츠 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
       return false; // Failed
     } finally {
       setIsGenerating(false);
@@ -210,12 +216,11 @@ const Dashboard: React.FC = () => {
       // 2. State Update (Immediate UI Reflection)
       setSources(prev => [newSource, ...prev]);
       
-      // Removed alert to allow non-blocking UI in child components
-      // alert("성공적으로 학습되었습니다. '스타일 DNA' 분석을 다시 수행하면 반영됩니다.");
+      notify('success', "성공적으로 학습되었습니다! '스타일 DNA' 분석을 다시 수행하면 반영됩니다.", 5000);
       return true;
     } catch (e) {
       console.error(e);
-      alert("학습 중 오류가 발생했습니다.");
+      notify('error', "학습 중 오류가 발생했습니다.");
       return false;
     }
   };
@@ -233,7 +238,7 @@ const Dashboard: React.FC = () => {
   const handleAddProfile = async () => {
     if (!user?.id) return;
     if (!canAddProfile) {
-       alert("프로필 생성 한도에 도달했습니다. 팀 플랜으로 업그레이드 하세요.");
+       notify('warning', "프로필 생성 한도에 도달했습니다. 팀 플랜으로 업그레이드 하세요.");
        return;
     }
     const name = prompt("새로운 페르소나 이름 (예: 업무용, 개인 SNS용)");
@@ -242,10 +247,11 @@ const Dashboard: React.FC = () => {
         const newProfile = await createProfileInDB(user.id, name);
         setProfiles([...profiles, newProfile]);
         setActiveProfileId(newProfile.id || null);
+        notify('success', `새로운 프로필 '${name}'이 생성되었습니다.`);
         navigate('/app/style');
       } catch (e) {
         console.error(e);
-        alert("프로필 생성 실패");
+        notify('error', "프로필 생성에 실패했습니다.");
       }
     }
   };
@@ -260,6 +266,7 @@ const Dashboard: React.FC = () => {
       setProfiles(prev => prev.map(p => p.id === id ? updated : p));
     } catch (e) {
       console.error(e);
+      notify('error', "이름 수정 실패");
     }
   };
 
@@ -273,9 +280,10 @@ const Dashboard: React.FC = () => {
       if (activeProfileId === id) {
         setActiveProfileId(newProfiles[0]?.id || null);
       }
+      notify('success', "프로필이 삭제되었습니다.");
     } catch (e) {
       console.error(e);
-      alert("삭제 실패");
+      notify('error', "삭제 실패");
     }
   };
 
@@ -284,9 +292,10 @@ const Dashboard: React.FC = () => {
     try {
       await addSourceToDB(user.id, source);
       setSources(prev => [source, ...prev]);
+      notify('success', "소스가 추가되었습니다.");
     } catch (e) {
       console.error(e);
-      alert("소스 추가 실패");
+      notify('error', "소스 추가 실패");
     }
   };
 
@@ -295,9 +304,10 @@ const Dashboard: React.FC = () => {
     try {
       await updateSourceInDB(user.id, source);
       setSources(prev => prev.map(s => s.id === source.id ? source : s));
+      notify('success', "소스가 업데이트되었습니다.");
     } catch (e) {
       console.error(e);
-      alert("소스 업데이트 실패");
+      notify('error', "소스 업데이트 실패");
     }
   };
 
@@ -306,9 +316,10 @@ const Dashboard: React.FC = () => {
     try {
       await deleteSourcesFromDB(user.id, ids);
       setSources(prev => prev.filter(s => !ids.includes(s.id)));
+      notify('success', "소스가 삭제되었습니다.");
     } catch (e) {
       console.error(e);
-      alert("소스 삭제 실패");
+      notify('error', "소스 삭제 실패");
     }
   };
 
@@ -320,7 +331,7 @@ const Dashboard: React.FC = () => {
     // Filter sources for this specific profile
     const profileSources = sources.filter(s => s.metadata?.profileId === activeProfileId);
     if (profileSources.length === 0) {
-       alert("이 프로필에 할당된 소스가 없습니다. 소스를 추가해주세요.");
+       notify('warning', "이 프로필에 할당된 소스가 없습니다. 먼저 소스를 추가해주세요.", 5000);
        navigate('/app/sources');
        return;
     }
@@ -332,10 +343,10 @@ const Dashboard: React.FC = () => {
       await saveProfileToDB(user.id, updatedProfile);
       
       setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
-      alert("스타일 분석이 완료되었습니다!");
+      notify('success', "스타일 분석이 완료되었습니다!");
     } catch (error: any) {
       console.error(error);
-      alert(`분석 실패: ${error.message}`);
+      notify('error', `분석 실패: ${error.message}`);
     } finally {
       setIsGenerating(false);
     }
@@ -473,22 +484,24 @@ export default function App() {
     <Router>
       <AuthProvider>
         <SubscriptionProvider>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/features" element={<FeaturesPage />} />
-            <Route path="/pricing" element={<PublicPricingPage />} />
-            <Route path="/blog" element={<BlogPage />} />
-            <Route path="/blog/:id" element={<BlogPostPage />} />
-            <Route path="/blog/new" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-            <Route path="/blog/edit/:id" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/app/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
-            <Route path="/upgrade-success" element={<ProtectedRoute><UpgradeSuccessPage /></ProtectedRoute>} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <NotificationProvider>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/features" element={<FeaturesPage />} />
+              <Route path="/pricing" element={<PublicPricingPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:id" element={<BlogPostPage />} />
+              <Route path="/blog/new" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
+              <Route path="/blog/edit/:id" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/app/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+              <Route path="/upgrade-success" element={<ProtectedRoute><UpgradeSuccessPage /></ProtectedRoute>} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </NotificationProvider>
         </SubscriptionProvider>
       </AuthProvider>
     </Router>

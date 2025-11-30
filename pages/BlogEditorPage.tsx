@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 import { getPost, getPosts, savePost, deletePost, uploadBlogImage } from '../services/blogService.ts';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
@@ -25,6 +26,7 @@ export const BlogEditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { subscription } = useSubscription();
+  const { notify } = useNotification();
   
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
@@ -39,12 +41,12 @@ export const BlogEditorPage: React.FC = () => {
       const url = await uploadBlogImage(file);
       return url;
     } catch (error) {
-      alert("이미지 업로드에 실패했습니다.");
+      notify('error', "이미지 업로드에 실패했습니다.");
       return null;
     } finally {
       setIsUploading(false);
     }
-  }, []);
+  }, [notify]);
 
   // Tiptap Editor Configuration
   const editor = useEditor({
@@ -130,7 +132,7 @@ export const BlogEditorPage: React.FC = () => {
     });
 
     if (subscription.tier !== 'ADMIN') {
-      alert("접근 권한이 없습니다.");
+      notify('error', "접근 권한이 없습니다.");
       navigate('/blog');
       return;
     }
@@ -151,11 +153,11 @@ export const BlogEditorPage: React.FC = () => {
         }
       });
     }
-  }, [id, subscription.tier, navigate, editor]);
+  }, [id, subscription.tier, navigate, editor, notify]);
 
   const handleSave = async () => {
     if (!title.trim() || !editor || editor.isEmpty) {
-      alert("제목과 내용을 입력해주세요.");
+      notify('warning', "제목과 내용을 모두 입력해주세요.");
       return;
     }
 
@@ -172,10 +174,11 @@ export const BlogEditorPage: React.FC = () => {
         category: category.trim() || 'General' // Default category if empty
       };
       await savePost(post);
+      notify('success', "블로그 글이 게시되었습니다.");
       navigate('/blog');
     } catch (error: any) {
       console.error(error);
-      alert("저장 실패: " + error.message);
+      notify('error', `저장 실패: ${error.message}`);
     } finally {
       setIsSaving(false);
     }
@@ -185,6 +188,7 @@ export const BlogEditorPage: React.FC = () => {
     if (!id) return;
     if (confirm("정말로 이 글을 삭제하시겠습니까?")) {
       await deletePost(id);
+      notify('success', "글이 삭제되었습니다.");
       navigate('/blog');
     }
   };

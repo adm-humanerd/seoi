@@ -1,8 +1,10 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
@@ -79,6 +81,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 }) => {
   const { user } = useAuth();
   const { subscription } = useSubscription();
+  const { notify } = useNotification();
   const navigate = useNavigate();
   
   // Core States
@@ -134,12 +137,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       const url = await uploadBlogImage(file);
       return url;
     } catch (error) {
-      alert("이미지 업로드에 실패했습니다.");
+      notify('error', "이미지 업로드에 실패했습니다.");
       return null;
     } finally {
       setIsUploading(false);
     }
-  }, []);
+  }, [notify]);
 
   // Tiptap Editor Configuration
   const editor = useEditor({
@@ -350,15 +353,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const handleLearnStyle = async () => {
     if (!user) return;
     if (!profile) {
-       alert("스타일을 학습할 페르소나가 선택되지 않았습니다.");
+       notify('warning', "스타일을 학습할 페르소나가 선택되지 않았습니다.");
        return;
     }
     if (!editor || editor.isEmpty) {
-       alert("학습할 내용이 비어있습니다. 내용을 작성한 후 다시 시도해주세요.");
+       notify('warning', "학습할 내용이 비어있습니다. 내용을 작성한 후 다시 시도해주세요.");
        return;
     }
     
-    const content = editor.getHTML(); // Save as HTML or Text? Text is better for training.
     const textContent = editor.getText();
 
     if (confirm("이 글의 문체를 현재 페르소나의 '스타일 DNA'에 추가 학습시키시겠습니까?")) {

@@ -166,3 +166,13 @@ export interface LongFormState {
   thumbnailUrl?: string;
   progress: number;
 }
+
+// --- Notification Types ---
+export type NotificationType = 'success' | 'error' | 'info' | 'warning';
+
+export interface NotificationToast {
+  id: string;
+  type: NotificationType;
+  message: string;
+  duration?: number;
+}

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 import { AiProvider } from '../types.ts';
 import { encryptData } from '../utils/secureStorage.ts';
 import { testApiConnection } from '../services/geminiService.ts';
@@ -26,6 +27,7 @@ const PROVIDERS: { id: AiProvider; name: string; placeholder: string; defaultMod
 export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClose }) => {
   const { user, signOut } = useAuth();
   const { subscription, upgradeToPlan } = useSubscription();
+  const { notify } = useNotification();
   const [activeTab, setActiveTab] = useState<SettingsTab>('PROFILE');
   
   // Custom API Key & Provider State
@@ -73,6 +75,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
     setApiKeyInput('');
     setIsKeySaved(true);
     setTestResult(null);
+    notify('success', `${selectedProvider} API Key가 안전하게 저장되었습니다.`);
   };
 
   const handleRemoveApiKey = () => {
@@ -84,6 +87,9 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
       if (activeProvider === selectedProvider && selectedProvider !== 'GEMINI') {
          localStorage.setItem('selected_ai_provider', 'GEMINI');
          setActiveProvider('GEMINI');
+         notify('info', "기본 모델(Gemini)로 자동 전환되었습니다.");
+      } else {
+         notify('success', "API Key가 삭제되었습니다.");
       }
     }
   };
@@ -97,11 +103,14 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
       const success = await testApiConnection(selectedProvider, apiKeyInput.trim());
       if (success) {
         setTestResult('SUCCESS');
+        notify('success', "연결 성공!");
       } else {
         setTestResult('FAILURE');
+        notify('error', "연결 실패. API Key를 확인해주세요.");
       }
     } catch (e) {
       setTestResult('FAILURE');
+      notify('error', "연결 테스트 중 오류가 발생했습니다.");
     } finally {
       setIsTesting(false);
     }
@@ -110,7 +119,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
   const handleSetActiveProvider = () => {
     localStorage.setItem('selected_ai_provider', selectedProvider);
     setActiveProvider(selectedProvider);
-    alert(`${PROVIDERS.find(p => p.id === selectedProvider)?.name}가 기본 생성 모델로 설정되었습니다.`);
+    notify('success', `${PROVIDERS.find(p => p.id === selectedProvider)?.name}가 기본 생성 모델로 설정되었습니다.`);
   };
 
   const handleClearData = () => {

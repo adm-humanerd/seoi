@@ -1,8 +1,10 @@
 
+
 import React, { useState, useRef, useMemo, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
 import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 
 interface KnowledgeBaseProps {
   sources: SourceMaterial[];
@@ -25,6 +27,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   viewMode = 'full',
   activeProfileId = null
 }) => {
+  const { notify } = useNotification();
   const [category, setCategory] = useState<SourceCategory>('STYLE');
   const [activeTab, setActiveTab] = useState<InputTab>('FILE');
   const [isTextExpanded, setIsTextExpanded] = useState(false); // Accordion state for Text input
@@ -169,35 +172,62 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     const failedUrls: string[] = [];
     let processedCount = 0;
 
+    // Reset input immediately to allow background processing perception
+    // We will re-populate if there are failures
+    setUrlInput('');
+
     for (const url of urls) {
-       setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
-       setProcessingDetail(url);
-       try {
-         // Pass the current category (STYLE/KNOWLEDGE) AND onProgress callback
-         const { title, content, links } = await extractContentFromUrl(
-            url, 
-            category, 
-            (progressMsg) => setProcessingStatus(progressMsg) // Update status with real-time progress
-         );
-         
-         // FIX: Use crypto.randomUUID()
-         const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
-         onAddSource({
-           id: newId,
-           title: title || url,
-           content: content,
-           type: 'url',
-           category: category,
-           dateAdded: Date.now(),
-           metadata: { 
-             url: url, 
-             links,
-             profileId: activeProfileId 
-           }
-         });
-       } catch (error: any) {
-         console.error(`Failed to process ${url}:`, error);
-         failedUrls.push(url);
+       const isYouTube = url.includes('youtube') || url.includes('youtu.be');
+       
+       if (isYouTube) {
+          // BACKGROUND PROCESSING MODE
+          notify('info', '영상 분석이 백그라운드에서 시작되었습니다. 완료되면 알림을 보내드립니다.');
+          
+          // Fire and Forget (Async without blocking UI)
+          extractContentFromUrl(url, category, undefined)
+            .then(({ title, content, links }) => {
+                const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
+                onAddSource({
+                  id: newId,
+                  title: title || url,
+                  content: content,
+                  type: 'url',
+                  category: category,
+                  dateAdded: Date.now(),
+                  metadata: { url: url, links, profileId: activeProfileId }
+                });
+                notify('success', `영상 분석 완료: ${title}`);
+            })
+            .catch(err => {
+               console.error(`Background processing failed for ${url}`, err);
+               notify('error', `영상 분석 실패: ${url}`);
+            });
+            
+       } else {
+          // FOREGROUND PROCESSING MODE (Short Latency)
+          setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
+          setProcessingDetail(url);
+          try {
+            const { title, content, links } = await extractContentFromUrl(
+               url, 
+               category, 
+               (progressMsg) => setProcessingStatus(progressMsg)
+            );
+            
+            const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
+            onAddSource({
+              id: newId,
+              title: title || url,
+              content: content,
+              type: 'url',
+              category: category,
+              dateAdded: Date.now(),
+              metadata: { url: url, links, profileId: activeProfileId }
+            });
+          } catch (error: any) {
+            console.error(`Failed to process ${url}:`, error);
+            failedUrls.push(url);
+          }
        }
        processedCount++;
     }
@@ -207,10 +237,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     
     if (failedUrls.length > 0) {
       setErrorMessage(`${failedUrls.length}개의 URL 처리 실패: ${failedUrls.join(', ')}`);
-      // Keep failed URLs in input to allow user to retry or fix
       setUrlInput(failedUrls.join('\n'));
-    } else {
-      setUrlInput('');
     }
   };
 
@@ -406,10 +433,14 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                </div>
                
                {/* Minimal Hints Below Input */}
-               <div className="flex gap-3 text-[10px] text-slate-400 px-2 mt-1.5 justify-end opacity-70">
-                  <span className="flex items-center gap-1">📺 YouTube (Long Form Supported)</span>
-                  <span className="flex items-center gap-1">📝 Blog</span>
-                  <span className="flex items-center gap-1">🐦 SNS</span>
+               <div className="flex justify-between items-center px-2 mt-1.5 opacity-70">
+                  <span className="text-[10px] text-brand-sage font-medium flex items-center gap-1">
+                     ✨ 긴 영상은 백그라운드에서 처리됩니다 (화면 이동 가능)
+                  </span>
+                  <div className="flex gap-3 text-[10px] text-slate-400">
+                     <span className="flex items-center gap-1">📺 YouTube</span>
+                     <span className="flex items-center gap-1">📝 Blog</span>
+                  </div>
                </div>
             </div>
 

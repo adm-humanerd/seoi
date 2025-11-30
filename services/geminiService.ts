@@ -483,6 +483,18 @@ export const extractContentFromUrl = async (
     : "Your GOAL is to extract 'Knowledge'. Get the key facts, detailed explanations, and arguments. A detailed summary is acceptable if verbatim text is unavailable.";
 
   switch (platform) {
+    case 'YOUTUBE':
+      instruction = `
+        This is a YouTube video URL.
+        ${styleFocus}
+        
+        **CRITICAL:**
+        1. Use Google Search to find the **transcript**, **captions**, or a **detailed summary** of this video.
+        2. Do NOT just describe the YouTube page layout.
+        3. Try to reconstruct the spoken script of the video.
+      `;
+      break;
+
     case 'NAVER_BLOG':
     case 'TISTORY':
     case 'BRUNCH':
