@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DigitalTwinProfile, UserSubscription } from '../types.ts';
@@ -11,6 +12,7 @@ interface SidebarProps {
   activeProfileId: string | null;
   onProfileChange: (id: string) => void;
   onAddProfile: () => void;
+  onDeleteProfile: (id: string) => void; // New prop for deletion
   onShowProfile: () => void;
   onShowTutorial: () => void;
   onShowFeedback: () => void;
@@ -25,6 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeProfileId,
   onProfileChange,
   onAddProfile,
+  onDeleteProfile,
   onShowProfile,
   onShowTutorial,
   onShowFeedback,
@@ -32,6 +35,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   navLinks
 }) => {
   const location = useLocation();
+
+  const handleDeleteClick = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation(); // Prevent triggering profile selection
+    onDeleteProfile(id);
+  };
 
   return (
     <aside className="w-20 lg:w-64 bg-slate-50 border-r border-slate-200 flex flex-col justify-between shrink-0 transition-all duration-300 z-20 hover:w-64 group/sidebar">
@@ -54,21 +62,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
             
             <div className="space-y-1">
                {profiles.map(profile => (
-                  <button
-                     key={profile.id}
-                     onClick={() => onProfileChange(profile.id!)}
-                     className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
-                  >
-                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
-                        {(profile.name || '?').charAt(0)}
-                     </div>
-                     <span className={`text-sm font-medium truncate opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-200 ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
-                        {profile.name || 'Unknown'}
-                     </span>
-                     {activeProfileId === profile.id && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100"></div>
-                     )}
-                  </button>
+                  <div key={profile.id} className="relative group/profile">
+                     <button
+                        onClick={() => onProfileChange(profile.id!)}
+                        className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
+                     >
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
+                           {(profile.name || '?').charAt(0)}
+                        </div>
+                        <span className={`text-sm font-medium truncate opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100 transition-opacity duration-200 ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
+                           {profile.name || 'Unknown'}
+                        </span>
+                        {activeProfileId === profile.id && (
+                           <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto opacity-0 lg:opacity-100 group-hover/sidebar:opacity-100"></div>
+                        )}
+                     </button>
+                     
+                     {/* Delete Button (Visible on Hover in Sidebar) */}
+                     {/* Only show if sidebar is expanded (group-hover/sidebar) and user hovers the item (group-hover/profile) */}
+                     <button
+                        onClick={(e) => handleDeleteClick(e, profile.id!)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 lg:group-hover/profile:opacity-100 hidden lg:block"
+                        title="Delete Persona"
+                     >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                     </button>
+                  </div>
                ))}
                
                {/* Add Persona Button */}

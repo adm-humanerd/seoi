@@ -277,8 +277,9 @@ const Dashboard: React.FC = () => {
       await deleteProfileFromDB(user.id, id);
       const newProfiles = profiles.filter(p => p.id !== id);
       setProfiles(newProfiles);
+      // If deleted active profile, switch to another or none
       if (activeProfileId === id) {
-        setActiveProfileId(newProfiles[0]?.id || null);
+        setActiveProfileId(newProfiles.length > 0 ? newProfiles[0].id || null : null);
       }
       notify('success', "프로필이 삭제되었습니다.");
     } catch (e) {
@@ -386,6 +387,7 @@ const Dashboard: React.FC = () => {
         activeProfileId={activeProfileId}
         onProfileChange={handleProfileChange}
         onAddProfile={handleAddProfile}
+        onDeleteProfile={handleDeleteProfile} // Pass the handler
         onShowProfile={() => setShowProfile(true)}
         onShowTutorial={() => setShowTutorial(true)}
         onShowFeedback={() => setShowFeedback(true)}
