@@ -173,7 +173,7 @@ const performDbOperation = async (
       console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
 
       // 0. Table Missing (42P01)
-      if (error.code === '42P01' || error.message?.includes('relation') && error.message?.includes('does not exist')) {
+      if (error.code === '42P01' || (error.message?.includes('relation') && error.message?.includes('does not exist'))) {
          console.warn("%c⚠️ [DB 테이블 누락 감지] 아래 SQL을 복사하여 Supabase SQL Editor에서 실행하세요:", "color: #ff4b4b; font-weight: bold; font-size: 12px;");
          console.log(CORE_SCHEMA_SQL);
          if (attempts >= maxAttempts) throw new Error("DB 테이블이 없습니다. 개발자 도구 콘솔의 SQL을 실행해주세요.");
@@ -199,18 +199,29 @@ const performDbOperation = async (
         }
       }
 
-      // 2. Type Mismatch or Out of Range (22P02, 22008)
-      // 22P02: Invalid Text Representation (e.g. string -> bigint)
-      // 22008: DateTime Field Overflow (e.g. number -> timestamp)
+      // 2. Type Mismatch or Out of Range
+      
+      // Case A: 22008 (DateTime Overflow) - Specific to sending Number to Timestamp
+      // Solution: MUST use ISO String
       if (
-        error.code === '22P02' || 
         error.code === '22008' || 
+        error.message?.includes('date/time field value out of range')
+      ) {
+        console.log(`Auto-Heal: Error 22008 detected. Enforcing ISO Date format.`);
+        if (!dbConfig.useIsoDate) {
+           dbConfig.useIsoDate = true;
+           configChanged = true;
+        }
+      }
+      
+      // Case B: 22P02 (Invalid Text Representation) - Could be String->BigInt or Number->Timestamp
+      // Solution: Toggle strategy
+      else if (
+        error.code === '22P02' || 
         error.message?.includes('invalid input syntax') ||
-        error.message?.includes('date/time field value out of range') ||
         error.message?.includes('out of range')
       ) {
-        // Toggle Date Strategy
-        console.log(`Auto-Heal: Switching Date Format (Current ISO: ${dbConfig.useIsoDate} -> ${!dbConfig.useIsoDate})`);
+        console.log(`Auto-Heal: Type Mismatch (${error.code}). Toggling Date Format (Current ISO: ${dbConfig.useIsoDate} -> ${!dbConfig.useIsoDate})`);
         dbConfig.useIsoDate = !dbConfig.useIsoDate;
         configChanged = true;
       }
