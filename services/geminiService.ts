@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -727,7 +728,7 @@ const callOllama = async (host: string, model: string, systemPrompt: string, use
 
 /**
  * Analyzes style using the active provider.
- * Implements the 4-Level Persona Database Hierarchy (Academic Framework)
+ * Implements the 5-Level Persona Database Hierarchy (Academic Framework + Variance)
  */
 export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTwinProfile> => {
   const styleSources = sources.filter(s => s.category === 'STYLE');
@@ -736,37 +737,38 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
   const combinedText = styleSources.map(s => `[Title: ${s.title}]\n${s.content}`).join("\n\n---\n\n");
   const { provider, apiKey } = getProviderConfig();
 
-  // MASTER PROMPT: Based on 4-Level Persona Database Hierarchy
+  // MASTER PROMPT: Based on 5-Level Persona Database Hierarchy
   const systemInstruction = `
     You are an expert Psycholinguist and Discourse Analyst specializing in creating "Digital Twins".
-    Your task is to analyze the provided text samples to construct a comprehensive Persona Database based on the 4-Level Hierarchy Academic Framework.
+    Your task is to analyze the provided text samples to construct a comprehensive Persona Database based on the 5-Level Hierarchy Academic Framework.
 
     ### The Framework:
     
     **Level 1: Core Identity (The Psychological Root)**
-    Based on Erik Erikson & Schwartz's Value Theory.
-    - Core Values: Self-direction, Relational, Achievement, Universal values.
-    - Worldview: Ontological/Epistemological beliefs (Optimism vs Cynicism, Determinism vs Free Will).
-    - Self-Concept: Private vs Public self.
-
+    - Core Values: Self-direction, Relational, Achievement, etc.
+    - Worldview: Optimism vs Cynicism, Determinism vs Free Will.
+    
     **Level 2: Expression Style (The Surface Layer)**
-    Based on Halliday's Systemic Functional Linguistics & Biber's Multi-Dimensional Analysis.
-    - Tone: Attitude (Affect, Judgement), Engagement (Monogloss/Heterogloss).
-    - Diction: Lexical sophistication, Preferred semantic fields (Abstract vs Concrete), Stylistic choices (Formal/Informal).
-    - Rhythm: Sentence length variation, Prosodic rhythm (breathing, pauses).
+    - Tone: Attitude (Affect, Judgement).
+    - Diction: Lexical sophistication, Semantic fields.
+    - Rhythm: Sentence length variation.
 
     **Level 3: Structural Patterns (The Discourse Layer)**
-    Based on Toulmin's Argumentation & Labov's Narrative Analysis.
-    - Logic: Deductive/Inductive reasoning, Argumentation schemes.
-    - Narrative: Storytelling structure, Temporal configuration.
-    - Persuasion: Rhetorical appeals (Ethos/Pathos/Logos), Framing strategies.
+    - Logic: Deductive/Inductive reasoning.
+    - Narrative: Storytelling structure.
 
     **Level 4: Contextual Variations (The Adaptive Layer)**
-    Based on Hymes' SPEAKING model.
-    - Adaptability: How the style shifts based on Audience (Convergence/Divergence) and Situation.
+    - Adaptability: Shifts based on audience.
+
+    **Level 5: Variance & Imperfection (The Human Touch)**
+    *Identify the flaws/quirks that make it human.*
+    - Sentence Breathing: Do they mix very short and very long sentences?
+    - Ending Habits: Preference for "~다", "~요", or noun endings ("~함").
+    - Start Patterns: Do they skip conjunctions at the start of paragraphs?
+    - Human Quirks: Use of parentheses for side thoughts, specific punctuation overuse (!!, ...), or sentence fragments.
 
     ### Instruction:
-    Analyze the texts deeply. Look beyond surface-level words to find the author's soul and cognitive patterns.
+    Analyze the texts deeply. Look beyond surface-level words.
     Return a strictly structured JSON object.
   `;
 
@@ -776,36 +778,25 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
 
     Output JSON matching this schema:
     {
-      "tone": ["string", "string"], // Legacy simple summary (e.g. "Witty", "Professional")
-      "keywords": ["string", "string"], // Legacy simple keywords
-      "sentenceStructure": "string", // Legacy simple summary
-      "targetAudience": "string", // Legacy simple summary
-      "analysisRaw": "string", // A 3-sentence executive summary of the persona
+      "tone": ["string", "string"], 
+      "keywords": ["string", "string"], 
+      "sentenceStructure": "string",
+      "targetAudience": "string",
+      "analysisRaw": "string",
       "deepAnalysis": {
-        "level1_core": {
-          "coreValues": ["string"],
-          "worldview": "string",
-          "selfConcept": "string"
-        },
-        "level2_style": {
-          "tone": {
-            "attitude": "string",
-            "engagement": "string"
-          },
-          "diction": {
-            "complexity": "string",
-            "preferredSemantics": ["string"]
-          },
+        "level1_core": { "coreValues": ["string"], "worldview": "string", "selfConcept": "string" },
+        "level2_style": { 
+          "tone": { "attitude": "string", "engagement": "string" },
+          "diction": { "complexity": "string", "preferredSemantics": ["string"] },
           "rhythm": "string"
         },
-        "level3_structure": {
-          "logic": "string",
-          "narrative": "string",
-          "persuasion": ["string"]
-        },
-        "level4_context": {
-          "situationalAdaptability": "string",
-          "audienceDesign": "string"
+        "level3_structure": { "logic": "string", "narrative": "string", "persuasion": ["string"] },
+        "level4_context": { "situationalAdaptability": "string", "audienceDesign": "string" },
+        "level5_variance": {
+           "sentenceBreathing": "string",
+           "endingHabits": ["string"],
+           "startPatterns": "string",
+           "humanQuirks": ["string"]
         }
       }
     }
@@ -876,6 +867,15 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
                     situationalAdaptability: { type: Type.STRING },
                     audienceDesign: { type: Type.STRING }
                   }
+                },
+                level5_variance: {
+                  type: Type.OBJECT,
+                  properties: {
+                    sentenceBreathing: { type: Type.STRING },
+                    endingHabits: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    startPatterns: { type: Type.STRING },
+                    humanQuirks: { type: Type.ARRAY, items: { type: Type.STRING } }
+                  }
                 }
               }
             }
@@ -919,6 +919,45 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
 };
 
 /**
+ * Determines Generation Configuration based on Profile & Task (Adaptive Temperature)
+ */
+const determineGenerationConfig = (profile: DigitalTwinProfile, type: ContentType, hasExperience: boolean) => {
+  let temperature = 0.7; // Default balanced
+  
+  // Profile-based Adjustment
+  if (profile.deepAnalysis) {
+    const attitude = profile.deepAnalysis.level2_style.tone.attitude.toLowerCase();
+    const isCreative = attitude.includes('creative') || attitude.includes('emotional') || attitude.includes('witty') || attitude.includes('casual');
+    const isAnalytical = attitude.includes('analytical') || attitude.includes('professional') || attitude.includes('academic') || attitude.includes('dry');
+
+    if (isCreative) temperature = 0.9;
+    if (isAnalytical) temperature = 0.35;
+  } else {
+    // Legacy fallback
+    const toneStr = profile.tone.join(' ').toLowerCase();
+    if (toneStr.includes('witty') || toneStr.includes('friendly')) temperature = 0.85;
+    if (toneStr.includes('professional')) temperature = 0.4;
+  }
+
+  // Task-based Override
+  if (type === ContentType.X_THREAD || type === ContentType.THREADS) {
+    temperature = Math.min(temperature + 0.1, 1.0); // More variation for social
+  }
+
+  // Experience Injection Boost
+  if (hasExperience) {
+    // If user provides a story, we want more creativity to weave it in naturally
+    temperature = Math.max(temperature, 0.8);
+  }
+
+  return {
+    temperature,
+    topK: 40,
+    topP: 0.95
+  };
+};
+
+/**
  * Generates content using the active provider.
  */
 export const generateContent = async (
@@ -927,7 +966,8 @@ export const generateContent = async (
   topic: string, 
   type: ContentType,
   onStream?: (chunk: string) => void,
-  specificSourceIds?: string[] // NEW: Allow filtering by specific IDs
+  specificSourceIds?: string[],
+  experienceContext?: string // NEW: Experience Injection
 ): Promise<string> => {
   const { provider, apiKey } = getProviderConfig();
   
@@ -935,19 +975,16 @@ export const generateContent = async (
   let knowledgeSources: SourceMaterial[] = [];
   
   if (specificSourceIds && specificSourceIds.length > 0) {
-    // A. Priority: User explicitly selected sources
     knowledgeSources = sources.filter(s => 
       s.category === 'KNOWLEDGE' && specificSourceIds.includes(s.id)
     );
   } else {
-    // B. Fallback: Use all available sources (will be scored below)
     knowledgeSources = sources.filter(s => s.category === 'KNOWLEDGE');
   }
 
   const styleSources = sources.filter(s => s.category === 'STYLE');
 
   // --- RELEVANCE SCORING LOGIC ---
-  // Even if user selected sources, we still score them to put most relevant at top or truncate if too many
   const scoredKnowledge = knowledgeSources.map(source => {
     const keywords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 1);
     let score = 0;
@@ -967,7 +1004,6 @@ export const generateContent = async (
     const daysOld = (Date.now() - source.dateAdded) / (1000 * 60 * 60 * 24);
     score += Math.max(0, 5 - (daysOld * 0.1));
 
-    // If explicit selection, boost score massively to ensure inclusion
     if (specificSourceIds?.includes(source.id)) {
       score += 100;
     }
@@ -1003,21 +1039,32 @@ export const generateContent = async (
   // Deep Analysis Injection
   let profileContext = "";
   if (profile.deepAnalysis) {
+    const da = profile.deepAnalysis;
     profileContext = `
       === DEEP STYLE DNA (Strictly adhere to this) ===
       1. Core Identity:
-         - Values: ${profile.deepAnalysis.level1_core.coreValues.join(', ')}
-         - Worldview: ${profile.deepAnalysis.level1_core.worldview}
+         - Values: ${da.level1_core.coreValues.join(', ')}
+         - Worldview: ${da.level1_core.worldview}
       2. Expression Style:
-         - Tone: ${profile.deepAnalysis.level2_style.tone.attitude} (Engagement: ${profile.deepAnalysis.level2_style.tone.engagement})
-         - Diction: ${profile.deepAnalysis.level2_style.diction.complexity} (Semantics: ${profile.deepAnalysis.level2_style.diction.preferredSemantics.join(', ')})
-         - Rhythm: ${profile.deepAnalysis.level2_style.rhythm}
+         - Tone: ${da.level2_style.tone.attitude} (Engagement: ${da.level2_style.tone.engagement})
+         - Diction: ${da.level2_style.diction.complexity}
+         - Rhythm: ${da.level2_style.rhythm}
       3. Structure:
-         - Logic: ${profile.deepAnalysis.level3_structure.logic}
-         - Persuasion: ${profile.deepAnalysis.level3_structure.persuasion.join(', ')}
+         - Logic: ${da.level3_structure.logic}
+         - Persuasion: ${da.level3_structure.persuasion.join(', ')}
       4. Context:
-         - Audience Design: ${profile.deepAnalysis.level4_context.audienceDesign}
+         - Audience Design: ${da.level4_context.audienceDesign}
     `;
+    
+    // Add Level 5 Variance Instructions if available
+    if (da.level5_variance) {
+      profileContext += `
+      5. Variance (Human Imperfections):
+         - Sentence Breathing: ${da.level5_variance.sentenceBreathing}
+         - Ending Habits: ${da.level5_variance.endingHabits.join(', ')}
+         - Quirks: ${da.level5_variance.humanQuirks.join(', ')}
+      `;
+    }
   } else {
     // Fallback for old profiles
     profileContext = `
@@ -1028,7 +1075,6 @@ export const generateContent = async (
     `;
   }
 
-  // Map ContentType to specific prompting instructions
   let formatInstruction = "";
   switch (type) {
     case ContentType.BLOG:
@@ -1062,11 +1108,32 @@ export const generateContent = async (
       formatInstruction = `Structure: ${type}. Adapt the style accordingly.`;
   }
 
+  // --- ADAPTIVE SYSTEM PROMPT ---
   const systemPrompt = `
     Act as the "Digital Twin" of the author. 
     You MUST mimic their specific tone, vocabulary, and sentence structure perfectly.
-    Use the provided 'Deep Style DNA' to guide your psychological and linguistic choices.
+    Use the provided 'Deep Style DNA' (especially Level 5 Variance) to guide your psychological and linguistic choices.
+    
+    CRITICAL INSTRUCTION - "ANTI-AVERAGE":
+    - Do NOT write like a generic AI. Do NOT use "In conclusion", "Here are three reasons", or "Let's dive in".
+    - Do NOT start with a definition unless the profile style explicitly does so.
+    - Mimic the author's imperfections (variance). If they use sentence fragments, use them. If they are cynical, be cynical.
   `;
+
+  // --- EXPERIENCE INJECTION ---
+  let experienceConstraint = "";
+  if (experienceContext) {
+    experienceConstraint = `
+    *** STORY ANCHOR (HIGHEST PRIORITY) ***
+    The user has provided a specific experience/episode to anchor this content:
+    "${experienceContext}"
+    
+    MANDATORY RULES:
+    1. You MUST start the content immediately with this experience/episode. Use it as the "Hook".
+    2. Do NOT summarize it blandly. Narrate it using the author's voice/style.
+    3. Do NOT write a generic introduction before this story. Start directly with the story.
+    `;
+  }
 
   const userPrompt = `
     === PROFILE ===
@@ -1083,7 +1150,11 @@ export const generateContent = async (
     Format Instruction: ${formatInstruction}
     Language: Korean (default).
     Output: Only the content body.
+
+    ${experienceConstraint}
   `;
+
+  const config = determineGenerationConfig(profile, type, !!experienceContext);
 
   // 1. Gemini
   if (provider === 'GEMINI') {
@@ -1095,7 +1166,9 @@ export const generateContent = async (
         contents: userPrompt,
         config: {
           systemInstruction: systemPrompt,
-          temperature: 0.8,
+          temperature: config.temperature,
+          topK: config.topK,
+          topP: config.topP,
           thinkingConfig: { thinkingBudget: 2048 }
         }
       });
@@ -1115,7 +1188,9 @@ export const generateContent = async (
         contents: userPrompt,
         config: {
           systemInstruction: systemPrompt,
-          temperature: 0.8,
+          temperature: config.temperature,
+          topK: config.topK,
+          topP: config.topP,
           thinkingConfig: { thinkingBudget: 2048 }
         }
       });
@@ -1167,22 +1242,45 @@ export const generateContent = async (
  * --------------------------------------------------------------------------------
  */
 
-// 1. Generate Outline (Table of Contents)
-export const generateBlogOutline = async (topic: string, profile: DigitalTwinProfile): Promise<OutlineItem[]> => {
+// 1. Generate Outline (Table of Contents) - UPDATED with Deep Analysis & Story Anchor
+export const generateBlogOutline = async (
+  topic: string, 
+  profile: DigitalTwinProfile,
+  experienceContext?: string // Added Story Anchor
+): Promise<OutlineItem[]> => {
   const ai = getGenAI();
+  
+  // Construct Deep Context for better structuring
+  let profileContext = "";
+  if (profile.deepAnalysis) {
+     const da = profile.deepAnalysis;
+     profileContext = `
+        Values: ${da.level1_core.coreValues.join(', ')}
+        Tone: ${da.level2_style.tone.attitude}
+        Logic: ${da.level3_structure.logic}
+        Narrative: ${da.level3_structure.narrative}
+     `;
+  } else {
+     profileContext = `Tone: ${profile.tone.join(', ')}`;
+  }
+
   const prompt = `
     Create a detailed blog post outline for the topic: "${topic}".
-    The target audience is: ${profile.targetAudience}.
-    The tone should be: ${profile.tone.join(', ')}.
+    
+    User Profile (Style DNA):
+    ${profileContext}
+    
+    ${experienceContext ? `CORE STORY ANCHOR: The user provided this specific experience: "${experienceContext}". Ensure this story is integrated into the outline, preferably in the Introduction or the first body paragraph as a hook.` : ''}
     
     Structure the outline with 4 to 8 distinct chapters/sections.
-    Each section needs a title and a brief description of what to cover.
+    The structure should reflect the user's "Logic" and "Narrative" style defined above.
     
     Return ONLY a JSON array.
   `;
 
+  // Upgraded to Pro model for better structural reasoning
   const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash', // Fast model for outline
+    model: 'gemini-3-pro-preview', 
     contents: prompt,
     config: {
       responseMimeType: "application/json",
@@ -1204,13 +1302,15 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
   return JSON.parse(response.text || "[]");
 };
 
-// 2. Generate Section Content
+// 2. Generate Section Content - UPDATED with Deep Analysis & Experience Hook
 export const generateBlogSection = async (
   topic: string,
   section: OutlineItem,
   profile: DigitalTwinProfile,
   previousContentSummary: string,
-  sources: SourceMaterial[]
+  sources: SourceMaterial[],
+  isFirstSection: boolean = false, // Added to trigger hook
+  experienceContext?: string // Added story anchor
 ): Promise<string> => {
   const ai = getGenAI();
   
@@ -1220,15 +1320,64 @@ export const generateBlogSection = async (
     .map(s => s.content.substring(0, 5000))
     .join("\n\n");
   
+  // Deep Analysis Injection (Full)
+  let profileContext = "";
+  if (profile.deepAnalysis) {
+    const da = profile.deepAnalysis;
+    profileContext = `
+      === DEEP STYLE DNA (Strictly adhere to this) ===
+      1. Core Identity:
+         - Values: ${da.level1_core.coreValues.join(', ')}
+         - Worldview: ${da.level1_core.worldview}
+      2. Expression Style:
+         - Tone: ${da.level2_style.tone.attitude} (Engagement: ${da.level2_style.tone.engagement})
+         - Diction: ${da.level2_style.diction.complexity}
+         - Rhythm: ${da.level2_style.rhythm}
+      3. Structure:
+         - Logic: ${da.level3_structure.logic}
+         - Persuasion: ${da.level3_structure.persuasion.join(', ')}
+      4. Context:
+         - Audience Design: ${da.level4_context.audienceDesign}
+    `;
+    // Level 5 Variance Injection
+    if (da.level5_variance) {
+      profileContext += `
+      5. Variance (Human Imperfections):
+         - Sentence Breathing: ${da.level5_variance.sentenceBreathing}
+         - Ending Habits: ${da.level5_variance.endingHabits.join(', ')}
+         - Quirks: ${da.level5_variance.humanQuirks.join(', ')}
+      `;
+    }
+  } else {
+    // Fallback
+    profileContext = `
+      Tone: ${profile.tone.join(', ')}
+      Keywords: ${profile.keywords.join(', ')}
+      Sentence Structure: ${profile.sentenceStructure}
+    `;
+  }
+
+  // Experience Constraint (Only for first section if provided)
+  let experienceConstraint = "";
+  if (isFirstSection && experienceContext) {
+     experienceConstraint = `
+     *** CRITICAL INSTRUCTION (STORY HOOK) ***
+     Start this section immediately with the following personal story/experience provided by the user:
+     "${experienceContext}"
+     
+     Rules:
+     1. Do NOT summarize it. Narrate it as if you are the protagonist (the user).
+     2. Connect it to the main topic naturally after telling the story.
+     3. Do NOT write a generic introduction. Start with the story.
+     `;
+  }
+
   const prompt = `
     You are writing a section for a long-form blog post.
     Topic: "${topic}"
     Current Section: "${section.title}" - ${section.description}
     
-    Author Style (Digital Twin):
-    - Tone: ${profile.tone.join(', ')}
-    - Keywords: ${profile.keywords.join(', ')}
-    - Sentence Structure: ${profile.sentenceStructure}
+    ${profileContext}
 
     Context from previous sections:
     ${previousContentSummary || "This is the first section."}
@@ -1241,15 +1390,26 @@ export const generateBlogSection = async (
     - IMPORTANT: Do NOT repeat the section title as a header (H1, H2, H3) at the beginning. Start writing the paragraph content immediately.
     - Do NOT write a general introduction or conclusion for the whole post.
     - Focus ONLY on this section's topic.
-    - Write about 300-500 words.
+    - Write about 400-600 words.
     - Use Markdown formatting.
+    - Apply the "Variance" and "Imperfections" defined in the Style DNA to make it sound human and unpolished.
+
+    ${experienceConstraint}
   `;
+
+  // Adaptive Temperature for Long Form
+  let temperature = 0.7;
+  if (profile.deepAnalysis) {
+     const attitude = profile.deepAnalysis.level2_style.tone.attitude.toLowerCase();
+     if (attitude.includes('creative') || attitude.includes('emotional')) temperature = 0.9;
+     if (attitude.includes('analytical')) temperature = 0.35;
+  }
 
   const response = await ai.models.generateContent({
     model: 'gemini-3-pro-preview', // High quality for writing
     contents: prompt,
     config: {
-      temperature: 0.7,
+      temperature: temperature,
       thinkingConfig: { thinkingBudget: 1024 }
     }
   });

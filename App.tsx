@@ -147,8 +147,13 @@ const Dashboard: React.FC = () => {
   };
 
   // IMPORTANT: Returns boolean indicating success
-  // Added specificSourceIds optional parameter
-  const handleGenerateContent = async (topic: string, type: ContentType, specificSourceIds?: string[]): Promise<boolean> => {
+  // Added specificSourceIds and experienceContext optional parameters
+  const handleGenerateContent = async (
+    topic: string, 
+    type: ContentType, 
+    specificSourceIds?: string[], 
+    experienceContext?: string
+  ): Promise<boolean> => {
     if (!user || !activeProfileId) return false;
     const activeProfile = profiles.find(p => p.id === activeProfileId);
     if (!activeProfile || !activeProfile.analyzedAt) {
@@ -190,7 +195,8 @@ const Dashboard: React.FC = () => {
           finalContent += chunk;
           setHistory(prev => prev.map(item => item.id === tempId ? { ...item, content: finalContent } : item));
         },
-        specificSourceIds // Pass specific IDs if any
+        specificSourceIds, // Pass specific IDs if any
+        experienceContext // Pass experience/episode if any
       );
       await addHistoryToDB(user.id, { ...tempItem, content: finalContent });
       incrementUsage(); 

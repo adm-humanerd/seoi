@@ -25,7 +25,7 @@ interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
   profiles?: DigitalTwinProfile[];
   sources?: SourceMaterial[]; // Added to receive sources
-  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[]) => Promise<boolean>; // Return success status
+  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string) => Promise<boolean>; // Return success status, added experienceContext
   isGenerating: boolean;
   history: GeneratedContent[];
   onUpdateContent: (content: GeneratedContent) => void;
@@ -90,6 +90,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [isSourceModalOpen, setIsSourceModalOpen] = useState(false);
   
+  // Experience Injection State (NEW)
+  const [experienceInput, setExperienceInput] = useState('');
+  const [showExperienceInput, setShowExperienceInput] = useState(false);
+
   // UI Flow: 'ZEN' (Input) -> 'UNFOLDING' (Transition) -> 'EDITOR' (Result)
   const [viewState, setViewState] = useState<'ZEN' | 'UNFOLDING' | 'EDITOR'>('ZEN');
   const [loadingStep, setLoadingStep] = useState<string>('');
@@ -293,8 +297,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         setViewState('EDITOR');
         if (editor) editor.commands.setContent('');
         
-        // 3. Trigger Generation (Pass selected sources)
-        const success = await onGenerate(topic, selectedType, selectedSourceIds);
+        // 3. Trigger Generation (Pass selected sources AND experienceContext)
+        // Pass experienceInput only if it has value
+        const success = await onGenerate(
+          topic, 
+          selectedType, 
+          selectedSourceIds, 
+          experienceInput.trim() ? experienceInput.trim() : undefined
+        );
         
         if (!success) {
           setViewState('ZEN');
@@ -307,6 +317,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
   const handleStartNew = () => {
     setTopic('');
+    setExperienceInput('');
+    setShowExperienceInput(false);
     setViewState('ZEN');
     setActiveContentId(null);
     setInitialGeneration('');
@@ -720,6 +732,34 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 disabled={isGenerating || isExpired}
             />
             
+            {/* Experience Injection (Story Anchor) Accordion */}
+            <div className={`w-full transition-all duration-500 ease-in-out overflow-hidden mt-6 ${topic.trim().length > 0 || showExperienceInput ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+               <div className="flex flex-col items-center">
+                  {!showExperienceInput ? (
+                     <button 
+                        onClick={() => setShowExperienceInput(true)}
+                        className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1"
+                     >
+                        + 내 경험/에피소드 섞기 (Story Anchor)
+                     </button>
+                  ) : (
+                     <div className="w-full max-w-lg animate-[fadeIn_0.3s_ease-out]">
+                        <input
+                           type="text"
+                           value={experienceInput}
+                           onChange={(e) => setExperienceInput(e.target.value)}
+                           placeholder="예: 어제 미팅에서 팀장님이 했던 말, 아침 출근길 겪은 일..."
+                           className="w-full px-4 py-3 bg-white/50 backdrop-blur-sm border border-slate-200 rounded-xl text-sm focus:ring-1 focus:ring-brand-sage focus:border-brand-sage outline-none placeholder:text-slate-400 text-center"
+                           autoFocus
+                        />
+                        <p className="text-[10px] text-slate-400 text-center mt-2">
+                           * AI가 서론을 생략하고 이 경험으로 글을 시작합니다. (Hook)
+                        </p>
+                     </div>
+                  )}
+               </div>
+            </div>
+
             {/* Helper Hints */}
             <div className={`text-center transition-all duration-500 delay-100 absolute top-full left-0 right-0 mt-8 pointer-events-none ${isFocused && !topic ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
                {selectedType === ContentType.BLOG ? (

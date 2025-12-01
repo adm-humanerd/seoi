@@ -64,11 +64,20 @@ export interface ContextualVariations {
   audienceDesign: string; // Bell (Audience Design)
 }
 
+// Level 5: The "Human Touch" - Imperfections & Variance
+export interface VariancePatterns {
+  sentenceBreathing: string; // Short vs Long sentence distribution habits
+  endingHabits: string[]; // Specific sentence endings (~다, ~요, ~함)
+  startPatterns: string; // How they start paragraphs (Skip conjunctions, etc.)
+  humanQuirks: string[]; // Unique imperfections (e.g., specific punctuation usage, fragments)
+}
+
 export interface DeepProfileAnalysis {
   level1_core: CoreIdentity;
   level2_style: ExpressionStyle;
   level3_structure: StructuralPatterns;
   level4_context: ContextualVariations;
+  level5_variance?: VariancePatterns; // Added for "Unpolished Writer"
 }
 
 export interface DigitalTwinProfile {

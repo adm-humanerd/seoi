@@ -60,6 +60,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     progress: 0
   });
 
+  // Experience Injection State
+  const [experienceInput, setExperienceInput] = useState('');
+  const [showExperienceInput, setShowExperienceInput] = useState(false);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentProcessingSection, setCurrentProcessingSection] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -199,7 +203,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     if (!state.topic.trim() || !activeProfile) return;
     setIsProcessing(true);
     try {
-      const outline = await generateBlogOutline(state.topic, activeProfile);
+      const outline = await generateBlogOutline(state.topic, activeProfile, experienceInput.trim() || undefined);
       setState(prev => ({ ...prev, step: 'OUTLINE', outline }));
     } catch (e) {
       alert("목차 생성에 실패했습니다. 다시 시도해주세요.");
@@ -245,7 +249,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
           item,
           activeProfile!,
           completedText.slice(-2000), // Context: last 2000 chars
-          sources
+          sources,
+          i === 0, // isFirstSection flag
+          experienceInput.trim() || undefined
         );
         generatedSections[item.id] = sectionContent;
         completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
@@ -420,6 +426,34 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               />
             </div>
 
+            {/* Experience Injection Accordion */}
+            <div className={`w-full transition-all duration-300 ease-in-out overflow-hidden ${state.topic.trim().length > 0 || showExperienceInput ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+               <div className="flex flex-col items-center">
+                  {!showExperienceInput ? (
+                     <button 
+                        onClick={() => setShowExperienceInput(true)}
+                        className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1"
+                     >
+                        + 내 경험/에피소드 섞기 (Story Anchor)
+                     </button>
+                  ) : (
+                     <div className="w-full animate-[fadeIn_0.3s_ease-out]">
+                        <label className="block text-sm font-bold text-slate-700 mb-2">나만의 에피소드 (Hook)</label>
+                        <input
+                           type="text"
+                           value={experienceInput}
+                           onChange={(e) => setExperienceInput(e.target.value)}
+                           placeholder="예: 어제 미팅에서 팀장님이 했던 말, 아침 출근길 겪은 일..."
+                           className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-1 focus:ring-brand-sage focus:border-brand-sage outline-none placeholder:text-slate-400"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-2">
+                           * AI가 이 경험을 바탕으로 서론을 작성합니다.
+                        </p>
+                     </div>
+                  )}
+               </div>
+            </div>
+
             <div className="bg-brand-sage/5 p-4 rounded-xl border border-brand-sage/20 flex items-center gap-3">
                <div className="w-10 h-10 rounded-full bg-brand-sage text-white flex items-center justify-center font-bold text-sm">DNA</div>
                <div>
@@ -436,7 +470,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                {isProcessing ? (
                  <>
                    <span className="animate-spin w-5 h-5 border-2 border-white/30 border-t-white rounded-full"></span>
-                   목차 구성 중...
+                   목차 제안받는 중...
                  </>
                ) : '목차 제안받기 →'}
             </button>
