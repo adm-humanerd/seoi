@@ -739,7 +739,7 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
 
   // MASTER PROMPT: Based on 5-Level Persona Database Hierarchy
   const systemInstruction = `
-    You are an expert Psycholinguist and Discourse Analyst specializing in creating "Digital Twins".
+    You are an expert Psycholinguist and Discourse Analyst specializing in creating "Digital Twins" for Korean content creators.
     Your task is to analyze the provided text samples to construct a comprehensive Persona Database based on the 5-Level Hierarchy Academic Framework.
 
     ### The Framework:
@@ -750,22 +750,24 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
     
     **Level 2: Expression Style (The Surface Layer)**
     - Tone: Attitude (Affect, Judgement).
-    - Diction: Lexical sophistication, Semantic fields.
+    - Diction: Lexical sophistication, Semantic fields (e.g., using 'insight' vs 'gg꿀tip').
     - Rhythm: Sentence length variation.
 
     **Level 3: Structural Patterns (The Discourse Layer)**
     - Logic: Deductive/Inductive reasoning.
-    - Narrative: Storytelling structure.
+    - Narrative: Storytelling structure (e.g., Hook -> Story -> Lesson).
+    - Persuasion: Rhetorical devices used.
 
     **Level 4: Contextual Variations (The Adaptive Layer)**
     - Adaptability: Shifts based on audience.
 
-    **Level 5: Variance & Imperfection (The Human Touch)**
+    **Level 5: Variance & Imperfection (The Human Touch - CRITICAL)**
     *Identify the flaws/quirks that make it human.*
-    - Sentence Breathing: Do they mix very short and very long sentences?
-    - Ending Habits: Preference for "~다", "~요", or noun endings ("~함").
-    - Start Patterns: Do they skip conjunctions at the start of paragraphs?
-    - Human Quirks: Use of parentheses for side thoughts, specific punctuation overuse (!!, ...), or sentence fragments.
+    - **Sentence Endings (Eomi)**: Analyze the specific mix of '~다', '~요', '~죠', '~함/음' (noun endings). Does the author mix polite and plain forms?
+    - **Punctuation DNA**: Specific habits like '...', '?!', '^^', 'ㅠㅠ', or using tildes '~'.
+    - **Visual Rhythm**: Preference for short single-line paragraphs vs dense text blocks.
+    - **Start Patterns**: Do they use specific conjunctions (Geunde, Soljikhi) frequently at the start?
+    - **Human Quirks**: Parenthetical asides (like this), self-correction, or slang usage.
 
     ### Instruction:
     Analyze the texts deeply. Look beyond surface-level words.
@@ -812,7 +814,7 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
       contents: userPrompt,
       config: {
         systemInstruction: systemInstruction,
-        thinkingConfig: { thinkingBudget: 2048 },
+        thinkingConfig: { thinkingBudget: 8192 }, // Increased budget for deeper analysis
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -1059,10 +1061,11 @@ export const generateContent = async (
     // Add Level 5 Variance Instructions if available
     if (da.level5_variance) {
       profileContext += `
-      5. Variance (Human Imperfections):
-         - Sentence Breathing: ${da.level5_variance.sentenceBreathing}
-         - Ending Habits: ${da.level5_variance.endingHabits.join(', ')}
-         - Quirks: ${da.level5_variance.humanQuirks.join(', ')}
+      5. Variance (Human Imperfections & Habits):
+         - Sentence Endings: ${da.level5_variance.endingHabits.join(', ')} (STRICTLY MIMIC THIS)
+         - Breathing/Pacing: ${da.level5_variance.sentenceBreathing}
+         - Punctuation & Quirks: ${da.level5_variance.humanQuirks.join(', ')}
+         - Start Patterns: ${da.level5_variance.startPatterns}
       `;
     }
   } else {
@@ -1342,10 +1345,11 @@ export const generateBlogSection = async (
     // Level 5 Variance Injection
     if (da.level5_variance) {
       profileContext += `
-      5. Variance (Human Imperfections):
-         - Sentence Breathing: ${da.level5_variance.sentenceBreathing}
-         - Ending Habits: ${da.level5_variance.endingHabits.join(', ')}
-         - Quirks: ${da.level5_variance.humanQuirks.join(', ')}
+      5. Variance (Human Imperfections & Habits):
+         - Sentence Endings: ${da.level5_variance.endingHabits.join(', ')} (STRICTLY MIMIC THIS)
+         - Breathing/Pacing: ${da.level5_variance.sentenceBreathing}
+         - Punctuation & Quirks: ${da.level5_variance.humanQuirks.join(', ')}
+         - Start Patterns: ${da.level5_variance.startPatterns}
       `;
     }
   } else {
