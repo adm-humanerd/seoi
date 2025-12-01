@@ -653,8 +653,15 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
       {/* Save Success & OSMU Modal */}
       {showSaveModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/20 backdrop-blur-sm animate-[fadeIn_0.3s_ease-out]">
-           <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-8 max-w-lg w-full text-center">
+        <div className="absolute inset-0 z-50 flex items-center justify-center p-4">
+           {/* Backdrop with click handler */}
+           <div 
+             className="absolute inset-0 bg-brand-black/20 backdrop-blur-sm animate-[fadeIn_0.3s_ease-out]"
+             onClick={() => setShowSaveModal(false)}
+           ></div>
+           
+           {/* Modal Content */}
+           <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 p-8 max-w-lg w-full text-center z-10 animate-[scaleIn_0.2s_ease-out]">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl animate-[bounce_0.5s]">
                  🎉
               </div>
