@@ -1121,6 +1121,11 @@ export const generateContent = async (
     - Do NOT write like a generic AI. Do NOT use "In conclusion", "Here are three reasons", or "Let's dive in".
     - Do NOT start with a definition unless the profile style explicitly does so.
     - Mimic the author's imperfections (variance). If they use sentence fragments, use them. If they are cynical, be cynical.
+
+    NEGATIVE CONSTRAINT - NO PARENTHETICAL TRANSLATIONS:
+    - Absolutely DO NOT provide translations in parentheses.
+    - Incorrect examples: "단어(word)", "지휘관의 의도(Commander's Intent)", "작게 약속하고 크게 갚기(Under-promise and Over-deliver)", "소셜 미디어 플랫폼을 유지하는 것이 힘들다면(social media platform is hard to keep up with)", "이것은 우리의 통제하에 있습니다(This is under our control)".
+    - Only use parentheses if they are part of the author's natural style for non-translation purposes (e.g. asides).
   `;
 
   // --- EXPERIENCE INJECTION ---
@@ -1397,6 +1402,7 @@ export const generateBlogSection = async (
     - Write about 400-600 words.
     - Use Markdown formatting.
     - Apply the "Variance" and "Imperfections" defined in the Style DNA to make it sound human and unpolished.
+    - **NO PARENTHETICAL TRANSLATIONS**: Do not translate words in parentheses like "단어(word)". Write only the target language term naturally.
 
     ${experienceConstraint}
   `;
