@@ -80,6 +80,23 @@ const Dashboard: React.FC = () => {
     }
   }, [location]);
 
+  // One-time Update Notification (Level 5 Variance)
+  useEffect(() => {
+    const UPDATE_KEY = 'seoi_update_notice_v2_reanalyze';
+    // Check if user has already seen this specific update notice
+    if (!localStorage.getItem(UPDATE_KEY)) {
+       const timer = setTimeout(() => {
+          notify(
+            'info', 
+            "✨ [업데이트] 더 자연스러운 '휴먼 터치' 엔진이 적용되었습니다! 새로운 기능을 사용하려면 '스타일 DNA' 메뉴에서 [재분석]을 진행해주세요.", 
+            8000
+          );
+          localStorage.setItem(UPDATE_KEY, 'true');
+       }, 2000); // Delay slightly to not conflict with login success messages
+       return () => clearTimeout(timer);
+    }
+  }, [notify]);
+
   useEffect(() => {
     initPaddleService();
   }, []);
