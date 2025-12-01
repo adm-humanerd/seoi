@@ -1,3 +1,4 @@
+
 export const editorStyles = `
   .ProseMirror {
     outline: none;
@@ -43,6 +44,15 @@ export const inlineEditorStyles = `
   .ProseMirror blockquote { border-left: 3px solid #97A07C; padding-left: 1rem; color: #718096; }
 `;
 
+// Helper to process inline markdown styles (bold, italic, code, link)
+const parseInlineStyles = (text: string): string => {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')             // Italic
+    .replace(/`([^`]+)`/g, '<code>$1</code>')         // Inline Code
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'); // Links
+};
+
 export const markdownToHtml = (markdown: string): string => {
   if (!markdown) return '';
   
@@ -53,14 +63,14 @@ export const markdownToHtml = (markdown: string): string => {
     if (!text) return '';
 
     // Headers
-    if (/^### /.test(text)) return `<h3>${text.replace(/^### /, '')}</h3>`;
-    if (/^## /.test(text)) return `<h2>${text.replace(/^## /, '')}</h2>`;
-    if (/^# /.test(text)) return `<h1>${text.replace(/^# /, '')}</h1>`;
+    if (/^### /.test(text)) return `<h3>${parseInlineStyles(text.replace(/^### /, ''))}</h3>`;
+    if (/^## /.test(text)) return `<h2>${parseInlineStyles(text.replace(/^## /, ''))}</h2>`;
+    if (/^# /.test(text)) return `<h1>${parseInlineStyles(text.replace(/^# /, ''))}</h1>`;
     
     // Blockquote
-    if (/^> /.test(text)) return `<blockquote>${text.replace(/^> /, '')}</blockquote>`;
+    if (/^> /.test(text)) return `<blockquote>${parseInlineStyles(text.replace(/^> /, ''))}</blockquote>`;
     
-    // Code Block
+    // Code Block (Pre)
     if (text.startsWith('```')) {
         const code = text.replace(/^```.*?\n?/, '').replace(/\n?```$/, '');
         return `<pre><code>${code}</code></pre>`;
@@ -70,7 +80,7 @@ export const markdownToHtml = (markdown: string): string => {
     if (/^[-*] /.test(text)) {
       const items = text.split('\n')
         .filter(l => l.trim().match(/^[-*] /))
-        .map(line => `<li>${line.replace(/^[-*] /, '')}</li>`)
+        .map(line => `<li>${parseInlineStyles(line.replace(/^[-*] /, ''))}</li>`)
         .join('');
       return `<ul>${items}</ul>`;
     }
@@ -79,18 +89,12 @@ export const markdownToHtml = (markdown: string): string => {
     if (/^\d+\. /.test(text)) {
       const items = text.split('\n')
         .filter(l => l.trim().match(/^\d+\. /))
-        .map(line => `<li>${line.replace(/^\d+\. /, '')}</li>`)
+        .map(line => `<li>${parseInlineStyles(line.replace(/^\d+\. /, ''))}</li>`)
         .join('');
       return `<ol>${items}</ol>`;
     }
 
-    // Paragraph with inline styles
-    text = text
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em>$1</em>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, '<br>');
-      
-    return `<p>${text}</p>`;
+    // Default Paragraph with inline styles
+    return `<p>${parseInlineStyles(text).replace(/\n/g, '<br>')}</p>`;
   }).join('');
 };
