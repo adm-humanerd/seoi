@@ -69,7 +69,24 @@ create table if not exists public.feedback (
   created_at bigint
 );
 
--- 5. RLS (보안 정책) 활성화 및 설정
+-- 5. 컬럼 안전 추가 (Schema Migration)
+do $$ 
+begin 
+  -- history.profile_id
+  if not exists (select 1 from information_schema.columns where table_name='history' and column_name='profile_id') then 
+    alter table public.history add column profile_id uuid; 
+  end if;
+  -- profiles.deep_analysis
+  if not exists (select 1 from information_schema.columns where table_name='profiles' and column_name='deep_analysis') then 
+    alter table public.profiles add column deep_analysis jsonb; 
+  end if;
+  -- profiles.analyzed_at
+  if not exists (select 1 from information_schema.columns where table_name='profiles' and column_name='analyzed_at') then 
+    alter table public.profiles add column analyzed_at bigint; 
+  end if;
+end $$;
+
+-- 6. RLS (보안 정책) 활성화 및 설정
 alter table public.profiles enable row level security;
 alter table public.sources enable row level security;
 alter table public.history enable row level security;
@@ -188,7 +205,11 @@ const performDbOperation = async (
       // 1. Column Missing (42703: Undefined Column, PGRST204)
       if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist')) {
         if (table === 'history' && error.message?.includes('profile_id')) {
-          console.log("Auto-Heal: Disabling 'profile_id'");
+          console.warn("%c⚠️ [DB 컬럼 누락] history 테이블에 profile_id 컬럼이 없습니다. 배속 문제 해결을 위해 아래 SQL을 실행하세요.", "color: red; font-weight: bold;");
+          console.log(CORE_SCHEMA_SQL);
+          alert("데이터베이스 업데이트가 필요합니다.\n(history.profile_id 컬럼 누락)\n\n개발자 도구(F12) 콘솔에 출력된 SQL 스크립트를 Supabase SQL Editor에서 실행해주세요.");
+          
+          console.log("Auto-Heal: Disabling 'profile_id' to save content anyway.");
           dbConfig.hasProfileId = false;
           configChanged = true;
         }
