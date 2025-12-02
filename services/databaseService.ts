@@ -57,7 +57,7 @@ create table if not exists public.history (
   content_type text,
   content text,
   created_at bigint,
-  profile_id uuid -- 프로필 연동을 위한 필수 컬럼
+  profile_id uuid
 );
 
 -- 4. Feedback (피드백)
@@ -69,24 +69,7 @@ create table if not exists public.feedback (
   created_at bigint
 );
 
--- 5. 컬럼 안전 추가 (Schema Migration)
-do $$ 
-begin 
-  -- history.profile_id (누락 시 추가)
-  if not exists (select 1 from information_schema.columns where table_name='history' and column_name='profile_id') then 
-    alter table public.history add column profile_id uuid; 
-  end if;
-  -- profiles.deep_analysis
-  if not exists (select 1 from information_schema.columns where table_name='profiles' and column_name='deep_analysis') then 
-    alter table public.profiles add column deep_analysis jsonb; 
-  end if;
-  -- profiles.analyzed_at
-  if not exists (select 1 from information_schema.columns where table_name='profiles' and column_name='analyzed_at') then 
-    alter table public.profiles add column analyzed_at bigint; 
-  end if;
-end $$;
-
--- 6. RLS (보안 정책) 활성화 및 설정
+-- 5. RLS (보안 정책) 활성화 및 설정
 alter table public.profiles enable row level security;
 alter table public.sources enable row level security;
 alter table public.history enable row level security;
@@ -112,10 +95,6 @@ const sanitizePayload = (table: string, payload: any) => {
 
   // 1. Remove unsupported columns based on cache
   if (table === 'history' && !dbConfig.hasProfileId) {
-    // 경고: 프로필 ID가 누락되면 콘텐츠가 "Unassigned" 상태로 저장됩니다.
-    if (payload.profile_id) {
-       console.warn(`[DB Sanitizer] 'profile_id' column missing in 'history' table. Removing data to prevent crash. (Value: ${payload.profile_id})`);
-    }
     delete cleanPayload.profile_id;
   }
   if (table === 'profiles' && !dbConfig.hasDeepAnalysis) {
@@ -209,15 +188,7 @@ const performDbOperation = async (
       // 1. Column Missing (42703: Undefined Column, PGRST204)
       if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist')) {
         if (table === 'history' && error.message?.includes('profile_id')) {
-          console.warn("%c⚠️ [DB 컬럼 누락] history 테이블에 profile_id 컬럼이 없습니다. 배속 문제 해결을 위해 아래 SQL을 실행하세요.", "color: red; font-weight: bold;");
-          console.log(CORE_SCHEMA_SQL);
-          
-          // User-facing Alert for critical missing column
-          if (attempts === 1) { // Alert only once
-             alert("⚠️ 중요 업데이트 필요\n\n'history' 테이블에 'profile_id' 컬럼이 누락되어 콘텐츠가 프로필에 정상적으로 배속되지 않고 있습니다.\n\n해결 방법: 개발자 도구(F12) 콘솔에 출력된 SQL 스크립트를 Supabase SQL Editor에서 실행해주세요.");
-          }
-          
-          console.log("Auto-Heal: Disabling 'profile_id' to save content anyway (will be unassigned).");
+          console.log("Auto-Heal: Disabling 'profile_id'");
           dbConfig.hasProfileId = false;
           configChanged = true;
         }

@@ -1,3 +1,5 @@
+
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlanTier, UserSubscription } from '../types.ts';
@@ -9,7 +11,7 @@ interface SubscriptionContextType {
   daysRemaining: number | null; // Days left in Trial
   graceDaysRemaining: number | null; // Days left in Grace Period (post-expiry)
   canGenerate: boolean;
-  canAddProfile: boolean;
+  canAddProfile: boolean; // Just checks general eligibility, not count limit
   upgradeToPlan: (tier: PlanTier) => void;
   incrementUsage: () => void;
   resetUsage: () => void;
@@ -40,7 +42,7 @@ const defaultSubscription: UserSubscription = {
   trialStartDate: Date.now(),
   usageCount: 0,
   usageLimit: TRIAL_LIMIT,
-  maxProfiles: 3, // Increased from 1 to 3 to match PRO plan strategy
+  maxProfiles: 3, // Ensure new trials get 3 profiles
   lastReset: Date.now(),
   dataWiped: false,
 };
@@ -93,17 +95,21 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
 
       if (savedSubStr) {
         sub = JSON.parse(savedSubStr);
-        // Migration for existing users: if no status, assume TRIAL (or FREE users become PRO Trial)
+        // Migration for existing users: if no status, assume TRIAL
         if (!sub.status) {
            sub.status = 'TRIAL';
-           sub.tier = 'PRO'; // Upgrade everyone to trial
+           sub.tier = 'PRO'; 
            sub.usageLimit = TRIAL_LIMIT;
            if (!sub.trialStartDate) sub.trialStartDate = Date.now();
         }
         
-        // Migration: Upgrade existing profiles limit to 3 if it was 1
-        if (sub.tier === 'PRO' && (sub.maxProfiles === undefined || sub.maxProfiles < 3)) {
+        // Migration: Ensure profile limits are up to date with new policy
+        if (sub.tier === 'PERSONAL' && (sub.maxProfiles === undefined || sub.maxProfiles !== 1)) {
+           sub.maxProfiles = 1;
+        } else if (sub.tier === 'PRO' && (sub.maxProfiles === undefined || sub.maxProfiles < 3)) {
            sub.maxProfiles = 3;
+        } else if (sub.tier === 'BUSINESS' && (sub.maxProfiles === undefined || sub.maxProfiles < 10)) {
+           sub.maxProfiles = 10;
         }
 
         if (!sub.lastReset) sub.lastReset = sub.trialStartDate || Date.now();
@@ -116,7 +122,7 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
           tier: 'PRO',
           status: 'TRIAL',
           usageLimit: TRIAL_LIMIT,
-          maxProfiles: 3 // Ensure new trials get 3 profiles
+          maxProfiles: 3
         };
       }
 
@@ -133,26 +139,23 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
 
         if (remainingTrialMs <= 0) {
           sub.status = 'EXPIRED';
-          // Immediately calculate grace period upon switch
           setDaysRemaining(0);
           setGraceDaysRemaining(7); 
         }
       } else if (sub.status === 'EXPIRED') {
         setDaysRemaining(0);
         
-        // Calculate Grace Period (Total time since start minus trial duration)
-        // Or simply: (Trial + Grace) - Elapsed
         const totalRetentionMs = TRIAL_DURATION_MS + GRACE_PERIOD_MS;
         const remainingRetentionMs = totalRetentionMs - elapsed;
         const remainingGraceDays = Math.ceil(remainingRetentionMs / (1000 * 60 * 60 * 24));
         
         setGraceDaysRemaining(Math.max(0, remainingGraceDays));
       } else if (sub.status === 'ACTIVE') {
-        setDaysRemaining(null); // Infinite
+        setDaysRemaining(null); 
         setGraceDaysRemaining(null);
       }
 
-      // Reset monthly usage counters if needed (for active subs)
+      // Reset monthly usage counters if needed
       const oneMonthMs = 30 * 24 * 60 * 60 * 1000;
       if (now - (sub.lastReset || 0) > oneMonthMs && sub.status === 'ACTIVE') {
         sub.usageCount = 0;
@@ -163,11 +166,10 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
       localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]); // user 객체가 아닌 user.id만 감시하여 토큰 갱신 시 리로딩 방지
+  }, [user?.id]); 
 
   const saveSubscription = (sub: UserSubscription) => {
     setSubscription(sub);
-    // 특수 권한 유저의 경우 로컬 스토리지에 저장하지 않음 (항상 하드코딩 값 사용)
     if (user && !SUPER_ADMIN_UIDS.includes(user.id) && !UNLIMITED_PRO_UIDS.includes(user.id)) {
       localStorage.setItem(`seo-i_sub_${user.id}`, JSON.stringify(sub));
     }
@@ -181,15 +183,22 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
       let newSub = { ...subscription, tier, status: 'ACTIVE' as const };
       newSub.lastReset = Date.now();
       newSub.usageCount = 0;
-      // Reset wipe flag if they pay
       newSub.dataWiped = false;
 
-      if (tier === 'PRO') {
-        newSub.usageLimit = PRO_LIMIT;
-        newSub.maxProfiles = 3; // PRO now gets 3 profiles
+      // New Policy: All features same, Profile count differs
+      if (tier === 'PERSONAL') {
+        newSub.usageLimit = 9999; // Unlimited Gen
+        newSub.maxProfiles = 1;
+      } else if (tier === 'PRO') {
+        newSub.usageLimit = 9999; // Unlimited Gen
+        newSub.maxProfiles = 3;
+      } else if (tier === 'BUSINESS') {
+        newSub.usageLimit = 9999; // Unlimited Gen
+        newSub.maxProfiles = 10;
       } else if (tier === 'TEAM') {
-        newSub.usageLimit = 9999; 
-        newSub.maxProfiles = 999; // TEAM is practically unlimited
+        // Legacy
+        newSub.usageLimit = 9999;
+        newSub.maxProfiles = 10;
       }
       
       setGraceDaysRemaining(null);
@@ -198,9 +207,13 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
       navigate('/upgrade-success');
     };
 
-    if (tier === 'FREE') return; // Should not happen in new model
+    if (tier === 'FREE') return; 
 
-    const productId = tier === 'PRO' ? PADDLE_PRODUCT_IDS.PRO_MONTHLY : PADDLE_PRODUCT_IDS.TEAM_MONTHLY;
+    let productId = PADDLE_PRODUCT_IDS.PRO_MONTHLY;
+    if (tier === 'PERSONAL') productId = PADDLE_PRODUCT_IDS.PERSONAL_MONTHLY;
+    if (tier === 'BUSINESS') productId = PADDLE_PRODUCT_IDS.BUSINESS_MONTHLY;
+    if (tier === 'TEAM') productId = PADDLE_PRODUCT_IDS.TEAM_MONTHLY;
+
     openPaddleCheckout(productId, user.email || '', handleSuccess);
   };
 
@@ -220,13 +233,12 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
   };
 
   const isUsageLimitReached = subscription.usageCount >= subscription.usageLimit;
-  
-  // CORE CHANGE: Can Generate if (Not Limit Reached AND Not Expired) OR (Team/Admin)
   const isExpired = subscription.status === 'EXPIRED';
-  const canGenerate = (!isUsageLimitReached && !isExpired) || subscription.tier === 'TEAM' || subscription.tier === 'ADMIN';
+  // All paid plans have unlimited generation in new model, but keeping check for safety
+  const canGenerate = (!isUsageLimitReached && !isExpired) || ['PERSONAL', 'PRO', 'BUSINESS', 'TEAM', 'ADMIN'].includes(subscription.tier);
   
-  // Allow adding profile only if not expired (Team gets more)
-  const canAddProfile = !isExpired && (subscription.tier === 'TEAM' || subscription.tier === 'ADMIN' || (subscription.tier === 'PRO' && subscription.maxProfiles > 3));
+  // General permission check (does not check count limit)
+  const canAddProfile = !isExpired;
 
   return (
     <SubscriptionContext.Provider value={{

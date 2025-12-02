@@ -1,7 +1,9 @@
+
+
 import React, { useState, useRef, useMemo, ErrorInfo, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
-import { processUploadedFile } from '../services/geminiService.ts';
+import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 
 interface KnowledgeBaseProps {
@@ -14,7 +16,7 @@ interface KnowledgeBaseProps {
   activeProfileId?: string | null; 
 }
 
-type InputTab = 'FILE' | 'TEXT';
+type InputTab = 'FILE' | 'URL' | 'TEXT';
 
 export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ 
   sources, 
@@ -27,6 +29,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 }) => {
   const { notify } = useNotification();
   const [category, setCategory] = useState<SourceCategory>('STYLE');
+  const [activeTab, setActiveTab] = useState<InputTab>('FILE');
+  const [isTextExpanded, setIsTextExpanded] = useState(false); // Accordion state for Text input
   
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -34,10 +38,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   // Inputs
   const [textInput, setTextInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
+  const [urlInput, setUrlInput] = useState('');
   
   // UI States
-  const [isTextExpanded, setIsTextExpanded] = useState(false); // Accordion state for Text input
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
+  const [processingDetail, setProcessingDetail] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   
@@ -152,6 +157,88 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setTitleInput('');
     clearError();
     setIsTextExpanded(false); // Collapse after save
+  };
+
+  const handleUrlAdd = async () => {
+    // Handle multi-line URL input
+    const urls = urlInput.split(/[\n,]+/).map(u => u.trim()).filter(u => u);
+    
+    if (urls.length === 0) {
+      setErrorMessage("URL을 입력해주세요.");
+      return;
+    }
+    
+    setErrorMessage(null);
+    const failedUrls: string[] = [];
+    let processedCount = 0;
+
+    // Reset input immediately to allow background processing perception
+    // We will re-populate if there are failures
+    setUrlInput('');
+
+    for (const url of urls) {
+       const isYouTube = url.includes('youtube') || url.includes('youtu.be');
+       
+       if (isYouTube) {
+          // BACKGROUND PROCESSING MODE
+          notify('info', '영상 분석이 백그라운드에서 시작되었습니다. 완료되면 알림을 보내드립니다.');
+          
+          // Fire and Forget (Async without blocking UI)
+          extractContentFromUrl(url, category, undefined)
+            .then(({ title, content, links }) => {
+                const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
+                onAddSource({
+                  id: newId,
+                  title: title || url,
+                  content: content,
+                  type: 'url',
+                  category: category,
+                  dateAdded: Date.now(),
+                  metadata: { url: url, links, profileId: activeProfileId }
+                });
+                notify('success', `영상 분석 완료: ${title}`);
+            })
+            .catch(err => {
+               console.error(`Background processing failed for ${url}`, err);
+               notify('error', `영상 분석 실패: ${url}`);
+            });
+            
+       } else {
+          // FOREGROUND PROCESSING MODE (Short Latency)
+          setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
+          setProcessingDetail(url);
+          try {
+            const { title, content, links } = await extractContentFromUrl(
+               url, 
+               category, 
+               (progressMsg) => setProcessingStatus(progressMsg)
+            );
+            
+            const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
+            onAddSource({
+              id: newId,
+              title: title || url,
+              content: content,
+              type: 'url',
+              category: category,
+              dateAdded: Date.now(),
+              metadata: { url: url, links, profileId: activeProfileId }
+            });
+          } catch (error: any) {
+            console.error(`Failed to process ${url}:`, error);
+            failedUrls.push(url);
+          }
+       }
+       processedCount++;
+    }
+
+    setProcessingStatus(null);
+    setProcessingDetail(null);
+    
+    if (failedUrls.length > 0) {
+      setErrorMessage(`${failedUrls.length}개의 URL 처리 실패: ${failedUrls.join(', ')}`);
+      setUrlInput(failedUrls.join('\n'));
+    }
   };
 
   const processFiles = async (files: FileList | File[]) => {
@@ -295,14 +382,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-                {/* Processing Overlay for File Upload */}
-                {processingStatus && (
-                  <div className="absolute inset-0 bg-white/95 z-20 rounded-xl flex flex-col items-center justify-center text-center p-4">
-                     <span className="animate-spin w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full mb-2"></span>
-                     <span className="text-xs font-bold text-brand-sage">{processingStatus}</span>
-                  </div>
-                )}
-
                 <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} />
                 <div className="flex flex-row items-center justify-center gap-3 pointer-events-none">
                   <div className="p-2 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-black group-hover:border-slate-300 transition-colors shadow-sm">
@@ -315,7 +394,57 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 </div>
             </div>
 
-            {/* 2. Text Input (Accordion) */}
+            {/* 2. URL Input (Clean Redesign) */}
+            <div className={`relative bg-white rounded-xl transition-all shadow-sm group focus-within:ring-2 focus-within:ring-brand-black ${processingStatus ? 'ring-2 ring-brand-sage' : ''}`}>
+               {processingStatus && (
+                  <div className="absolute inset-0 bg-white/95 z-20 rounded-xl flex flex-col items-center justify-center text-center p-4">
+                     <span className="animate-spin w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full mb-2"></span>
+                     <span className="text-xs font-bold text-brand-sage">{processingStatus}</span>
+                     {processingDetail && (
+                        <span className="text-[10px] text-slate-400 mt-1 max-w-full truncate px-4">{processingDetail}</span>
+                     )}
+                  </div>
+               )}
+               
+               <div className="flex items-center px-4 py-3 bg-white border border-slate-200 rounded-xl focus-within:border-brand-black/50 transition-colors">
+                  <div className="flex-1">
+                     <textarea 
+                        placeholder="URL을 입력하세요 (블로그, 뉴스, 유튜브, SNS...)" 
+                        value={urlInput} 
+                        onChange={(e) => setUrlInput(e.target.value)} 
+                        className="w-full bg-transparent border-none focus:ring-0 resize-none min-h-[24px] max-h-[100px] placeholder:text-slate-400 text-slate-700 text-sm p-0 leading-relaxed"
+                        rows={urlInput.includes('\n') ? 3 : 1}
+                        onKeyDown={(e) => { 
+                           if(e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              handleUrlAdd(); 
+                           }
+                        }}
+                      />
+                  </div>
+                  <button 
+                     onClick={handleUrlAdd} 
+                     disabled={!urlInput.trim() || !!processingStatus}
+                     className="ml-2 w-8 h-8 flex items-center justify-center bg-slate-100 hover:bg-brand-black hover:text-white text-slate-500 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50 flex-shrink-0"
+                     title="추가"
+                  >
+                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+                  </button>
+               </div>
+               
+               {/* Minimal Hints Below Input */}
+               <div className="flex justify-between items-center px-2 mt-1.5 opacity-70">
+                  <span className="text-[10px] text-brand-sage font-medium flex items-center gap-1">
+                     ✨ 긴 영상은 백그라운드에서 처리됩니다 (화면 이동 가능)
+                  </span>
+                  <div className="flex gap-3 text-[10px] text-slate-400">
+                     <span className="flex items-center gap-1">📺 YouTube</span>
+                     <span className="flex items-center gap-1">📝 Blog</span>
+                  </div>
+               </div>
+            </div>
+
+            {/* 3. Text Input (Accordion) */}
             <div className={`border border-slate-200 rounded-xl overflow-hidden bg-white transition-all duration-300 ${isTextExpanded ? 'shadow-md ring-1 ring-brand-black border-transparent' : ''}`}>
                <button 
                  onClick={() => setIsTextExpanded(!isTextExpanded)}

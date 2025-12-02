@@ -1,4 +1,5 @@
 
+
 // Paddle Service for Payment Integration (V2 Billing)
 
 declare global {
@@ -24,9 +25,10 @@ if (!PADDLE_CLIENT_TOKEN) {
 
 export const PADDLE_PRODUCT_IDS = {
   // [CRITICAL TODO] 아래 ID를 Paddle Dashboard > Catalog > Live Prices에서 확인한 실제 ID로 교체하세요.
-  // 현재 값은 Sandbox용이므로 Live 결제 시 "Product not found" 에러가 발생합니다.
+  PERSONAL_MONTHLY: 'pri_01k_personal_id_placeholder', 
   PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k', 
-  TEAM_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk' 
+  BUSINESS_MONTHLY: 'pri_01k_business_id_placeholder', 
+  TEAM_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk' // Legacy/Enterprise fallback
 };
 
 // Store the callback to be executed upon successful payment

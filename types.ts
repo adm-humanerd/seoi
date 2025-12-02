@@ -105,7 +105,7 @@ export interface GeneratedContent {
   profileId?: string; // Which persona generated this?
 }
 
-export type PlanTier = 'FREE' | 'PRO' | 'TEAM' | 'ADMIN';
+export type PlanTier = 'FREE' | 'PERSONAL' | 'PRO' | 'TEAM' | 'BUSINESS' | 'ENTERPRISE' | 'ADMIN';
 
 export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'EXPIRED';
 

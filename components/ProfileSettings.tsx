@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -134,8 +135,9 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
   const getPlanBadgeColor = (tier: string) => {
     switch (tier) {
       case 'ADMIN': return 'bg-purple-600 text-white border-purple-400';
-      case 'TEAM': return 'bg-blue-600 text-white border-blue-400';
+      case 'BUSINESS': return 'bg-blue-600 text-white border-blue-400';
       case 'PRO': return 'bg-brand-red text-white border-red-400';
+      case 'PERSONAL': return 'bg-teal-600 text-white border-teal-400';
       default: return 'bg-slate-500 text-white border-slate-400';
     }
   };
@@ -262,24 +264,17 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                 <div>
                                    <h3 className="text-sm font-bold opacity-80">Current Plan</h3>
                                    <div className="text-2xl font-bold">{subscription.tier}</div>
-                                   {subscription.status === 'TRIAL' && (
-                                      <div className="text-xs text-brand-sage font-bold mt-1">14-Day Free Trial</div>
-                                   )}
                                 </div>
                                 {subscription.tier !== 'FREE' && (
-                                   <span className={`text-[10px] font-bold px-2 py-1 rounded ${subscription.status === 'ACTIVE' ? 'bg-brand-sage text-brand-black' : 'bg-white/20 text-white'}`}>
-                                      {subscription.status}
-                                   </span>
+                                   <span className="bg-brand-sage text-brand-black text-[10px] font-bold px-2 py-1 rounded">ACTIVE</span>
                                 )}
                              </div>
-                             
-                             {/* Allow upgrade if FREE or TRIAL */}
-                             {(subscription.tier === 'FREE' || subscription.status === 'TRIAL') && (
+                             {subscription.tier === 'FREE' && (
                                 <button 
                                   onClick={() => { onClose(); upgradeToPlan('PRO'); }}
                                   className="w-full py-2 bg-white text-brand-black text-xs font-bold rounded hover:bg-slate-200 transition-colors"
                                 >
-                                  {subscription.status === 'TRIAL' ? 'Switch to Paid (Full)' : 'Upgrade to Pro'}
+                                  Upgrade to Pro
                                 </button>
                              )}
                           </div>
@@ -289,13 +284,13 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                           <div className="flex items-center justify-between mb-2">
                              <h3 className="text-sm font-bold text-brand-black">Usage This Month</h3>
                              <span className="text-xs font-medium text-slate-500">
-                                {subscription.usageCount} / {subscription.tier === 'ADMIN' ? '∞' : subscription.usageLimit}
+                                {subscription.usageCount} / {subscription.tier === 'ADMIN' || subscription.tier === 'BUSINESS' || subscription.tier === 'PRO' || subscription.tier === 'PERSONAL' ? '∞' : subscription.usageLimit}
                              </span>
                           </div>
                           <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-2">
                              <div 
-                               className={`h-full rounded-full transition-all duration-500 ${subscription.usageCount >= subscription.usageLimit && subscription.tier !== 'ADMIN' ? 'bg-brand-red' : 'bg-brand-sage'}`} 
-                               style={{ width: `${subscription.tier === 'ADMIN' ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
+                               className={`h-full rounded-full transition-all duration-500 ${subscription.usageCount >= subscription.usageLimit && !['ADMIN', 'BUSINESS', 'PRO', 'PERSONAL', 'TEAM'].includes(subscription.tier) ? 'bg-brand-red' : 'bg-brand-sage'}`} 
+                               style={{ width: `${['ADMIN', 'BUSINESS', 'PRO', 'PERSONAL', 'TEAM'].includes(subscription.tier) ? 0 : Math.min(100, (subscription.usageCount / (subscription.usageLimit || 1)) * 100)}%` }}
                              ></div>
                           </div>
                           <p className="text-[10px] text-slate-400">

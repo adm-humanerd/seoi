@@ -1,22 +1,22 @@
 
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { PlanTier } from '../types.ts';
 
 export const PublicPricingPage: React.FC = () => {
   const { user } = useAuth();
   const { subscription, upgradeToPlan } = useSubscription(); 
 
   const currentTier = user ? subscription.tier : null;
-  const isTrial = user && subscription.status === 'TRIAL';
 
-  const renderButton = (tier: 'FREE' | 'PRO' | 'TEAM', label: string, onClick?: () => void, isPrimary: boolean = false) => {
+  const renderButton = (tier: PlanTier, label: string, onClick?: () => void, isPrimary: boolean = false) => {
     // Logged Out State
     if (!user) {
-      if (tier === 'FREE') {
-        // Free trial redirect
+      if (tier === 'FREE') { // Should not happen here really
         return (
           <Link to="/login" className="block w-full py-3 rounded-lg border border-brand-black text-brand-black font-bold text-center hover:bg-slate-50 transition-colors">
             {label}
@@ -31,11 +31,9 @@ export const PublicPricingPage: React.FC = () => {
     }
 
     // Logged In State
-    // Active 상태이면서 해당 티어(혹은 상위 티어)인 경우에만 비활성화
-    const isAlreadyPaidAndActive = subscription.status === 'ACTIVE' && (currentTier === tier || currentTier === 'ADMIN');
+    const isActive = currentTier === tier;
     
-    // Trial 상태인 경우, 해당 티어(보통 PRO)여도 업그레이드 버튼 활성화 (정식 전환 유도)
-    if (isAlreadyPaidAndActive) {
+    if (isActive) {
       return (
         <button 
           disabled
@@ -46,24 +44,12 @@ export const PublicPricingPage: React.FC = () => {
       );
     }
 
-    // 트라이얼 중인 사용자가 해당 티어를 보고 있을 때
-    if (isTrial && tier === currentTier) {
-       return (
-        <button 
-          onClick={onClick}
-          className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}
-        >
-          정식 구독으로 전환
-        </button>
-      );
-    }
-
     return (
       <button 
         onClick={onClick}
         className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}
       >
-        업그레이드
+        {label}
       </button>
     );
   };
@@ -75,53 +61,65 @@ export const PublicPricingPage: React.FC = () => {
       <main>
         <section className="py-20 px-6 text-center">
           <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6">
-            14일간 무료로 모든 기능을 경험하세요.
+            모든 기능은 동일합니다.<br/>
+            <span className="text-brand-sage">필요한 Digital Twin 개수</span>만 선택하세요.
           </h1>
           <p className="text-slate-500 max-w-2xl mx-auto mb-16 text-lg">
-            가입 즉시 Pro 기능이 14일간 제공됩니다. 체험 기간 종료 후 결제가 필요합니다.
+            복잡한 기능 비교는 필요 없습니다. 모든 플랜에서 SEO-i의 강력한 기능을 그대로 제공합니다.
           </p>
 
-          <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8 text-left">
-            {/* Pro Tier */}
-            <div className="border-2 border-brand-black rounded-2xl p-8 relative shadow-2xl bg-white transform md:scale-105 z-10">
+          <div className="max-w-6xl mx-auto grid lg:grid-cols-3 gap-8 text-left items-start">
+            
+            {/* 1. PERSONAL */}
+            <div className="border border-slate-200 rounded-2xl p-8 bg-white relative hover:border-brand-black/20 transition-colors">
+              <h3 className="text-xl font-bold text-brand-black mb-2">Personal</h3>
+              <div className="text-4xl font-extrabold text-brand-black mb-6">₩19,900 <span className="text-base font-normal text-slate-500">/ 월</span></div>
+              <p className="text-sm text-slate-600 mb-8 h-10">개인 브랜딩을 위한 가벼운 시작.</p>
+              
+              {renderButton('PERSONAL', '시작하기', () => upgradeToPlan('PERSONAL'), false)}
+
+              <ul className="mt-8 space-y-3 text-sm text-slate-700">
+                <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
+                <li className="flex gap-2">✓ <b>1개</b>의 Digital Twin 생성</li>
+                <li className="flex gap-2">✓ 모든 기본 기능 제공</li>
+              </ul>
+            </div>
+
+            {/* 2. PRO (Highlighted) */}
+            <div className="border-2 border-brand-black rounded-2xl p-8 relative shadow-2xl bg-white transform lg:scale-105 z-10">
               <div className="absolute top-0 right-0 bg-brand-black text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">MOST POPULAR</div>
               <h3 className="text-xl font-bold text-brand-black mb-2">Pro</h3>
-              <div className="text-4xl font-extrabold text-brand-black mb-6">₩39,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
-              <p className="text-sm text-slate-600 mb-8 h-10">개인 크리에이터와 프리랜서를 위한 최적의 플랜입니다.</p>
+              <div className="text-4xl font-extrabold text-brand-black mb-6">₩39,900 <span className="text-base font-normal text-slate-500">/ 월</span></div>
+              <p className="text-sm text-slate-600 mb-8 h-10">프로를 위한 3가지 스타일.</p>
               
               {renderButton('PRO', '지금 시작하기', () => upgradeToPlan('PRO'), true)}
 
               <ul className="mt-8 space-y-3 text-sm text-slate-700">
-                <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
-                <li className="flex gap-2">✓ <b>월 50회</b> 콘텐츠 생성</li>
-                <li className="flex gap-2">✓ 스타일 분석 무제한</li>
-                <li className="flex gap-2">✓ <b>3개</b>의 디지털 트윈 프로필</li>
-                <li className="flex gap-2 text-brand-sage font-semibold">✓ 초과 시 개인 API Key 연동 가능</li>
+                <li className="flex gap-2 font-bold text-brand-sage">💡 Personal 대비 2배 가격에 3배 가치!</li>
+                <li className="flex gap-2">✓ <b>3개</b>의 Digital Twin 생성</li>
+                <li className="flex gap-2">✓ Personal의 모든 기능</li>
+                <li className="flex gap-2">✓ 클라이언트별 맞춤 문체</li>
+                <li className="flex gap-2">✓ 우선 지원 (24시간 이내 응답)</li>
               </ul>
             </div>
 
-            {/* Team Tier - Coming Soon Mode */}
-            <div className="border border-slate-200 rounded-2xl p-8 hover:border-brand-sage transition-all bg-white relative opacity-80 hover:opacity-100">
-              <div className="absolute top-0 right-0 bg-slate-100 text-slate-500 text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg border-b border-l border-slate-200">COMING SOON</div>
-              <h3 className="text-xl font-bold text-brand-black mb-2">Team</h3>
-              <div className="text-4xl font-extrabold text-slate-300 mb-6 tracking-tight">출시 예정</div>
-              <p className="text-sm text-slate-600 mb-8 h-10">여러 페르소나를 관리해야 하는 에이전시 및 팀.</p>
+            {/* 3. BUSINESS */}
+            <div className="border border-slate-200 rounded-2xl p-8 bg-white relative hover:border-brand-black/20 transition-colors">
+              <h3 className="text-xl font-bold text-brand-black mb-2">Business</h3>
+              <div className="text-4xl font-extrabold text-brand-black mb-6">₩99,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
+              <p className="text-sm text-slate-600 mb-8 h-10">팀과 함께, API로 자동화까지.</p>
               
-              <button 
-                disabled
-                className="block w-full py-3 rounded-lg bg-slate-100 text-slate-400 font-bold text-center cursor-not-allowed border border-slate-200"
-              >
-                준비 중 (Coming Soon)
-              </button>
+              {renderButton('BUSINESS', '업그레이드', () => upgradeToPlan('BUSINESS'), false)}
 
-              <ul className="mt-8 space-y-3 text-sm text-slate-600 grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 transition-all">
-                <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
-                <li className="flex gap-2">✓ <b>무제한</b> 콘텐츠 생성</li>
-                <li className="flex gap-2">✓ <b>무제한</b> 멀티 프로필</li>
-                <li className="flex gap-2">✓ 우선 고객 지원</li>
-                <li className="flex gap-2">✓ 팀원 초대 및 권한 관리</li>
+              <ul className="mt-8 space-y-3 text-sm text-slate-700">
+                <li className="flex gap-2">✓ <b>10개</b>의 Digital Twin 생성</li>
+                <li className="flex gap-2">✓ Pro의 모든 기능</li>
+                <li className="flex gap-2">✓ <b>API 접근 권한</b> (개발자 친화)</li>
+                <li className="flex gap-2">✓ 팀 협업 기능</li>
+                <li className="flex gap-2">✓ 워크플로우 자동화</li>
               </ul>
             </div>
+
           </div>
 
           {/* Persuasion / ROI Section */}
@@ -134,60 +132,6 @@ export const PublicPricingPage: React.FC = () => {
                  하지만 효율은 50배 이상입니다. <br className="md:hidden"/>
                  단순한 비용 지출이 아닌, 가장 확실한 투자입니다.
                </p>
-             </div>
-
-             <div className="grid md:grid-cols-2 gap-8 items-stretch">
-                {/* Comparison Left */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
-                   <h3 className="font-bold text-brand-black mb-6 border-b border-slate-100 pb-4">전문 작가/마케터 고용 시</h3>
-                   <ul className="space-y-5 text-sm text-slate-500">
-                      <li className="flex justify-between items-center">
-                         <span>월 비용</span>
-                         <span className="font-bold text-slate-700 text-lg">최소 150만원 ~</span>
-                      </li>
-                      <li className="flex justify-between items-center">
-                         <span>작업 시간</span>
-                         <span className="font-bold text-slate-700">편당 2-3시간</span>
-                      </li>
-                      <li className="flex justify-between items-center">
-                         <span>커뮤니케이션</span>
-                         <span className="font-bold text-slate-700 text-right">매번 가이드/피드백<br/>필요</span>
-                      </li>
-                      <li className="flex justify-between items-center">
-                         <span>톤앤매너</span>
-                         <span className="font-bold text-slate-700">작가마다 다름</span>
-                      </li>
-                   </ul>
-                </div>
-
-                {/* Comparison Right (Highlighted) */}
-                <div className="bg-brand-black text-white rounded-2xl p-8 shadow-xl relative overflow-hidden transform md:scale-[1.02]">
-                   <div className="absolute top-0 right-0 w-48 h-48 bg-brand-sage rounded-full blur-[60px] opacity-20"></div>
-                   <div className="absolute bottom-0 left-0 w-32 h-32 bg-brand-red rounded-full blur-[60px] opacity-10"></div>
-                   
-                   <h3 className="font-bold text-white mb-6 border-b border-white/20 pb-4 relative z-10 flex justify-between items-center">
-                     SEO-i Pro 플랜
-                     <span className="text-[10px] bg-brand-sage text-brand-black px-2 py-0.5 rounded font-bold">BEST CHOICE</span>
-                   </h3>
-                   <ul className="space-y-5 text-sm text-slate-300 relative z-10">
-                      <li className="flex justify-between items-center">
-                         <span>월 비용</span>
-                         <span className="font-bold text-brand-sage text-2xl">39,000원</span>
-                      </li>
-                      <li className="flex justify-between items-center">
-                         <span>작업 시간</span>
-                         <span className="font-bold text-white">편당 5분</span>
-                      </li>
-                      <li className="flex justify-between items-center">
-                         <span>커뮤니케이션</span>
-                         <span className="font-bold text-white text-right">알아서 내 말투 복제<br/>(Style DNA)</span>
-                      </li>
-                      <li className="flex justify-between items-center">
-                         <span>톤앤매너</span>
-                         <span className="font-bold text-white">100% 일관성 유지</span>
-                      </li>
-                   </ul>
-                </div>
              </div>
 
              {/* Value Props Icons */}
@@ -229,10 +173,10 @@ export const PublicPricingPage: React.FC = () => {
                    </p>
                 </div>
                  <div className="bg-slate-50 p-6 rounded-xl border border-slate-100">
-                   <p className="font-bold text-base text-brand-black mb-2">Q. 팀 플랜은 무엇이 다른가요?</p>
+                   <p className="font-bold text-base text-brand-black mb-2">Q. Business 플랜은 무엇이 다른가요?</p>
                    <p className="text-sm text-slate-600 leading-relaxed">
-                     팀 플랜은 사용량 제한이 없으며(무제한), 여러 개의 스타일 프로필(페르소나)을 생성하고 관리할 수 있습니다. 
-                     에이전시나 다양한 채널을 운영하는 전문 크리에이터에게 적합합니다.
+                     Business 플랜은 10개의 Digital Twin을 생성할 수 있으며, API 접근 권한이 제공되어 워크플로우 자동화가 가능합니다. 
+                     에이전시나 다양한 채널을 운영하는 전문 크리에이터 팀에게 적합합니다.
                    </p>
                 </div>
              </div>
@@ -241,7 +185,7 @@ export const PublicPricingPage: React.FC = () => {
         </section>
       </main>
 
-      {/* Footer (Replicated from Landing Page for consistency) */}
+      {/* Footer */}
       <footer className="bg-slate-50 border-t border-slate-200 pt-16 pb-12 px-6">
          <div className="max-w-7xl mx-auto">
             <div className="grid md:grid-cols-4 gap-12 mb-12">

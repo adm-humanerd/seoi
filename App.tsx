@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -260,10 +261,29 @@ const Dashboard: React.FC = () => {
 
   const handleAddProfile = async () => {
     if (!user?.id) return;
-    if (!canAddProfile) {
-       notify('warning', "프로필 생성 한도에 도달했습니다. 팀 플랜으로 업그레이드 하세요.");
+    
+    // 1. Check if allowed based on tier limits
+    if (profiles.length >= subscription.maxProfiles) {
+       // Personal Tier Upgrade Trigger
+       if (subscription.tier === 'PERSONAL') {
+          if (confirm("🎯 Digital Twin 생성 제한\n\nPersonal 플랜은 1개의 Digital Twin만 생성 가능합니다.\n\nPro로 업그레이드하면:\n✓ 3개의 Digital Twin 생성\n✓ 클라이언트별 맞춤 문체\n✓ 우선 지원\n\n현재 Personal: 19,900원/월\n→ Pro: 39,900원/월 (+20,000원)\n\n[확인]을 누르면 업그레이드 페이지로 이동합니다.")) {
+             navigate('/pricing');
+          }
+       } else {
+          // Generic limit message for Pro/Business
+          notify('warning', `현재 플랜의 프로필 한도(${subscription.maxProfiles}개)에 도달했습니다.`);
+          if (subscription.tier !== 'BUSINESS' && subscription.tier !== 'ADMIN' && subscription.tier !== 'TEAM') {
+             navigate('/pricing');
+          }
+       }
        return;
     }
+
+    if (!canAddProfile) {
+       notify('warning', "프로필 생성 한도에 도달했습니다. 상위 플랜으로 업그레이드 하세요.");
+       return;
+    }
+
     const name = prompt("새로운 페르소나 이름 (예: 업무용, 개인 SNS용)");
     if (name) {
       try {
