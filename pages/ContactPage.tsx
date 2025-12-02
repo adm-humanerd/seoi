@@ -59,8 +59,8 @@ export const ContactPage: React.FC = () => {
               
               <div className="pt-8 border-t border-slate-200">
                 <p className="text-sm font-bold text-slate-500 mb-2">직접 연락하기</p>
-                <a href="mailto:enterprise@seo-i.app" className="text-lg font-extrabold text-brand-black hover:text-brand-sage transition-colors">
-                  enterprise@seo-i.app
+                <a href="mailto:contact@seo-i.com" className="text-lg font-extrabold text-brand-black hover:text-brand-sage transition-colors">
+                  contact@seo-i.com
                 </a>
               </div>
             </div>
@@ -69,7 +69,7 @@ export const ContactPage: React.FC = () => {
             <div className="bg-white p-8 rounded-3xl border-2 border-brand-black shadow-xl">
               <h3 className="text-xl font-bold text-brand-black mb-6">문의 남기기</h3>
               <form 
-                action="mailto:enterprise@seo-i.app"
+                action="mailto:contact@seo-i.com"
                 method="post"
                 encType="text/plain"
                 className="space-y-4"
