@@ -34,6 +34,7 @@ import { FeedbackModal } from './components/FeedbackModal.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AdminPage } from './pages/AdminPage.tsx';
+import { ContactPage } from './pages/ContactPage.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { DashboardHome } from './pages/DashboardHome.tsx';
 
@@ -262,18 +263,38 @@ const Dashboard: React.FC = () => {
   const handleAddProfile = async () => {
     if (!user?.id) return;
     
-    // 1. Check if allowed based on tier limits
+    // 1. Check if allowed based on tier limits (Personal: 1, Pro: 3, Business: 10)
     if (profiles.length >= subscription.maxProfiles) {
-       // Personal Tier Upgrade Trigger
+       // Custom Upgrade Trigger for Personal Tier
        if (subscription.tier === 'PERSONAL') {
-          if (confirm("🎯 Digital Twin 생성 제한\n\nPersonal 플랜은 1개의 Digital Twin만 생성 가능합니다.\n\nPro로 업그레이드하면:\n✓ 3개의 Digital Twin 생성\n✓ 클라이언트별 맞춤 문체\n✓ 우선 지원\n\n현재 Personal: 19,900원/월\n→ Pro: 39,900원/월 (+20,000원)\n\n[확인]을 누르면 업그레이드 페이지로 이동합니다.")) {
+          const confirmMsg = `🎯 Digital Twin 생성 제한
+
+Personal 플랜은 1개의 Digital Twin만 생성 가능합니다.
+
+Pro로 업그레이드하면:
+✓ 3개의 Digital Twin 생성
+✓ 클라이언트별 맞춤 문체
+✓ 우선 지원 (24시간 이내)
+
+현재 Personal: 19,900원/월
+→ Pro: 39,000원/월 (+19,100원)
+
+💡 하루 약 667원 추가로 3배 더 활용!
+
+[확인]을 누르면 업그레이드 페이지로 이동합니다.`;
+          
+          if (confirm(confirmMsg)) {
              navigate('/pricing');
           }
        } else {
-          // Generic limit message for Pro/Business
+          // Generic limit message for Pro/Business/Other
           notify('warning', `현재 플랜의 프로필 한도(${subscription.maxProfiles}개)에 도달했습니다.`);
-          if (subscription.tier !== 'BUSINESS' && subscription.tier !== 'ADMIN' && subscription.tier !== 'TEAM') {
+          if (subscription.tier !== 'BUSINESS' && subscription.tier !== 'ADMIN' && subscription.tier !== 'ENTERPRISE') {
              navigate('/pricing');
+          } else if (subscription.tier === 'BUSINESS') {
+             if(confirm("더 많은 프로필이 필요하신가요? Enterprise 플랜 문의하기")) {
+                navigate('/contact');
+             }
           }
        }
        return;
@@ -535,6 +556,7 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/features" element={<FeaturesPage />} />
               <Route path="/pricing" element={<PublicPricingPage />} />
+              <Route path="/contact" element={<ContactPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:id" element={<BlogPostPage />} />
               <Route path="/blog/new" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />

@@ -12,7 +12,7 @@ interface SubscriptionContextType {
   graceDaysRemaining: number | null; // Days left in Grace Period (post-expiry)
   canGenerate: boolean;
   canAddProfile: boolean; // Just checks general eligibility, not count limit
-  upgradeToPlan: (tier: PlanTier) => void;
+  upgradeToPlan: (tier: PlanTier, billingCycle?: 'MONTHLY' | 'ANNUAL') => void;
   incrementUsage: () => void;
   resetUsage: () => void;
   markDataAsWiped: () => void;
@@ -175,7 +175,7 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
     }
   };
 
-  const upgradeToPlan = (tier: PlanTier) => {
+  const upgradeToPlan = (tier: PlanTier, billingCycle: 'MONTHLY' | 'ANNUAL' = 'MONTHLY') => {
     if (!user) return; 
     if (subscription.tier === 'ADMIN') return;
 
@@ -209,10 +209,24 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
 
     if (tier === 'FREE') return; 
 
-    let productId = PADDLE_PRODUCT_IDS.PRO_MONTHLY;
-    if (tier === 'PERSONAL') productId = PADDLE_PRODUCT_IDS.PERSONAL_MONTHLY;
-    if (tier === 'BUSINESS') productId = PADDLE_PRODUCT_IDS.BUSINESS_MONTHLY;
-    if (tier === 'TEAM') productId = PADDLE_PRODUCT_IDS.TEAM_MONTHLY;
+    let productId = '';
+    
+    if (tier === 'PERSONAL') {
+      productId = billingCycle === 'ANNUAL' 
+        ? PADDLE_PRODUCT_IDS.PERSONAL_ANNUAL 
+        : PADDLE_PRODUCT_IDS.PERSONAL_MONTHLY;
+    } else if (tier === 'PRO') {
+      productId = billingCycle === 'ANNUAL' 
+        ? PADDLE_PRODUCT_IDS.PRO_ANNUAL 
+        : PADDLE_PRODUCT_IDS.PRO_MONTHLY;
+    } else if (tier === 'BUSINESS') {
+      productId = billingCycle === 'ANNUAL' 
+        ? PADDLE_PRODUCT_IDS.BUSINESS_ANNUAL 
+        : PADDLE_PRODUCT_IDS.BUSINESS_MONTHLY;
+    }
+    
+    // Fallback or Enterprise
+    if (!productId || tier === 'ENTERPRISE') return; 
 
     openPaddleCheckout(productId, user.email || '', handleSuccess);
   };

@@ -24,11 +24,17 @@ if (!PADDLE_CLIENT_TOKEN) {
 }
 
 export const PADDLE_PRODUCT_IDS = {
-  // [CRITICAL TODO] 아래 ID를 Paddle Dashboard > Catalog > Live Prices에서 확인한 실제 ID로 교체하세요.
-  PERSONAL_MONTHLY: 'pri_01k_personal_id_placeholder', 
-  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k', 
-  BUSINESS_MONTHLY: 'pri_01k_business_id_placeholder', 
-  TEAM_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk' // Legacy/Enterprise fallback
+  // [CRITICAL TODO] Update these with actual Paddle Price IDs for the new structure
+  PERSONAL_MONTHLY: 'pri_01kbftgttpx88zz5ktkk8df5sf', // Replace with actual Personal ID
+  PERSONAL_ANNUAL: 'pri_personal_annual_placeholder', // Placeholder for Annual
+  
+  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k', // Replace with actual Pro ID
+  PRO_ANNUAL: 'pri_pro_annual_placeholder', // Placeholder for Annual
+
+  BUSINESS_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk', // Replace with actual Business ID
+  BUSINESS_ANNUAL: 'pri_business_annual_placeholder', // Placeholder for Annual
+  
+  ENTERPRICE_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk' // Legacy/Enterprise fallback
 };
 
 // Store the callback to be executed upon successful payment

@@ -1,6 +1,6 @@
 
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -10,226 +10,293 @@ import { PlanTier } from '../types.ts';
 export const PublicPricingPage: React.FC = () => {
   const { user } = useAuth();
   const { subscription, upgradeToPlan } = useSubscription(); 
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
 
-  const currentTier = user ? subscription.tier : null;
-
-  const renderButton = (tier: PlanTier, label: string, onClick?: () => void, isPrimary: boolean = false) => {
-    // Logged Out State
-    if (!user) {
-      if (tier === 'FREE') { // Should not happen here really
-        return (
-          <Link to="/login" className="block w-full py-3 rounded-lg border border-brand-black text-brand-black font-bold text-center hover:bg-slate-50 transition-colors">
-            {label}
-          </Link>
-        );
-      }
-      return (
-        <Link to="/login" className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}>
-          {label}
-        </Link>
-      );
-    }
-
-    // Logged In State
-    const isActive = currentTier === tier;
-    
-    if (isActive) {
-      return (
-        <button 
-          disabled
-          className="block w-full py-3 rounded-lg bg-slate-100 text-slate-500 font-bold text-center cursor-not-allowed"
-        >
-          현재 이용 중
-        </button>
-      );
-    }
-
-    return (
-      <button 
-        onClick={onClick}
-        className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}
-      >
-        {label}
-      </button>
-    );
-  };
+  const currentTier = user ? subscription.tier : 'FREE';
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white text-brand-black">
       <PublicNavbar />
       
       <main>
-        <section className="py-20 px-6 text-center">
-          <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6">
-            모든 기능은 동일합니다.<br/>
-            <span className="text-brand-sage">필요한 Digital Twin 개수</span>만 선택하세요.
+        {/* Hero Section */}
+        <section className="pt-20 pb-12 px-6 text-center max-w-4xl mx-auto">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6 leading-tight">
+            단순한 가격 정책,<br/>
+            <span className="text-brand-sage">Digital Twin 개수</span>만 선택하세요.
           </h1>
-          <p className="text-slate-500 max-w-2xl mx-auto mb-16 text-lg">
-            복잡한 기능 비교는 필요 없습니다. 모든 플랜에서 SEO-i의 강력한 기능을 그대로 제공합니다.
+          <p className="text-xl text-slate-600 mb-8 leading-relaxed">
+            모든 플랜에서 기능 차별 없이, <strong>모든 기능을 동일하게</strong> 제공합니다.<br/>
+            나에게 필요한 페르소나(Digital Twin) 개수만 고민하세요.
           </p>
 
-          <div className="max-w-6xl mx-auto grid lg:grid-cols-3 gap-8 text-left items-start">
-            
-            {/* 1. PERSONAL */}
-            <div className="border border-slate-200 rounded-2xl p-8 bg-white relative hover:border-brand-black/20 transition-colors">
-              <h3 className="text-xl font-bold text-brand-black mb-2">Personal</h3>
-              <div className="text-4xl font-extrabold text-brand-black mb-6">₩19,900 <span className="text-base font-normal text-slate-500">/ 월</span></div>
-              <p className="text-sm text-slate-600 mb-8 h-10">개인 브랜딩을 위한 가벼운 시작.</p>
-              
-              {renderButton('PERSONAL', '시작하기', () => upgradeToPlan('PERSONAL'), false)}
-
-              <ul className="mt-8 space-y-3 text-sm text-slate-700">
-                <li className="flex gap-2">✓ <b>14일 무료 체험</b> 포함</li>
-                <li className="flex gap-2">✓ <b>1개</b>의 Digital Twin 생성</li>
-                <li className="flex gap-2">✓ 모든 기본 기능 제공</li>
-              </ul>
-            </div>
-
-            {/* 2. PRO (Highlighted) */}
-            <div className="border-2 border-brand-black rounded-2xl p-8 relative shadow-2xl bg-white transform lg:scale-105 z-10">
-              <div className="absolute top-0 right-0 bg-brand-black text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">MOST POPULAR</div>
-              <h3 className="text-xl font-bold text-brand-black mb-2">Pro</h3>
-              <div className="text-4xl font-extrabold text-brand-black mb-6">₩39,900 <span className="text-base font-normal text-slate-500">/ 월</span></div>
-              <p className="text-sm text-slate-600 mb-8 h-10">프로를 위한 3가지 스타일.</p>
-              
-              {renderButton('PRO', '지금 시작하기', () => upgradeToPlan('PRO'), true)}
-
-              <ul className="mt-8 space-y-3 text-sm text-slate-700">
-                <li className="flex gap-2 font-bold text-brand-sage">💡 Personal 대비 2배 가격에 3배 가치!</li>
-                <li className="flex gap-2">✓ <b>3개</b>의 Digital Twin 생성</li>
-                <li className="flex gap-2">✓ Personal의 모든 기능</li>
-                <li className="flex gap-2">✓ 클라이언트별 맞춤 문체</li>
-                <li className="flex gap-2">✓ 우선 지원 (24시간 이내 응답)</li>
-              </ul>
-            </div>
-
-            {/* 3. BUSINESS */}
-            <div className="border border-slate-200 rounded-2xl p-8 bg-white relative hover:border-brand-black/20 transition-colors">
-              <h3 className="text-xl font-bold text-brand-black mb-2">Business</h3>
-              <div className="text-4xl font-extrabold text-brand-black mb-6">₩99,000 <span className="text-base font-normal text-slate-500">/ 월</span></div>
-              <p className="text-sm text-slate-600 mb-8 h-10">팀과 함께, API로 자동화까지.</p>
-              
-              {renderButton('BUSINESS', '업그레이드', () => upgradeToPlan('BUSINESS'), false)}
-
-              <ul className="mt-8 space-y-3 text-sm text-slate-700">
-                <li className="flex gap-2">✓ <b>10개</b>의 Digital Twin 생성</li>
-                <li className="flex gap-2">✓ Pro의 모든 기능</li>
-                <li className="flex gap-2">✓ <b>API 접근 권한</b> (개발자 친화)</li>
-                <li className="flex gap-2">✓ 팀 협업 기능</li>
-                <li className="flex gap-2">✓ 워크플로우 자동화</li>
-              </ul>
-            </div>
-
+          {/* Billing Toggle */}
+          <div className="flex items-center justify-center gap-4 mt-8">
+             <span className={`text-sm font-bold transition-colors ${billingCycle === 'MONTHLY' ? 'text-brand-black' : 'text-slate-400'}`}>월간 결제</span>
+             <button 
+               onClick={() => setBillingCycle(prev => prev === 'MONTHLY' ? 'ANNUAL' : 'MONTHLY')}
+               className="w-14 h-8 bg-brand-black rounded-full relative transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-sage"
+             >
+                <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform duration-300 ${billingCycle === 'ANNUAL' ? 'translate-x-6' : ''}`}></div>
+             </button>
+             <span className={`text-sm font-bold transition-colors flex items-center gap-2 ${billingCycle === 'ANNUAL' ? 'text-brand-black' : 'text-slate-400'}`}>
+                연간 결제
+                <span className="bg-brand-red text-white text-[10px] px-2 py-0.5 rounded-full animate-pulse">20% 할인</span>
+             </span>
           </div>
-
-          {/* Persuasion / ROI Section */}
-          <div className="max-w-4xl mx-auto mt-24 text-left">
-             <div className="text-center mb-12">
-               <h2 className="text-2xl md:text-3xl font-extrabold text-brand-black mb-4">
-                 비서 한 명을 고용하는 비용의 1/50
-               </h2>
-               <p className="text-slate-500">
-                 하지만 효율은 50배 이상입니다. <br className="md:hidden"/>
-                 단순한 비용 지출이 아닌, 가장 확실한 투자입니다.
-               </p>
-             </div>
-
-             {/* Value Props Icons */}
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
-                <div className="bg-slate-50 p-5 rounded-xl text-center border border-slate-100">
-                   <div className="text-3xl mb-3">☕️</div>
-                   <h4 className="font-bold text-brand-black mb-1">커피 7잔 값</h4>
-                   <p className="text-xs text-slate-500">한 달 내내 나만의 에디터를 고용하세요.</p>
-                </div>
-                <div className="bg-slate-50 p-5 rounded-xl text-center border border-slate-100">
-                   <div className="text-3xl mb-3">🚀</div>
-                   <h4 className="font-bold text-brand-black mb-1">압도적 생산성</h4>
-                   <p className="text-xs text-slate-500">블로그, 인스타, 링크드인을 동시에 운영하세요.</p>
-                </div>
-                <div className="bg-slate-50 p-5 rounded-xl text-center border border-slate-100">
-                   <div className="text-3xl mb-3">✨</div>
-                   <h4 className="font-bold text-brand-black mb-1">퀄리티 보장</h4>
-                   <p className="text-xs text-slate-500">피곤해도, 아파도 글 퀄리티는 떨어지지 않습니다.</p>
-                </div>
-             </div>
-          </div>
-          
-          <div className="mt-20 bg-white border-t border-slate-100 pt-16">
-             <h3 className="font-bold text-brand-black mb-8 text-2xl text-center">자주 묻는 질문</h3>
-             <div className="max-w-2xl mx-auto text-left space-y-6">
-                <div className="bg-slate-50 p-6 rounded-xl border border-slate-100">
-                   <p className="font-bold text-base text-brand-black mb-2">Q. 무료 체험 기간이 끝나면 어떻게 되나요?</p>
-                   <p className="text-sm text-slate-600 leading-relaxed">
-                     콘텐츠 생성 기능이 제한됩니다. 계속 사용하시려면 유료 플랜으로 업그레이드해야 합니다. 
-                     단, 체험 종료 후 <strong>7일(유예 기간)</strong>이 지나면 보안을 위해 저장된 프로필과 학습 데이터가 
-                     <strong>영구 삭제</strong>되니 유의해 주세요.
-                   </p>
-                </div>
-                <div className="bg-slate-50 p-6 rounded-xl border border-slate-100">
-                   <p className="font-bold text-base text-brand-black mb-2">Q. 언제든지 취소할 수 있나요?</p>
-                   <p className="text-sm text-slate-600 leading-relaxed">
-                     네, 언제든지 구독을 취소할 수 있으며 추가 비용은 발생하지 않습니다. 
-                     취소하더라도 남은 결제 주기 동안은 서비스를 계속 이용하실 수 있습니다.
-                   </p>
-                </div>
-                 <div className="bg-slate-50 p-6 rounded-xl border border-slate-100">
-                   <p className="font-bold text-base text-brand-black mb-2">Q. Business 플랜은 무엇이 다른가요?</p>
-                   <p className="text-sm text-slate-600 leading-relaxed">
-                     Business 플랜은 10개의 Digital Twin을 생성할 수 있으며, API 접근 권한이 제공되어 워크플로우 자동화가 가능합니다. 
-                     에이전시나 다양한 채널을 운영하는 전문 크리에이터 팀에게 적합합니다.
-                   </p>
-                </div>
-             </div>
-          </div>
-
         </section>
-      </main>
 
-      {/* Footer */}
-      <footer className="bg-slate-50 border-t border-slate-200 pt-16 pb-12 px-6">
-         <div className="max-w-7xl mx-auto">
-            <div className="grid md:grid-cols-4 gap-12 mb-12">
-               <div className="col-span-1 md:col-span-2">
-                  <div className="flex items-center gap-2 mb-4">
-                     <span className="text-2xl font-extrabold text-brand-black tracking-tight">SEO-i</span>
+        {/* Pricing Cards */}
+        <section className="pb-24 px-6 max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-start">
+            
+            {/* 1. PERSONAL PLAN */}
+            <div className="bg-white rounded-3xl p-8 border border-slate-200 hover:border-slate-300 transition-all shadow-sm hover:shadow-md flex flex-col h-full relative">
+               <div className="mb-6">
+                  <h3 className="text-xl font-bold text-brand-black mb-2">Personal</h3>
+                  <div className="flex items-baseline gap-1">
+                     <span className="text-3xl font-extrabold">
+                        {billingCycle === 'MONTHLY' ? '₩19,900' : '₩15,900'}
+                     </span>
+                     <span className="text-slate-500 font-medium">/월</span>
                   </div>
-                  <p className="text-slate-500 text-sm leading-relaxed max-w-sm mb-6">
-                     당신의 문체(Style DNA)를 학습하여 가장 '나'다운 글을 쓰는 AI 파트너.<br/>
-                     글쓰기의 본질에만 집중하세요.
+                  {billingCycle === 'ANNUAL' && (
+                     <div className="text-xs text-brand-red font-bold mt-1">연간 190,800원 결제</div>
+                  )}
+                  <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                     나만의 문체를 완성하고 싶은<br/>개인 사용자를 위한 플랜
                   </p>
                </div>
-               
-               <div>
-                  <h4 className="font-bold text-brand-black mb-4">Product</h4>
-                  <ul className="space-y-2 text-sm text-slate-600">
-                     <li><Link to="/features" className="hover:text-brand-sage transition-colors">기능 소개</Link></li>
-                     <li><Link to="/pricing" className="hover:text-brand-sage transition-colors">요금제</Link></li>
-                     <li><Link to="/blog" className="hover:text-brand-sage transition-colors">블로그</Link></li>
-                     <li><Link to="/login" className="hover:text-brand-sage transition-colors">로그인 / 가입</Link></li>
+
+               <div className="space-y-4 mb-8 flex-1">
+                  <div className="p-4 bg-slate-50 rounded-xl text-center">
+                     <span className="block text-xs text-slate-500 uppercase font-bold mb-1">Digital Twin</span>
+                     <span className="text-2xl font-black text-brand-black">1개</span>
+                  </div>
+                  <ul className="space-y-3 text-sm text-slate-600">
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>모든 기본 기능 제공</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>무제한 콘텐츠 생성</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>지식 베이스(PDF/URL) 연동</span>
+                     </li>
                   </ul>
                </div>
 
-               <div>
-                  <h4 className="font-bold text-brand-black mb-4">Legal & Policy</h4>
-                  <ul className="space-y-2 text-sm text-slate-600">
-                     <li><Link to="/terms" className="hover:text-brand-sage transition-colors">이용약관</Link></li>
-                     <li><Link to="/privacy" className="hover:text-brand-sage transition-colors">개인정보처리방침</Link></li>
+               <button 
+                  onClick={() => upgradeToPlan('PERSONAL', billingCycle)}
+                  disabled={currentTier === 'PERSONAL' || currentTier === 'PRO' || currentTier === 'BUSINESS'}
+                  className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all ${
+                     currentTier === 'PERSONAL' ? 'bg-slate-100 text-slate-400 cursor-default' : 
+                     (currentTier === 'PRO' || currentTier === 'BUSINESS') ? 'bg-white border border-slate-200 text-slate-400 cursor-not-allowed' :
+                     'bg-white border border-brand-black text-brand-black hover:bg-slate-50'
+                  }`}
+               >
+                  {currentTier === 'PERSONAL' ? '현재 이용 중' : '시작하기'}
+               </button>
+            </div>
+
+            {/* 2. PRO PLAN (Most Popular) */}
+            <div className="bg-brand-black text-white rounded-3xl p-8 border-2 border-brand-black shadow-2xl flex flex-col h-full relative transform md:-translate-y-4">
+               <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-sage text-brand-black px-4 py-1 rounded-full text-xs font-bold shadow-lg">
+                  Most Popular
+               </div>
+               
+               <div className="mb-6">
+                  <h3 className="text-xl font-bold text-white mb-2">Pro</h3>
+                  <div className="flex items-baseline gap-1">
+                     <span className="text-3xl font-extrabold text-brand-sage">
+                        {billingCycle === 'MONTHLY' ? '₩39,000' : '₩31,200'}
+                     </span>
+                     <span className="text-slate-400 font-medium">/월</span>
+                  </div>
+                  {billingCycle === 'ANNUAL' && (
+                     <div className="text-xs text-brand-sage font-bold mt-1">연간 374,400원 결제</div>
+                  )}
+                  <p className="text-sm text-slate-300 mt-2 min-h-[40px]">
+                     다양한 페르소나가 필요한<br/>프리랜서 및 전문가를 위한 플랜
+                  </p>
+               </div>
+
+               <div className="space-y-4 mb-8 flex-1">
+                  <div className="p-4 bg-white/10 rounded-xl text-center border border-white/10">
+                     <span className="block text-xs text-slate-400 uppercase font-bold mb-1">Digital Twin</span>
+                     <span className="text-2xl font-black text-white">3개</span>
+                  </div>
+                  <ul className="space-y-3 text-sm text-slate-300">
+                     <li className="flex gap-2 items-start">
+                        <span className="text-brand-sage font-bold">✓</span>
+                        <span>Personal의 모든 기능</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <span className="text-brand-sage font-bold">✓</span>
+                        <span className="font-bold text-white">클라이언트별 맞춤 문체</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <span className="text-brand-sage font-bold">✓</span>
+                        <span>플랫폼별 톤앤매너 관리</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <span className="text-brand-sage font-bold">✓</span>
+                        <span>우선 지원 (24시간 이내 응답)</span>
+                     </li>
+                  </ul>
+                  <div className="bg-brand-sage/20 p-3 rounded-lg text-xs text-brand-sage font-bold text-center mt-4">
+                     💡 Personal 대비 2배 가격에 3배 가치!
+                  </div>
+               </div>
+
+               <button 
+                  onClick={() => upgradeToPlan('PRO', billingCycle)}
+                  disabled={currentTier === 'PRO' || currentTier === 'BUSINESS'}
+                  className={`w-full py-4 rounded-xl font-bold text-sm transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 ${
+                     currentTier === 'PRO' ? 'bg-white/20 text-white cursor-default' : 
+                     currentTier === 'BUSINESS' ? 'bg-white/10 text-slate-500 cursor-not-allowed' :
+                     'bg-brand-sage text-brand-black hover:bg-white'
+                  }`}
+               >
+                  {currentTier === 'PRO' ? '현재 이용 중' : 'Pro로 업그레이드'}
+               </button>
+            </div>
+
+            {/* 3. BUSINESS PLAN */}
+            <div className="bg-white rounded-3xl p-8 border border-slate-200 hover:border-slate-300 transition-all shadow-sm hover:shadow-md flex flex-col h-full relative">
+               <div className="mb-6">
+                  <h3 className="text-xl font-bold text-brand-black mb-2">Business</h3>
+                  <div className="flex items-baseline gap-1">
+                     <span className="text-3xl font-extrabold">
+                        {billingCycle === 'MONTHLY' ? '₩99,000' : '₩79,200'}
+                     </span>
+                     <span className="text-slate-500 font-medium">/월</span>
+                  </div>
+                  {billingCycle === 'ANNUAL' && (
+                     <div className="text-xs text-brand-red font-bold mt-1">연간 950,400원 결제</div>
+                  )}
+                  <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                     팀 협업과 자동화가 필요한<br/>에이전시 및 스타트업
+                  </p>
+               </div>
+
+               <div className="space-y-4 mb-8 flex-1">
+                  <div className="p-4 bg-slate-50 rounded-xl text-center">
+                     <span className="block text-xs text-slate-500 uppercase font-bold mb-1">Digital Twin</span>
+                     <span className="text-2xl font-black text-brand-black">10개</span>
+                  </div>
+                  <ul className="space-y-3 text-sm text-slate-600">
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Pro의 모든 기능</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span className="font-bold text-brand-black">API 접근 권한 (개발자 친화)</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>팀 협업 기능</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>워크플로우 자동화</span>
+                     </li>
+                  </ul>
+                  <div className="bg-slate-100 p-3 rounded-lg text-xs text-slate-600 text-center mt-4">
+                     💼 팀원 10명 기준 = 1인당 월 9,900원
+                  </div>
+               </div>
+
+               <button 
+                  onClick={() => upgradeToPlan('BUSINESS', billingCycle)}
+                  disabled={currentTier === 'BUSINESS'}
+                  className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all ${
+                     currentTier === 'BUSINESS' ? 'bg-slate-100 text-slate-400 cursor-default' : 
+                     'bg-white border border-brand-black text-brand-black hover:bg-slate-50'
+                  }`}
+               >
+                  {currentTier === 'BUSINESS' ? '현재 이용 중' : 'Business 시작하기'}
+               </button>
+            </div>
+
+            {/* 4. ENTERPRISE PLAN */}
+            <div className="bg-slate-50 rounded-3xl p-8 border border-slate-200 flex flex-col h-full relative">
+               <div className="mb-6">
+                  <h3 className="text-xl font-bold text-slate-600 mb-2">Enterprise</h3>
+                  <div className="flex items-baseline gap-1">
+                     <span className="text-2xl font-extrabold text-slate-700">Custom</span>
+                  </div>
+                  {billingCycle === 'ANNUAL' && (
+                     <div className="text-xs text-transparent mt-1 select-none">Spacer</div>
+                  )}
+                  <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                     대규모 도입 및 보안이 중요한<br/>기업 고객
+                  </p>
+               </div>
+
+               <div className="space-y-4 mb-8 flex-1">
+                  <div className="p-4 bg-white rounded-xl text-center border border-slate-200">
+                     <span className="block text-xs text-slate-500 uppercase font-bold mb-1">Digital Twin</span>
+                     <span className="text-2xl font-black text-slate-700">무제한</span>
+                  </div>
+                  <ul className="space-y-3 text-sm text-slate-600">
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Business의 모든 기능</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>온프레미스(On-premise) 지원</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <svg className="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>SLA 및 전담 매니저</span>
+                     </li>
                   </ul>
                </div>
+
+               <Link 
+                  to="/contact"
+                  className="w-full block text-center py-3.5 rounded-xl font-bold text-sm bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 transition-all"
+               >
+                  문의하기
+               </Link>
             </div>
-            
-            <div className="border-t border-slate-200 pt-8 text-xs text-slate-400">
-               <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-                  <div className="space-y-1">
-                     <p><strong className="font-bold text-slate-500">휴머너드</strong> | 대표: 박세웅 | 사업자등록번호: 786-19-01842</p>
-                     <p>주소: 서울특별시 강남구 삼성로85길 28 우전빌딩 지하 1층</p>
-                     <p>통신판매업신고: 2022-서울강남-05346 | 이메일: seo@humanerd.kr</p>
-                  </div>
-                  <p>&copy; {new Date().getFullYear()} Humanerd. All rights reserved.</p>
-               </div>
-            </div>
-         </div>
-      </footer>
+
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section className="py-20 bg-slate-50 border-t border-slate-200">
+           <div className="max-w-3xl mx-auto px-6">
+              <h2 className="text-2xl font-extrabold text-brand-black mb-10 text-center">자주 묻는 질문</h2>
+              <div className="space-y-4">
+                 <div className="bg-white p-6 rounded-xl border border-slate-200">
+                    <h3 className="font-bold text-brand-black mb-2">Q. 연간 결제 할인이 있나요?</h3>
+                    <p className="text-sm text-slate-600">
+                       네, 연간 결제 시 20% 할인 혜택을 제공합니다. 상단의 토글 스위치를 통해 연간 가격을 확인하실 수 있습니다.
+                    </p>
+                 </div>
+                 <div className="bg-white p-6 rounded-xl border border-slate-200">
+                    <h3 className="font-bold text-brand-black mb-2">Q. 플랜을 도중에 변경할 수 있나요?</h3>
+                    <p className="text-sm text-slate-600">
+                       물론입니다. 언제든지 상위 플랜으로 업그레이드하거나 하위 플랜으로 변경하실 수 있습니다. 변경 시 차액은 일할 계산되어 처리됩니다.
+                    </p>
+                 </div>
+                 <div className="bg-white p-6 rounded-xl border border-slate-200">
+                    <h3 className="font-bold text-brand-black mb-2">Q. Business 플랜의 API는 어떻게 사용하나요?</h3>
+                    <p className="text-sm text-slate-600">
+                       Business 플랜 구독 시 발급되는 API Key를 통해 자사 시스템이나 워크플로우 툴(Zapier 등)에 SEO-i의 생성 기능을 연동할 수 있습니다. 자세한 문서는 구독 후 제공됩니다.
+                    </p>
+                 </div>
+              </div>
+           </div>
+        </section>
+      </main>
     </div>
   );
 };
