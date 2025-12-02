@@ -1,5 +1,4 @@
 
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlanTier, UserSubscription } from '../types.ts';
@@ -211,6 +210,7 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
 
     let productId = '';
     
+    // Mapping Tier + Cycle to Paddle Product ID
     if (tier === 'PERSONAL') {
       productId = billingCycle === 'ANNUAL' 
         ? PADDLE_PRODUCT_IDS.PERSONAL_ANNUAL 

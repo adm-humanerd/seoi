@@ -1,5 +1,4 @@
 
-
 // Paddle Service for Payment Integration (V2 Billing)
 
 declare global {
@@ -24,17 +23,23 @@ if (!PADDLE_CLIENT_TOKEN) {
 }
 
 export const PADDLE_PRODUCT_IDS = {
-  // [CRITICAL TODO] Update these with actual Paddle Price IDs for the new structure
-  PERSONAL_MONTHLY: 'pri_01kbftgttpx88zz5ktkk8df5sf', // Replace with actual Personal ID
-  PERSONAL_ANNUAL: 'pri_01kbfva5zrs9z1k0hexcnh2cxb', // Placeholder for Annual
+  // [CRITICAL TODO] Update these with actual Paddle Price IDs from your Paddle Dashboard
   
-  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k', // Replace with actual Pro ID
-  PRO_ANNUAL: 'pri_01kbfvbs7bdrp3qk048a27q1wt', // Placeholder for Annual
+  // 1. PERSONAL PLAN
+  PERSONAL_MONTHLY: 'pri_01kbftgttpx88zz5ktkk8df5sf', 
+  PERSONAL_ANNUAL: 'pri_01kbfva5zrs9z1k0hexcnh2cxb', 
+  
+  // 2. PRO PLAN
+  PRO_MONTHLY: 'pri_01k8nwas0wfgss8k73gzb8m31k', 
+  PRO_ANNUAL: 'pri_01kbfvbs7bdrp3qk048a27q1wt', 
 
-  BUSINESS_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk', // Replace with actual Business ID
-  BUSINESS_ANNUAL: 'pri_01kbfvcvmafr454fb7jfn2twrk', // Placeholder for Annual
+  // 3. BUSINESS PLAN
+  BUSINESS_MONTHLY: 'pri_01kaxywap0acwmjmpvfp75h0xk', 
+  BUSINESS_ANNUAL: 'pri_01kbfvcvmafr454fb7jfn2twrk', 
   
-  ENTERPRICE_MONTHLY: '' // contact
+  // 4. ENTERPRISE (Contact Sales - No direct ID)
+  ENTERPRISE: '' 
+};
 
 // Store the callback to be executed upon successful payment
 let activeSuccessCallback: (() => void) | null = null;
