@@ -262,17 +262,24 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                 <div>
                                    <h3 className="text-sm font-bold opacity-80">Current Plan</h3>
                                    <div className="text-2xl font-bold">{subscription.tier}</div>
+                                   {subscription.status === 'TRIAL' && (
+                                      <div className="text-xs text-brand-sage font-bold mt-1">14-Day Free Trial</div>
+                                   )}
                                 </div>
                                 {subscription.tier !== 'FREE' && (
-                                   <span className="bg-brand-sage text-brand-black text-[10px] font-bold px-2 py-1 rounded">ACTIVE</span>
+                                   <span className={`text-[10px] font-bold px-2 py-1 rounded ${subscription.status === 'ACTIVE' ? 'bg-brand-sage text-brand-black' : 'bg-white/20 text-white'}`}>
+                                      {subscription.status}
+                                   </span>
                                 )}
                              </div>
-                             {subscription.tier === 'FREE' && (
+                             
+                             {/* Allow upgrade if FREE or TRIAL */}
+                             {(subscription.tier === 'FREE' || subscription.status === 'TRIAL') && (
                                 <button 
                                   onClick={() => { onClose(); upgradeToPlan('PRO'); }}
                                   className="w-full py-2 bg-white text-brand-black text-xs font-bold rounded hover:bg-slate-200 transition-colors"
                                 >
-                                  Upgrade to Pro
+                                  {subscription.status === 'TRIAL' ? 'Switch to Paid (Full)' : 'Upgrade to Pro'}
                                 </button>
                              )}
                           </div>

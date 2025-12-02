@@ -10,6 +10,7 @@ export const PublicPricingPage: React.FC = () => {
   const { subscription, upgradeToPlan } = useSubscription(); 
 
   const currentTier = user ? subscription.tier : null;
+  const isTrial = user && subscription.status === 'TRIAL';
 
   const renderButton = (tier: 'FREE' | 'PRO' | 'TEAM', label: string, onClick?: () => void, isPrimary: boolean = false) => {
     // Logged Out State
@@ -30,16 +31,29 @@ export const PublicPricingPage: React.FC = () => {
     }
 
     // Logged In State
-    const isActive = currentTier === tier || (currentTier === 'ADMIN');
+    // Active 상태이면서 해당 티어(혹은 상위 티어)인 경우에만 비활성화
+    const isAlreadyPaidAndActive = subscription.status === 'ACTIVE' && (currentTier === tier || currentTier === 'ADMIN');
     
-    // For Paid Tiers when Logged In
-    if (isActive) {
+    // Trial 상태인 경우, 해당 티어(보통 PRO)여도 업그레이드 버튼 활성화 (정식 전환 유도)
+    if (isAlreadyPaidAndActive) {
       return (
         <button 
           disabled
           className="block w-full py-3 rounded-lg bg-slate-100 text-slate-500 font-bold text-center cursor-not-allowed"
         >
           현재 이용 중
+        </button>
+      );
+    }
+
+    // 트라이얼 중인 사용자가 해당 티어를 보고 있을 때
+    if (isTrial && tier === currentTier) {
+       return (
+        <button 
+          onClick={onClick}
+          className={`block w-full py-3 rounded-lg font-bold text-center transition-colors shadow-lg ${isPrimary ? 'bg-brand-black text-white hover:bg-slate-800' : 'border border-brand-black text-brand-black hover:bg-slate-50'}`}
+        >
+          정식 구독으로 전환
         </button>
       );
     }
