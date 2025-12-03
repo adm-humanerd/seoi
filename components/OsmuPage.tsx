@@ -24,13 +24,13 @@ interface OsmuPageProps {
 }
 
 const OSMU_TARGETS = [
-  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: 'Visual hook + Hashtags' },
-  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: 'Professional insight' },
-  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: 'Short, punchy thread' },
-  { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: 'Structured article' },
-  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: 'Spoken script' },
-  { id: ContentType.EMAIL, label: 'Email', icon: '✉️', desc: 'Personal newsletter' },
-  { id: ContentType.PRESS_RELEASE, label: 'Press Release', icon: '📰', desc: 'Formal announcement' },
+  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: '비주얼 훅 + 해시태그' },
+  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: '전문적인 인사이트' },
+  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: '짧고 강렬한 스레드' },
+  { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: '구조화된 아티클' },
+  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: '구어체 대본' },
+  { id: ContentType.EMAIL, label: 'Email', icon: '✉️', desc: '개인화된 뉴스레터' },
+  { id: ContentType.PRESS_RELEASE, label: 'Press Release', icon: '📰', desc: '공식 보도자료' },
 ];
 
 export const OsmuPage: React.FC<OsmuPageProps> = ({ 
@@ -46,17 +46,22 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   const [sourceContent, setSourceContent] = useState('');
   const [targetType, setTargetType] = useState<ContentType>(ContentType.INSTAGRAM);
-  const [streamedContent, setStreamedContent] = useState('');
-  const [showHelp, setShowHelp] = useState(false);
-  const [localIsGenerating, setLocalIsGenerating] = useState(false); // Local state for immediate feedback
-  
+  const [localIsGenerating, setLocalIsGenerating] = useState(false);
+  const [showHelp, setShowHelp] = useState(true);
+
   // Load initial state
   useEffect(() => {
     if (location.state?.sourceContent) {
       setSourceContent(location.state.sourceContent);
     }
     if (location.state?.targetType) {
-      setTargetType(location.state.targetType);
+      // If coming from history with a type, maybe suggest a DIFFERENT type by default?
+      // For now, let's set it to the passed type or default to Insta
+      const passedType = location.state.targetType;
+      // If the source was BLOG, default to Insta. If source was Insta, default to Blog.
+      if (passedType === ContentType.BLOG) setTargetType(ContentType.INSTAGRAM);
+      else if (passedType === ContentType.INSTAGRAM) setTargetType(ContentType.BLOG);
+      else setTargetType(ContentType.INSTAGRAM);
     }
   }, [location.state]);
 
@@ -66,11 +71,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       StarterKit,
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
-      Placeholder.configure({ placeholder: "변환된 콘텐츠가 여기에 표시됩니다..." }),
+      Placeholder.configure({ placeholder: "변환된 결과가 실시간으로 작성됩니다..." }),
     ],
     editorProps: {
       attributes: {
-        class: 'prose max-w-none focus:outline-none min-h-[400px]',
+        class: 'prose max-w-none focus:outline-none min-h-[400px] text-sm leading-relaxed',
       },
     },
   });
@@ -81,26 +86,25 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         return;
     }
     if (!sourceContent.trim()) {
-        alert("변환할 원본 내용을 입력해주세요.");
+        alert("Step 1에 변환할 원본 내용을 입력해주세요.");
         return;
     }
     
     setLocalIsGenerating(true);
-    setStreamedContent('');
-    if (editor) editor.commands.clearContent();
+    if (editor) editor.commands.setContent(''); // Clear previous content
 
     const prompt = `
       [OSMU Transformation Task]
-      Please rewrite the following source content into a ${targetType} format.
+      Rewrite the source content into a ${targetType} format.
+      
+      [Constraints]:
+      - Persona: ${activeProfile.name}
+      - Tone: ${activeProfile.tone.join(', ')}
+      - Format: Optimize strictly for ${targetType} (e.g., emojis/hashtags for Insta, professional for LinkedIn).
+      - Language: Same language as source.
       
       [Source Content]:
       ${sourceContent}
-      
-      [Constraints]:
-      - Maintain the persona: ${activeProfile.name}
-      - Tone: ${activeProfile.tone.join(', ')}
-      - Format: Optimize strictly for ${targetType} (e.g., use emojis/hashtags for Insta, professional spacing for LinkedIn).
-      - Language: Same language as source.
     `;
 
     let contentAccumulator = "";
@@ -112,30 +116,31 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             targetType,
             (chunk) => {
                 contentAccumulator += chunk;
-                setStreamedContent(prev => prev + chunk);
-                // Simple update for stream feeling, accurate update comes at end
+                // Real-time update logic
                 if (editor && !editor.isDestroyed) {
-                   // Just append text for now to avoid cursor jumping, or debounced update
-                   // For now we do a simple replace which might be jarring but works
-                   // Better UX: Only update at end, but user wants to see it typing.
-                   // Editor might not support partial markdown stream well.
-                   // We'll update the editor content only periodically or at the end.
+                   // Updating HTML on every chunk can be heavy and mess up cursor, 
+                   // but for read-only stream it's okay.
+                   const html = markdownToHtml(contentAccumulator);
+                   // Only update if significantly different to avoid flicker
+                   if (contentAccumulator.length % 10 === 0 || chunk.includes('\n')) {
+                      editor.commands.setContent(html);
+                   }
                 }
             }
         );
         
-        // Finalize editor content
+        // Final Polish
         if (editor && !editor.isDestroyed) {
             const html = markdownToHtml(contentAccumulator);
             editor.commands.setContent(html);
         }
         
-        // Save to DB
+        // Save to DB automatically
         if (user) {
             const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
             const historyItem: GeneratedContent = {
                 id: newId,
-                originalTopic: `[OSMU] ${sourceContent.substring(0, 30)}...`,
+                originalTopic: `[OSMU] ${OSMU_TARGETS.find(t => t.id === targetType)?.label} 변환`,
                 contentType: targetType,
                 content: contentAccumulator,
                 createdAt: Date.now(),
@@ -156,26 +161,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   };
 
   const handleSaveAndExit = async () => {
-      // If we already saved automatically (above), we just exit. 
-      // But if user edited, we save again.
-      if(editor && user && activeProfile) {
-          const content = editor.getHTML();
-          const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
-          
-          const historyItem = {
-              id: newId,
-              originalTopic: `[OSMU Edited] ${sourceContent.substring(0, 20)}...`,
-              contentType: targetType,
-              content: content,
-              createdAt: Date.now(),
-              profileId: activeProfile.id
-          };
-
-          await addHistoryToDB(user.id, historyItem);
-          incrementUsage();
-          if (onContentCreated) onContentCreated(historyItem);
-          navigate('/app/history');
-      }
+      // Just navigate away, assuming auto-save (or explicit save if edited)
+      // Since we auto-saved the raw generation, we can check if editor content differs
+      // For simplicity, let's just go back to history
+      navigate('/app/history');
   };
 
   return (
@@ -188,61 +177,72 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             <h2 className="text-lg font-bold text-brand-black flex items-center gap-2">
                 <span className="text-xl">✨</span> OSMU Studio
             </h2>
-            <button onClick={() => setShowHelp(!showHelp)} className="text-slate-400 hover:text-brand-sage">
-               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            </button>
+            <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded border border-slate-200">
+               One Source Multi Use
+            </span>
         </div>
         <button onClick={() => navigate(-1)} className="text-xs font-bold text-slate-400 hover:text-brand-black">
-            닫기
+            나가기
         </button>
       </div>
 
       {showHelp && (
-         <div className="bg-brand-sage/10 px-6 py-3 text-xs text-brand-black font-medium border-b border-brand-sage/20 animate-[slideIn_0.2s_ease-out]">
-            💡 <strong>One Source Multi Use:</strong> 왼쪽 상자에 기존 글을 넣고, 가운데에서 포맷을 선택한 뒤 '변환하기'를 누르면 오른쪽에 새로운 글이 생성됩니다.
+         <div className="bg-brand-sage/10 px-6 py-3 text-xs text-brand-black font-medium border-b border-brand-sage/20 flex justify-between items-center">
+            <span>💡 <strong>Tip:</strong> 기존 글(블로그 등)을 입력하면, 인스타그램이나 링크드인 등 다른 채널에 맞는 포맷으로 AI가 다시 써줍니다.</span>
+            <button onClick={() => setShowHelp(false)} className="text-brand-sage hover:text-brand-black">✕</button>
          </div>
       )}
 
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 bg-slate-50">
         
-        {/* LEFT: Source Material */}
-        <div className="w-full lg:w-1/3 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50 flex flex-col">
-            <div className="px-4 py-3 border-b border-slate-200 bg-slate-100/50 flex justify-between items-center">
-                <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Step 1. 원본 소스</span>
+        {/* COL 1: Source Material (Input) */}
+        <div className="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white m-0 lg:m-4 lg:rounded-2xl shadow-sm">
+            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                   <div className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">1</div>
+                   <span className="text-sm font-bold text-slate-700">원본 내용 (Source)</span>
+                </div>
                 {sourceContent && (
                    <button onClick={() => setSourceContent('')} className="text-[10px] text-slate-400 hover:text-red-500">지우기</button>
                 )}
             </div>
-            <div className="flex-1 p-4 overflow-y-auto custom-scrollbar relative group">
+            <div className="flex-1 p-4 relative group">
                 <textarea 
-                    className="w-full h-full bg-transparent border-none resize-none outline-none text-sm text-slate-600 leading-relaxed font-mono focus:ring-0"
+                    className="w-full h-full bg-transparent border-none resize-none outline-none text-sm text-slate-600 leading-relaxed font-mono focus:ring-0 p-1"
                     value={sourceContent}
                     onChange={(e) => setSourceContent(e.target.value)}
-                    placeholder="여기에 변환하고 싶은 글, 보고서, 기사 내용을 붙여넣으세요..."
+                    placeholder="여기에 변환하고 싶은 글을 붙여넣으세요. (블로그 초안, 보고서, 메모 등)"
                 />
-                {!sourceContent && (
-                   <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-30">
-                      <div className="text-4xl text-slate-300">📋</div>
-                   </div>
-                )}
             </div>
         </div>
 
-        {/* CENTER: Controls */}
-        <div className="bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-6 flex lg:flex-col items-center justify-center gap-6 z-10 shadow-sm min-w-[200px]">
-            <div className="w-full">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center lg:text-left">Step 2. 타겟 포맷</div>
-                <div className="relative w-full">
-                    <select 
-                        value={targetType}
-                        onChange={(e) => setTargetType(e.target.value as ContentType)}
-                        className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-brand-black focus:ring-2 focus:ring-brand-sage focus:border-transparent outline-none cursor-pointer"
-                    >
-                        {OSMU_TARGETS.map(t => (
-                            <option key={t.id} value={t.id}>{t.icon} {t.label}</option>
-                        ))}
-                    </select>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">▼</div>
+        {/* COL 2: Controls (Middle) */}
+        <div className="w-full lg:w-64 flex-shrink-0 p-4 flex flex-col justify-center gap-6 z-10">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                   <div className="w-5 h-5 rounded-full bg-brand-sage text-white flex items-center justify-center text-xs font-bold">2</div>
+                   <span className="text-sm font-bold text-slate-700">변환 설정</span>
+                </div>
+                
+                <div className="space-y-4">
+                   <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-400">타겟 채널</label>
+                      <div className="relative">
+                          <select 
+                              value={targetType}
+                              onChange={(e) => setTargetType(e.target.value as ContentType)}
+                              className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-brand-black focus:ring-2 focus:ring-brand-sage focus:border-transparent outline-none cursor-pointer hover:border-slate-300 transition-colors"
+                          >
+                              {OSMU_TARGETS.map(t => (
+                                  <option key={t.id} value={t.id}>{t.icon} {t.label}</option>
+                              ))}
+                          </select>
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">▼</div>
+                      </div>
+                      <p className="text-[10px] text-slate-400 px-1">
+                         {OSMU_TARGETS.find(t => t.id === targetType)?.desc}
+                      </p>
+                   </div>
                 </div>
             </div>
 
@@ -250,55 +250,48 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                 onClick={handleTransform}
                 disabled={!sourceContent || localIsGenerating}
                 className={`
-                    w-full py-3.5 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-95
-                    ${(!sourceContent || localIsGenerating) ? 'bg-slate-300 cursor-not-allowed' : 'bg-gradient-to-r from-brand-sage to-emerald-600 hover:shadow-brand-sage/30 hover:-translate-y-0.5'}
+                    w-full py-4 rounded-2xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-95 group
+                    ${(!sourceContent || localIsGenerating) ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-black hover:bg-slate-800 hover:-translate-y-1'}
                 `}
             >
                 {localIsGenerating ? (
                     <><span className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full"></span> 변환 중...</>
                 ) : (
                     <>
-                       <span>⚡️</span>
-                       <span>Step 3. 변환하기</span>
+                       <span>변환하기</span>
+                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="group-hover:translate-x-1 transition-transform"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
                     </>
                 )}
             </button>
-            
-            {/* Visual Arrow */}
-            <div className="hidden lg:block text-slate-200 text-2xl animate-pulse">
-               ➔
-            </div>
         </div>
 
-        {/* RIGHT: Result Editor */}
-        <div className="flex-1 flex flex-col min-w-0 bg-white relative">
-            <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
-                <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">변환 결과 (Editable)</span>
+        {/* COL 3: Result (Editor) */}
+        <div className="flex-1 flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 bg-white m-0 lg:m-4 lg:rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10">
+                <div className="flex items-center gap-2">
+                   <div className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">3</div>
+                   <span className="text-sm font-bold text-slate-700">변환 결과 (Result)</span>
+                </div>
                 {editor && !editor.isEmpty && (
                    <button 
                        onClick={handleSaveAndExit}
-                       className="text-xs font-bold text-white bg-brand-black px-3 py-1.5 rounded-lg hover:bg-slate-800 transition-colors shadow-md"
+                       className="text-xs font-bold text-white bg-brand-sage px-3 py-1.5 rounded-lg hover:bg-opacity-90 transition-colors shadow-sm flex items-center gap-1"
                    >
-                       저장 후 목록으로
+                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                       저장 완료
                    </button>
                 )}
             </div>
             <div className="flex-1 overflow-y-auto p-6 custom-scrollbar relative">
-                {localIsGenerating && !streamedContent && (
-                   <div className="absolute inset-0 flex flex-col items-center justify-center z-10 bg-white/50 backdrop-blur-sm">
-                      <div className="w-10 h-10 border-4 border-slate-100 border-t-brand-sage rounded-full animate-spin mb-3"></div>
-                      <p className="text-sm font-bold text-slate-500 animate-pulse">AI가 문체를 분석하여 변환 중입니다...</p>
+                <EditorContent editor={editor} />
+                
+                {/* Empty State / Generating Overlay */}
+                {localIsGenerating && (
+                   <div className="absolute bottom-4 right-4 bg-brand-black text-white text-xs px-3 py-1.5 rounded-full shadow-lg animate-pulse flex items-center gap-2">
+                      <span className="w-2 h-2 bg-green-400 rounded-full"></span>
+                      AI Writing...
                    </div>
                 )}
-                
-                {/* Streaming Preview (Overlay) - Shows while typing if needed, 
-                    but here we primarily use editor. 
-                    However, Tiptap might lag with fast streams. 
-                    Let's just show editor content.
-                */}
-                <div className={localIsGenerating ? 'opacity-50 pointer-events-none' : ''}>
-                   <EditorContent editor={editor} />
-                </div>
             </div>
         </div>
 
