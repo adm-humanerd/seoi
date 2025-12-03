@@ -72,12 +72,20 @@ export interface VariancePatterns {
   humanQuirks: string[]; // Unique imperfections (e.g., specific punctuation usage, fragments)
 }
 
+// Explicit Traits Scoring for Visualization
+export interface StyleTraits {
+  analytical_emotional: number; // 0 (Logical) - 100 (Emotional)
+  casual_formal: number;       // 0 (Casual) - 100 (Formal)
+  brief_detailed: number;      // 0 (Brief/Concise) - 100 (Detailed)
+}
+
 export interface DeepProfileAnalysis {
   level1_core: CoreIdentity;
   level2_style: ExpressionStyle;
   level3_structure: StructuralPatterns;
   level4_context: ContextualVariations;
-  level5_variance?: VariancePatterns; // Added for "Unpolished Writer"
+  level5_variance?: VariancePatterns; 
+  traits?: StyleTraits; // Added for visualization accuracy
 }
 
 export interface DigitalTwinProfile {

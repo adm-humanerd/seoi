@@ -1,4 +1,5 @@
 
+
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
@@ -70,20 +71,26 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
     setIsEditingName(false);
   };
 
-  // Simulated traits for visualization
+  // Trait Visualization Logic
+  // Now uses explicit 'traits' from Deep Analysis if available, otherwise falls back to a cleaner default.
   const traits = useMemo(() => {
     if (!activeProfile?.analysisRaw) return null;
-    const text = (activeProfile.analysisRaw + activeProfile.tone.join(' ')).toLowerCase();
-    
-    // Heuristic logic for demo purposes
-    const isEmotional = text.includes('emotional') || text.includes('warm') || text.includes('empathetic') || text.includes('friendly');
-    const isFormal = text.includes('formal') || text.includes('professional') || text.includes('business') || text.includes('authoritative');
-    const isDetailed = text.includes('detailed') || text.includes('depth') || text.includes('comprehensive') || text.includes('long');
-    
+
+    // 1. Prefer Explicit Scores from AI (New Logic)
+    if (activeProfile.deepAnalysis?.traits) {
+       return {
+          emotion: activeProfile.deepAnalysis.traits.analytical_emotional,
+          formality: activeProfile.deepAnalysis.traits.casual_formal,
+          length: activeProfile.deepAnalysis.traits.brief_detailed
+       };
+    }
+
+    // 2. Legacy Fallback (No heuristic guess anymore to avoid false 'Casual' labels)
+    // Default to neutral (50) if no explicit score exists yet.
     return {
-      emotion: isEmotional ? 75 : 25,
-      formality: isFormal ? 80 : 30,
-      length: isDetailed ? 70 : 40,
+      emotion: 50,
+      formality: 50,
+      length: 50,
     };
   }, [activeProfile]);
 

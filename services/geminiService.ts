@@ -1,4 +1,5 @@
 
+
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -263,6 +264,7 @@ export const analyzeStyle = async (
     1. Act as a deterministic engine. If inputs are similar, outputs must be identical.
     2. Focus on extraction of observable patterns, not creative interpretation.
     3. Be precise with 'diction' and 'rhythm' analysis.
+    4. Accurately score the 'traits' based on the text.
 
     Output JSON with this schema:
     {
@@ -271,6 +273,11 @@ export const analyzeStyle = async (
       "level3_structure": { "logic": "", "narrative": "", "persuasion": [] },
       "level4_context": { "situationalAdaptability": "", "audienceDesign": "" },
       "level5_variance": { "sentenceBreathing": "", "endingHabits": [], "startPatterns": "", "humanQuirks": [] },
+      "traits": { 
+         "analytical_emotional": number, // 0 (Logical/Dry) to 100 (Emotional/Passionate)
+         "casual_formal": number,       // 0 (Casual/Slang) to 100 (Formal/Academic)
+         "brief_detailed": number       // 0 (Brief/Concise) to 100 (Detailed/Explanatory)
+      },
       "tone": [],
       "keywords": [],
       "sentenceStructure": "",
@@ -299,7 +306,8 @@ export const analyzeStyle = async (
       level2_style: data.level2_style,
       level3_structure: data.level3_structure,
       level4_context: data.level4_context,
-      level5_variance: data.level5_variance
+      level5_variance: data.level5_variance,
+      traits: data.traits // Store numeric traits
     },
     // Map legacy fields for compatibility
     tone: data.tone || [],
