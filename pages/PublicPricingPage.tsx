@@ -7,12 +7,45 @@ import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { PlanTier } from '../types.ts';
 
+// 플랜 레벨 정의 (높을수록 상위 플랜)
+const TIER_LEVELS: Record<string, number> = {
+  'FREE': 0,
+  'PERSONAL': 1,
+  'PRO': 2,
+  'TEAM': 2, // Legacy
+  'BUSINESS': 3,
+  'ENTERPRISE': 4,
+  'ADMIN': 99
+};
+
 export const PublicPricingPage: React.FC = () => {
   const { user } = useAuth();
   const { subscription, upgradeToPlan } = useSubscription(); 
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
 
   const currentTier = user ? subscription.tier : 'FREE';
+  const currentLevel = TIER_LEVELS[currentTier] || 0;
+
+  // 버튼 상태 결정 헬퍼 함수
+  const getButtonState = (targetTier: PlanTier) => {
+    const targetLevel = TIER_LEVELS[targetTier];
+
+    if (currentTier === targetTier) {
+      return { label: '현재 이용 중', mode: 'CURRENT', disabled: true };
+    }
+    
+    if (currentLevel > targetLevel) {
+      return { label: '다운그레이드', mode: 'DOWNGRADE', disabled: false };
+    }
+
+    // Free 유저면 '시작하기', 아니면 '업그레이드'
+    const label = currentTier === 'FREE' ? '시작하기' : '업그레이드';
+    return { label, mode: 'UPGRADE', disabled: false };
+  };
+
+  const personalBtn = getButtonState('PERSONAL');
+  const proBtn = getButtonState('PRO');
+  const businessBtn = getButtonState('BUSINESS');
 
   return (
     <div className="min-h-screen bg-white text-brand-black">
@@ -96,14 +129,14 @@ export const PublicPricingPage: React.FC = () => {
 
                <button 
                   onClick={() => upgradeToPlan('PERSONAL', billingCycle)}
-                  disabled={currentTier === 'PERSONAL' || currentTier === 'PRO' || currentTier === 'BUSINESS'}
+                  disabled={personalBtn.disabled}
                   className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all ${
-                     currentTier === 'PERSONAL' ? 'bg-slate-100 text-slate-400 cursor-default' : 
-                     (currentTier === 'PRO' || currentTier === 'BUSINESS') ? 'bg-white border border-slate-200 text-slate-400 cursor-not-allowed' :
+                     personalBtn.mode === 'CURRENT' ? 'bg-slate-100 text-slate-400 cursor-default' : 
+                     personalBtn.mode === 'DOWNGRADE' ? 'bg-white border border-slate-300 text-slate-600 hover:bg-slate-50' :
                      'bg-white border border-brand-black text-brand-black hover:bg-slate-50'
                   }`}
                >
-                  {currentTier === 'PERSONAL' ? '현재 이용 중' : '시작하기'}
+                  {personalBtn.label}
                </button>
             </div>
 
@@ -159,14 +192,14 @@ export const PublicPricingPage: React.FC = () => {
 
                <button 
                   onClick={() => upgradeToPlan('PRO', billingCycle)}
-                  disabled={currentTier === 'PRO' || currentTier === 'BUSINESS'}
+                  disabled={proBtn.disabled}
                   className={`w-full py-4 rounded-xl font-bold text-sm transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 ${
-                     currentTier === 'PRO' ? 'bg-white/20 text-white cursor-default' : 
-                     currentTier === 'BUSINESS' ? 'bg-white/10 text-slate-500 cursor-not-allowed' :
+                     proBtn.mode === 'CURRENT' ? 'bg-white/10 text-slate-400 cursor-default shadow-none hover:translate-y-0' : 
+                     proBtn.mode === 'DOWNGRADE' ? 'bg-transparent border border-white/30 text-white hover:bg-white/10' :
                      'bg-brand-sage text-brand-black hover:bg-white'
                   }`}
                >
-                  {currentTier === 'PRO' ? '현재 이용 중' : 'Pro로 업그레이드'}
+                  {proBtn.label}
                </button>
             </div>
 
@@ -218,13 +251,14 @@ export const PublicPricingPage: React.FC = () => {
 
                <button 
                   onClick={() => upgradeToPlan('BUSINESS', billingCycle)}
-                  disabled={currentTier === 'BUSINESS'}
+                  disabled={businessBtn.disabled}
                   className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all ${
-                     currentTier === 'BUSINESS' ? 'bg-slate-100 text-slate-400 cursor-default' : 
+                     businessBtn.mode === 'CURRENT' ? 'bg-slate-100 text-slate-400 cursor-default' : 
+                     businessBtn.mode === 'DOWNGRADE' ? 'bg-white border border-slate-300 text-slate-600 hover:bg-slate-50' :
                      'bg-white border border-brand-black text-brand-black hover:bg-slate-50'
                   }`}
                >
-                  {currentTier === 'BUSINESS' ? '현재 이용 중' : 'Business 시작하기'}
+                  {businessBtn.label}
                </button>
             </div>
 

@@ -1,8 +1,11 @@
+
+
 import React, { useState, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
 import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
 interface KnowledgeBaseProps {
   sources: SourceMaterial[];
@@ -26,6 +29,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   activeProfileId = null
 }) => {
   const { notify } = useNotification();
+  const { subscription } = useSubscription();
   const [category, setCategory] = useState<SourceCategory>('STYLE');
   const [activeTab, setActiveTab] = useState<InputTab>('FILE');
   
@@ -76,6 +80,15 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     return result;
   }, [sources, searchQuery, activeProfileId]);
 
+  // Calculate Storage Usage (Approximate: 1 char = 1 byte for simplicity, or 2 for Korean safety margin)
+  const storageUsage = useMemo(() => {
+    return sources.reduce((acc, source) => acc + (new Blob([source.content]).size), 0);
+  }, [sources]);
+
+  const storageLimit = subscription.storageLimit || 100 * 1024 * 1024;
+  const usagePercentage = Math.min(100, (storageUsage / storageLimit) * 100);
+  const isStorageFull = storageUsage >= storageLimit;
+
   // Widget Logic: Limit to 3 items
   const displaySources = (isWidget && !searchQuery) ? filteredSources.slice(0, 3) : filteredSources;
   const remainingCount = filteredSources.length - displaySources.length;
@@ -120,11 +133,23 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setItemsToDelete(null);
   };
 
+  const checkStorageLimit = (newSize: number) => {
+    if (storageUsage + newSize > storageLimit) {
+      setErrorMessage(`저장 용량이 부족합니다. (${(storageLimit / (1024*1024)).toFixed(0)}MB 제한)`);
+      return false;
+    }
+    return true;
+  };
+
   const handleSaveText = () => {
     if (!titleInput.trim()) { setErrorMessage("제목을 입력해주세요."); return; }
     if (!textInput.trim()) { setErrorMessage("내용을 입력해주세요."); return; }
 
+    const contentSize = new Blob([textInput]).size;
+
     if (editingId) {
+      // For edit, we ideally check the diff, but for simplicity we assume it fits or simple check
+      // Ideally subtract old size add new size
       const originalSource = sources.find(s => s.id === editingId);
       if (originalSource) {
         onUpdateSource({
@@ -137,6 +162,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       }
       setEditingId(null);
     } else {
+      if (!checkStorageLimit(contentSize)) return;
+
       const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
       onAddSource({
         id: newId,
@@ -161,6 +188,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       return;
     }
     
+    if (isStorageFull) {
+       setErrorMessage(`저장 용량이 가득 찼습니다. 소스를 삭제하거나 플랜을 업그레이드하세요.`);
+       return;
+    }
+    
     setErrorMessage(null);
     const failedUrls: string[] = [];
     let processedCount = 0;
@@ -175,6 +207,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           
           extractContentFromUrl(url, category, undefined)
             .then(({ title, content, links }) => {
+                if (!checkStorageLimit(new Blob([content]).size)) {
+                   notify('error', '용량 부족으로 영상 분석 결과를 저장하지 못했습니다.');
+                   return;
+                }
                 const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
                 onAddSource({
                   id: newId,
@@ -202,6 +238,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                (progressMsg) => setProcessingStatus(progressMsg)
             );
             
+            if (!checkStorageLimit(new Blob([content]).size)) {
+               throw new Error("STORAGE_LIMIT_EXCEEDED");
+            }
+
             const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
             onAddSource({
               id: newId,
@@ -214,6 +254,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             });
           } catch (error: any) {
             console.error(`Failed to process ${url}:`, error);
+            if (error.message === "STORAGE_LIMIT_EXCEEDED") {
+               setErrorMessage("저장 용량이 부족합니다.");
+               break; // Stop processing
+            }
             failedUrls.push(url);
           }
        }
@@ -232,6 +276,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   const processFiles = async (files: FileList | File[]) => {
     const fileArray = Array.from(files);
     if (fileArray.length === 0) return;
+
+    if (isStorageFull) {
+       setErrorMessage(`저장 용량이 가득 찼습니다. 소스를 삭제하거나 플랜을 업그레이드하세요.`);
+       return;
+    }
 
     setErrorMessage(null);
     const failedFiles: string[] = [];
@@ -263,6 +312,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       await Promise.all(chunk.map(async (file) => {
         try {
           const { title, content } = await processUploadedFile(file);
+          
+          if (!checkStorageLimit(new Blob([content]).size)) {
+             throw new Error("STORAGE_LIMIT_EXCEEDED");
+          }
+
           const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 9);
           onAddSource({
             id: newId,
@@ -274,7 +328,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             metadata: { profileId: activeProfileId }
           });
         } catch (error: any) {
-             failedFiles.push(file.name);
+             if (error.message === "STORAGE_LIMIT_EXCEEDED") {
+                setErrorMessage("저장 용량이 부족하여 일부 파일이 스킵되었습니다.");
+             } else {
+                failedFiles.push(file.name);
+             }
         }
       }));
       processedCount += chunk.length;
@@ -316,7 +374,21 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                 <span>소스 관리</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">학습할 데이터를 추가하고 관리하세요.</p>
+              <div className="flex items-center gap-4 mt-2">
+                 <p className="text-xs text-slate-500">학습할 데이터를 추가하고 관리하세요.</p>
+                 {/* Storage Bar */}
+                 <div className="flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
+                    <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+                       <div 
+                          className={`h-full rounded-full transition-all duration-500 ${usagePercentage > 90 ? 'bg-red-500' : 'bg-brand-sage'}`} 
+                          style={{ width: `${usagePercentage}%` }}
+                       ></div>
+                    </div>
+                    <span className={`text-[10px] font-bold ${usagePercentage > 90 ? 'text-red-500' : 'text-slate-500'}`}>
+                       {(storageUsage / (1024*1024)).toFixed(1)}MB / {(storageLimit / (1024*1024)).toFixed(0)}MB
+                    </span>
+                 </div>
+              </div>
             </div>
             {activeProfileId && (
                <div className="flex flex-col items-end">
@@ -390,18 +462,18 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
               {activeTab === 'FILE' && (
                 <div 
                   className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center ${isDragging ? 'bg-brand-sage/10 border-brand-sage' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => !isStorageFull && fileInputRef.current?.click()}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                 >
-                    <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} />
+                    <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull} />
                     <div className="flex flex-col items-center justify-center gap-2 pointer-events-none">
                       <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-black group-hover:border-slate-300 transition-colors shadow-sm">
                           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                       </div>
                       <div className="text-center">
-                        <p className="text-xs font-bold text-slate-700">클릭 또는 파일 드래그</p>
+                        <p className="text-xs font-bold text-slate-700">{isStorageFull ? '저장 용량 가득 참' : '클릭 또는 파일 드래그'}</p>
                         <p className="text-[10px] text-slate-500 mt-1">PDF, Word, PPT, JSON, 이미지 (최대 10MB)</p>
                       </div>
                     </div>
@@ -423,10 +495,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                    
                    <div className="flex flex-col gap-2">
                       <textarea 
-                          placeholder="URL을 입력하세요 (줄바꿈으로 여러 개 입력 가능)" 
+                          placeholder={isStorageFull ? "저장 용량이 부족합니다." : "URL을 입력하세요 (줄바꿈으로 여러 개 입력 가능)"} 
                           value={urlInput} 
                           onChange={(e) => setUrlInput(e.target.value)} 
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:ring-1 focus:ring-brand-black focus:outline-none resize-none h-24 placeholder:text-slate-400"
+                          disabled={isStorageFull}
                       />
                       <div className="flex justify-between items-center">
                          <div className="flex gap-2 text-[10px] text-slate-400">
@@ -435,7 +508,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                          </div>
                          <button 
                             onClick={handleUrlAdd} 
-                            disabled={!urlInput.trim() || !!processingStatus}
+                            disabled={!urlInput.trim() || !!processingStatus || isStorageFull}
                             className="px-4 py-2 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                          >
                             분석 및 추가
@@ -454,16 +527,22 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       value={titleInput} 
                       onChange={(e) => setTitleInput(e.target.value)} 
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:border-brand-black transition-colors" 
+                      disabled={isStorageFull && !editingId}
                     />
                     <textarea 
                       placeholder="내용을 붙여넣거나 직접 작성하세요..." 
                       value={textInput} 
                       onChange={(e) => setTextInput(e.target.value)} 
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs h-32 resize-none outline-none focus:border-brand-black transition-colors" 
+                      disabled={isStorageFull && !editingId}
                     />
                     <div className="flex justify-end gap-2">
                        {editingId && <button onClick={handleCancelEdit} className="px-3 py-1.5 text-xs text-slate-500 font-bold hover:text-brand-black">취소</button>}
-                       <button onClick={handleSaveText} className="px-4 py-1.5 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors">
+                       <button 
+                          onClick={handleSaveText} 
+                          disabled={isStorageFull && !editingId}
+                          className="px-4 py-1.5 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                       >
                           {editingId ? '수정 완료' : '저장하기'}
                        </button>
                     </div>

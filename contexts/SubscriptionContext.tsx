@@ -1,4 +1,5 @@
 
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlanTier, UserSubscription } from '../types.ts';
@@ -19,6 +20,18 @@ interface SubscriptionContextType {
 
 const PRO_LIMIT = 50;
 const TRIAL_LIMIT = 50; // Give them full PRO experience during trial
+
+// Storage Limits in Bytes
+const MB = 1024 * 1024;
+const LIMITS = {
+  FREE: 10 * MB,       // 10MB Trial
+  PERSONAL: 100 * MB,  // 100MB
+  PRO: 500 * MB,       // 500MB
+  BUSINESS: 2048 * MB, // 2GB
+  TEAM: 2048 * MB,     // Legacy
+  ENTERPRISE: 10240 * MB, // 10GB (Custom)
+  ADMIN: 10240 * MB    // 10GB
+};
 
 const SUPER_ADMIN_UIDS = [
   'e9e6462a-3dc9-4bd5-9ffe-c6550512c561' // 최고 관리자
@@ -42,6 +55,7 @@ const defaultSubscription: UserSubscription = {
   usageCount: 0,
   usageLimit: TRIAL_LIMIT,
   maxProfiles: 3, // Ensure new trials get 3 profiles
+  storageLimit: LIMITS.PRO, // Trial gets Pro limit
   lastReset: Date.now(),
   dataWiped: false,
 };
@@ -66,6 +80,7 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
           usageCount: 0,
           usageLimit: 999999,
           maxProfiles: 999,
+          storageLimit: LIMITS.ADMIN,
           lastReset: Date.now(),
           dataWiped: false,
         };
@@ -82,6 +97,7 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
           usageCount: 0,
           usageLimit: 999999, // 무제한
           maxProfiles: 999,   // 무제한
+          storageLimit: LIMITS.PRO,
           lastReset: Date.now(),
           dataWiped: false,
         };
@@ -103,13 +119,19 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
         }
         
         // Migration: Ensure profile limits are up to date with new policy
-        if (sub.tier === 'PERSONAL' && (sub.maxProfiles === undefined || sub.maxProfiles !== 1)) {
+        if (sub.tier === 'PERSONAL') {
            sub.maxProfiles = 1;
-        } else if (sub.tier === 'PRO' && (sub.maxProfiles === undefined || sub.maxProfiles < 3)) {
-           sub.maxProfiles = 3;
-        } else if (sub.tier === 'BUSINESS' && (sub.maxProfiles === undefined || sub.maxProfiles < 10)) {
-           sub.maxProfiles = 10;
+           sub.storageLimit = LIMITS.PERSONAL;
+        } else if (sub.tier === 'PRO') {
+           sub.maxProfiles = Math.max(3, sub.maxProfiles || 3);
+           sub.storageLimit = LIMITS.PRO;
+        } else if (sub.tier === 'BUSINESS') {
+           sub.maxProfiles = Math.max(10, sub.maxProfiles || 10);
+           sub.storageLimit = LIMITS.BUSINESS;
         }
+
+        // Fallback for missing storageLimit
+        if (!sub.storageLimit) sub.storageLimit = LIMITS[sub.tier] || LIMITS.FREE;
 
         if (!sub.lastReset) sub.lastReset = sub.trialStartDate || Date.now();
       } else {
@@ -121,7 +143,8 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
           tier: 'PRO',
           status: 'TRIAL',
           usageLimit: TRIAL_LIMIT,
-          maxProfiles: 3
+          maxProfiles: 3,
+          storageLimit: LIMITS.PRO
         };
       }
 
@@ -188,16 +211,19 @@ export const SubscriptionProvider = ({ children }: { children?: React.ReactNode 
       if (tier === 'PERSONAL') {
         newSub.usageLimit = 9999; // Unlimited Gen
         newSub.maxProfiles = 1;
+        newSub.storageLimit = LIMITS.PERSONAL;
       } else if (tier === 'PRO') {
         newSub.usageLimit = 9999; // Unlimited Gen
         newSub.maxProfiles = 3;
+        newSub.storageLimit = LIMITS.PRO;
       } else if (tier === 'BUSINESS') {
         newSub.usageLimit = 9999; // Unlimited Gen
         newSub.maxProfiles = 10;
+        newSub.storageLimit = LIMITS.BUSINESS;
       } else if (tier === 'TEAM') {
-        // Legacy
         newSub.usageLimit = 9999;
         newSub.maxProfiles = 10;
+        newSub.storageLimit = LIMITS.TEAM;
       }
       
       setGraceDaysRemaining(null);

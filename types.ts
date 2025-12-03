@@ -116,6 +116,7 @@ export interface UserSubscription {
   usageCount: number;
   usageLimit: number;
   maxProfiles: number;
+  storageLimit: number; // Bytes
   lastReset?: number;
   dataWiped?: boolean; // New field to track if data retention policy has run
 }

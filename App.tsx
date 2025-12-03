@@ -402,7 +402,8 @@ Pro로 업그레이드하면:
 
     setIsGenerating(true); 
     try {
-      const result = await analyzeStyle(profileSources);
+      // Pass subscription.tier to enforce limits (Personal = Standard, Pro+ = Deep)
+      const result = await analyzeStyle(profileSources, subscription.tier);
       const updatedProfile = { ...profile, ...result };
       await saveProfileToDB(user.id, updatedProfile);
       
