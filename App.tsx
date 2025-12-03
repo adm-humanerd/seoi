@@ -152,6 +152,10 @@ const Dashboard: React.FC = () => {
   }, [user?.id]);
 
   // Content Management Handlers
+  const handleContentCreated = (newItem: GeneratedContent) => {
+    setHistory(prev => [newItem, ...prev]);
+  };
+
   const handleUpdateContent = async (item: GeneratedContent) => {
     if (!user?.id) return;
     try {
@@ -508,6 +512,7 @@ const Dashboard: React.FC = () => {
                        profiles={profiles}
                        sources={sources}
                        activeProfileId={activeProfileId}
+                       onContentCreated={handleContentCreated}
                     />
                  </div>
               } />
@@ -516,8 +521,9 @@ const Dashboard: React.FC = () => {
                     <OsmuPage
                        activeProfile={activeProfile}
                        sources={sources}
-                       onGenerate={handleGenerateContent} // Pass main generator for consistency (though OsmuPage implements its own for now)
+                       onGenerate={handleGenerateContent}
                        isGenerating={isGenerating}
+                       onContentCreated={handleContentCreated}
                     />
                  </div>
               } />
