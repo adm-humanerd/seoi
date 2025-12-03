@@ -1,9 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 
-// 비교 시연을 위한 시나리오 데이터 (Updated for Technical/Professional Tone)
+// 비교 시연을 위한 시나리오 데이터
 const COMPARISON_SCENARIOS = [
   {
     role: "Founder & Leader",
@@ -96,6 +97,16 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white font-sans text-brand-black selection:bg-brand-sage/30">
+      <Helmet>
+        <title>SEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오</title>
+        <meta name="description" content="단순한 생성을 넘어, 당신의 고유한 문체와 경험을 학습하여 '진짜 나'처럼 글을 쓰는 AI 파트너 SEO-i를 만나보세요." />
+        <meta property="og:title" content="SEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오" />
+        <meta property="og:description" content="AI의 한계인 '평균 회귀'를 넘어, 당신만의 불완전함과 매력을 완벽하게 복제합니다." />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://seo-i.app/" />
+        <meta property="og:image" content="https://i.postimg.cc/9QdbJckX/baegyeongjegeo-seoi-logo.png" />
+      </Helmet>
+
       <PublicNavbar />
       
       <main>
@@ -171,39 +182,90 @@ export const LandingPage: React.FC = () => {
                     </p>
                  </div>
                  
-                 {/* Visual: Bell Curve */}
+                 {/* Visual: Dopamine Curve Graph (Updated) */}
                  <div className="flex-1 relative w-full max-w-lg">
-                    <div className="aspect-[4/3] bg-white rounded-3xl border border-slate-200 shadow-xl p-8 relative overflow-hidden flex flex-col justify-end">
-                       <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/graphy.png')] opacity-20"></div>
+                    <div className="aspect-[4/3] bg-[#1A1D21] rounded-3xl border border-white/10 shadow-2xl p-8 relative overflow-hidden flex flex-col justify-end group">
                        
-                       {/* Generic AI Curve */}
-                       <div className="relative z-10 mb-4">
-                          <div className="flex justify-between text-xs font-bold text-slate-400 mb-2 uppercase">
-                             <span>Boring</span>
-                             <span>Average</span>
-                             <span>Creative</span>
-                          </div>
-                          <div className="h-32 flex items-end gap-1">
-                             <div className="w-1/3 h-10 bg-slate-200 rounded-t opacity-50"></div>
-                             <div className="w-1/3 h-full bg-red-400 rounded-t relative group">
-                                <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                                   Typical LLM (High Probability)
-                                </div>
-                             </div>
-                             <div className="w-1/3 h-10 bg-slate-200 rounded-t opacity-50"></div>
-                          </div>
-                          <p className="text-center text-xs font-bold text-red-500 mt-2">Generic AI: 중앙 집중형 분포</p>
+                       {/* Grid Background */}
+                       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+                       
+                       {/* Labels */}
+                       <div className="absolute top-6 left-6 z-20">
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Dopamine Level</span>
                        </div>
 
-                       {/* SEO-i Curve (Overlay) */}
-                       <div className="absolute inset-0 z-20 flex items-end justify-center pointer-events-none">
-                          <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-                             <path d="M0 90 Q 20 90 30 60 T 60 20 T 90 50 T 100 80" fill="none" stroke="#97A07C" strokeWidth="3" strokeDasharray="5,5" className="animate-[dash_20s_linear_infinite]" />
-                          </svg>
+                       {/* Legend */}
+                       <div className="absolute top-6 right-6 z-20 flex flex-col gap-2 items-end">
+                          <div className="flex items-center gap-2">
+                             <span className="text-[10px] text-slate-400 font-bold uppercase">Generic AI</span>
+                             <span className="w-8 h-0.5 bg-slate-600"></span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                             <span className="text-[10px] text-brand-sage font-bold uppercase">SEO-i Human Touch</span>
+                             <span className="w-8 h-0.5 bg-brand-sage"></span>
+                          </div>
                        </div>
-                       <div className="absolute top-8 right-8 text-right">
-                          <p className="text-2xl font-bold text-brand-sage">Stochastic<br/>Variance</p>
-                          <p className="text-xs text-slate-500">Long-tail Distribution</p>
+
+                       {/* Graph Container */}
+                       <div className="relative w-full h-48 z-10 flex items-end">
+                          
+                          {/* Generic AI Line (Flat, predictable) */}
+                          <svg className="absolute bottom-0 left-0 w-full h-full overflow-visible" preserveAspectRatio="none">
+                             <path 
+                                d="M0,40 C50,45 100,35 150,40 C200,45 250,38 300,42 C350,40 400,43 450,40"
+                                fill="none"
+                                stroke="#4B5563"
+                                strokeWidth="2"
+                                strokeDasharray="4,4"
+                                className="opacity-50"
+                             />
+                          </svg>
+
+                          {/* SEO-i Line (Spiky, Exciting) */}
+                          <svg className="absolute bottom-0 left-0 w-full h-full overflow-visible" preserveAspectRatio="none">
+                             <defs>
+                                <linearGradient id="gradientLine" x1="0%" y1="0%" x2="100%" y2="0%">
+                                   <stop offset="0%" stopColor="#97A07C" stopOpacity="0.2" />
+                                   <stop offset="50%" stopColor="#97A07C" stopOpacity="1" />
+                                   <stop offset="100%" stopColor="#97A07C" stopOpacity="0.2" />
+                                </linearGradient>
+                                <filter id="glow">
+                                   <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
+                                   <feMerge>
+                                      <feMergeNode in="coloredBlur"/>
+                                      <feMergeNode in="SourceGraphic"/>
+                                   </feMerge>
+                                </filter>
+                             </defs>
+                             <path 
+                                d="M0,40 C30,40 50,100 80,120 C110,60 140,20 160,140 C190,50 220,100 250,130 C280,40 320,150 350,80 C380,40 420,40 450,40"
+                                fill="none"
+                                stroke="url(#gradientLine)"
+                                strokeWidth="3"
+                                strokeLinecap="round"
+                                filter="url(#glow)"
+                                className="drop-shadow-[0_0_8px_rgba(151,160,124,0.6)]"
+                             >
+                                <animate 
+                                   attributeName="stroke-dasharray" 
+                                   from="0, 1000" 
+                                   to="1000, 0" 
+                                   dur="3s" 
+                                   fill="freeze"
+                                   calcMode="spline"
+                                   keySplines="0.4 0 0.2 1"
+                                   keyTimes="0;1"
+                                />
+                             </path>
+                          </svg>
+
+                          {/* Highlights (Points of Interest) */}
+                          <div className="absolute left-[35%] bottom-[80%] w-3 h-3 bg-white rounded-full shadow-[0_0_15px_white] animate-pulse"></div>
+                          <div className="absolute left-[70%] bottom-[60%] w-2 h-2 bg-brand-sage rounded-full shadow-[0_0_10px_#97A07C] animate-pulse delay-700"></div>
+                       </div>
+                       
+                       <div className="mt-4 text-center">
+                          <p className="text-xs text-brand-sage font-bold uppercase tracking-widest animate-pulse">High Variance = Engagement</p>
                        </div>
                     </div>
                  </div>
@@ -229,7 +291,8 @@ export const LandingPage: React.FC = () => {
                  <span className="text-sm font-bold text-slate-400 uppercase shrink-0 font-mono">Input_Topic &gt;</span>
                  <span className="text-xl md:text-2xl font-bold text-brand-black flex-1 text-left truncate font-mono">
                    {typedTopic}
-                   <span className="animate-pulse ml-0.5 text-brand-sage">_</span>
+                   {/* Blink permanently */}
+                   <span className="animate-[pulse_1s_infinite] ml-0.5 text-brand-sage font-black inline-block align-middle pb-1">|</span>
                  </span>
               </div>
            </div>

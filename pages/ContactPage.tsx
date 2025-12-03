@@ -1,5 +1,6 @@
 
 import React, { useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 
 export const ContactPage: React.FC = () => {
@@ -10,6 +11,11 @@ export const ContactPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-brand-black">
+      <Helmet>
+        <title>Contact | SEO-i 도입 문의</title>
+        <meta name="description" content="SEO-i Enterprise 도입을 고려하고 계신가요? 팀 규모에 맞는 최적의 플랜을 제안해 드립니다." />
+      </Helmet>
+
       <PublicNavbar />
       
       <main>

@@ -1,11 +1,17 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 
 export const FeaturesPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white">
+      <Helmet>
+        <title>Features | SEO-i 기술 소개</title>
+        <meta name="description" content="확률적 변칙(Stochastic Variance) 엔진, 맥락 앵커링 등 SEO-i의 독자적인 AI 글쓰기 기술을 확인하세요." />
+      </Helmet>
+
       <PublicNavbar />
       
       <main>
@@ -87,7 +93,7 @@ export const FeaturesPage: React.FC = () => {
                 (확률적 변칙 엔진)
               </h2>
               <p className="text-slate-600 text-lg leading-relaxed mb-8">
-                SEO-i는 텍스트 생성 과정에서 **Temperature(창의성)**와 **Top-K(단어 선택 범위)** 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
+                SEO-i는 텍스트 생성 과정에서 <strong className="text-brand-black">Temperature(창의성)</strong>와 <strong className="text-brand-black">Top-K(단어 선택 범위)</strong> 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
               </p>
               <ul className="space-y-6">
                 <li className="flex items-start gap-4">
@@ -120,7 +126,7 @@ export const FeaturesPage: React.FC = () => {
               </h2>
               <p className="text-slate-600 text-lg leading-relaxed mb-8">
                 일반적인 프롬프트 엔지니어링은 AI에게 '역할'만 부여합니다. <br/>
-                SEO-i는 **Hard Constraint(강제 제약 조건)**를 통해 사용자의 구체적 경험(Episode)을 생성 과정의 최상위 우선순위(Anchor)로 고정합니다.
+                SEO-i는 <strong className="text-brand-black">Hard Constraint(강제 제약 조건)</strong>를 통해 사용자의 구체적 경험(Episode)을 생성 과정의 최상위 우선순위(Anchor)로 고정합니다.
               </p>
               
               <div className="p-6 bg-white border-l-4 border-blue-500 rounded-r-2xl shadow-sm">
@@ -175,7 +181,7 @@ export const FeaturesPage: React.FC = () => {
                </h2>
                <p className="text-slate-300 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
                  OSMU(One Source Multi Use)를 위한 지능형 포맷 변환 알고리즘.<br/>
-                 Core Message는 유지하되, 플랫폼별 최적의 구조로 **재배열(Rearrange)**합니다.
+                 Core Message는 유지하되, 플랫폼별 최적의 구조로 <strong className="text-white">재배열(Rearrange)</strong>합니다.
                </p>
             </div>
             
@@ -196,48 +202,56 @@ export const FeaturesPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Tech Specs Table */}
+        {/* Replaced Section: The Workflow Integration (Instead of System Specs) */}
         <section className="py-32 bg-white border-b border-slate-100">
            <div className="max-w-5xl mx-auto px-6">
-              <h2 className="text-3xl font-extrabold text-brand-black mb-12 text-center">System Architecture Specs</h2>
+              <h2 className="text-3xl md:text-4xl font-extrabold text-brand-black mb-16 text-center">
+                 From Draft to Masterpiece: <span className="text-brand-sage">The Workflow</span>
+              </h2>
               
-              <div className="overflow-hidden border border-slate-200 rounded-2xl shadow-sm">
-                 <table className="w-full text-left text-sm text-slate-600">
-                    <thead className="bg-slate-50 text-slate-800 font-bold uppercase text-xs">
-                       <tr>
-                          <th className="px-6 py-4 border-b border-slate-200">Component</th>
-                          <th className="px-6 py-4 border-b border-slate-200">Specification</th>
-                          <th className="px-6 py-4 border-b border-slate-200 hidden md:table-cell">Details</th>
-                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                       <tr className="hover:bg-slate-50/50">
-                          <td className="px-6 py-4 font-bold text-brand-black">Base Model</td>
-                          <td className="px-6 py-4">Gemini 1.5 Pro / Flash</td>
-                          <td className="px-6 py-4 hidden md:table-cell text-xs">1M Context Window, High Reasoning</td>
-                       </tr>
-                       <tr className="hover:bg-slate-50/50">
-                          <td className="px-6 py-4 font-bold text-brand-black">Embedding</td>
-                          <td className="px-6 py-4">High-Dimensional Vector</td>
-                          <td className="px-6 py-4 hidden md:table-cell text-xs">Captures semantic nuance & tone</td>
-                       </tr>
-                       <tr className="hover:bg-slate-50/50">
-                          <td className="px-6 py-4 font-bold text-brand-black">Style Learning</td>
-                          <td className="px-6 py-4">Few-Shot Prompting + RAG</td>
-                          <td className="px-6 py-4 hidden md:table-cell text-xs">Real-time adaptation without fine-tuning lag</td>
-                       </tr>
-                       <tr className="hover:bg-slate-50/50">
-                          <td className="px-6 py-4 font-bold text-brand-black">Latency</td>
-                          <td className="px-6 py-4 text-green-600 font-bold">~1.5s (Time to First Token)</td>
-                          <td className="px-6 py-4 hidden md:table-cell text-xs">Optimized for interactive drafting</td>
-                       </tr>
-                       <tr className="hover:bg-slate-50/50">
-                          <td className="px-6 py-4 font-bold text-brand-black">Security</td>
-                          <td className="px-6 py-4">AES-256 Encryption</td>
-                          <td className="px-6 py-4 hidden md:table-cell text-xs">Local Key Storage, No Data Training</td>
-                       </tr>
-                    </tbody>
-                 </table>
+              <div className="relative">
+                 {/* Connecting Line (Desktop) */}
+                 <div className="absolute top-1/2 left-0 w-full h-1 bg-gradient-to-r from-slate-100 via-brand-sage/30 to-slate-100 -z-10 hidden md:block rounded-full"></div>
+
+                 <div className="grid md:grid-cols-3 gap-12">
+                    
+                    {/* Step 1: Capture */}
+                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
+                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
+                          📥
+                       </div>
+                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 01</div>
+                       <h3 className="text-xl font-bold text-brand-black mb-3">Capture & Archive</h3>
+                       <p className="text-sm text-slate-600 leading-relaxed">
+                          평소에 쓰는 글, 보고서, 메모를 '지식 베이스'에 던져두세요. PDF, Word, URL 무엇이든 상관없습니다.
+                       </p>
+                    </div>
+
+                    {/* Step 2: Analyze */}
+                    <div className="bg-white p-8 rounded-3xl border border-brand-sage/30 shadow-xl text-center relative hover:-translate-y-2 transition-transform duration-300 group ring-4 ring-brand-sage/5">
+                       <div className="w-16 h-16 bg-brand-sage text-white rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-lg group-hover:rotate-12 transition-transform">
+                          🧠
+                       </div>
+                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-sage text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">Step 02</div>
+                       <h3 className="text-xl font-bold text-brand-black mb-3">Decode DNA</h3>
+                       <p className="text-sm text-slate-600 leading-relaxed">
+                          단 한번의 클릭으로 당신의 문체, 습관, 지식을 분석하여 '디지털 트윈' 프로필을 생성합니다.
+                       </p>
+                    </div>
+
+                    {/* Step 3: Create */}
+                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
+                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
+                          ✍️
+                       </div>
+                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 03</div>
+                       <h3 className="text-xl font-bold text-brand-black mb-3">Generate & Edit</h3>
+                       <p className="text-sm text-slate-600 leading-relaxed">
+                          주제만 입력하면 초안이 완성됩니다. 에디터에서 다듬고, 인스타/링크드인으로 즉시 변환하세요.
+                       </p>
+                    </div>
+
+                 </div>
               </div>
            </div>
         </section>
@@ -247,17 +261,17 @@ export const FeaturesPage: React.FC = () => {
            <div className="max-w-4xl mx-auto px-6 text-center">
               <h2 className="text-2xl md:text-3xl font-extrabold text-brand-black mb-10">Data Security & Privacy</h2>
               <div className="grid md:grid-cols-3 gap-8">
-                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className="text-3xl mb-4">🔒</div>
                     <h3 className="font-bold text-lg mb-2">Zero Data Training</h3>
                     <p className="text-sm text-slate-500">입력하신 모든 데이터는 AI 학습에 절대 사용되지 않습니다. (API Privacy Policy 준수)</p>
                  </div>
-                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className="text-3xl mb-4">🔑</div>
                     <h3 className="font-bold text-lg mb-2">Local Key Storage</h3>
                     <p className="text-sm text-slate-500">API Key는 브라우저 로컬 스토리지에 암호화되어 저장되며 서버로 전송되지 않습니다.</p>
                  </div>
-                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className="text-3xl mb-4">🗑️</div>
                     <h3 className="font-bold text-lg mb-2">Auto Wipe Policy</h3>
                     <p className="text-sm text-slate-500">구독 만료 후 일정 기간(7일 유예)이 지나면 모든 사용자 데이터는 영구 삭제됩니다.</p>

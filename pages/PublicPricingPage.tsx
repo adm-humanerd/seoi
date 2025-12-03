@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -15,6 +16,11 @@ export const PublicPricingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white text-brand-black">
+      <Helmet>
+        <title>Pricing | SEO-i 요금제</title>
+        <meta name="description" content="단순한 가격 정책. 모든 기능을 동일하게 제공하며, 필요한 Digital Twin 페르소나 개수에 맞춰 플랜을 선택하세요." />
+      </Helmet>
+
       <PublicNavbar />
       
       <main>
