@@ -365,8 +365,6 @@ const detectPlatform = (url: string): PlatformType => {
 
 /**
  * Extracts content from a URL.
- * For YouTube: Uses Edge Function Ingest -> Polling architecture for long video support.
- * For others: Uses Gemini Search Grounding.
  */
 export const extractContentFromUrl = async (
   rawUrl: string, 
@@ -439,7 +437,6 @@ export const extractContentFromUrl = async (
                    if (onProgress) onProgress("분석 완료! 텍스트 결합 중...");
                    
                    // Combine chunks
-                   // Schema: chunks have `chunk_index`, `text`. Sort by index.
                    const fullText = chunks && Array.isArray(chunks)
                       ? chunks.sort((a: any, b: any) => (a.chunk_index || 0) - (b.chunk_index || 0))
                           .map((c: any) => c.text || "")
@@ -921,19 +918,64 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
 };
 
 /**
- * Determines Generation Configuration based on Profile & Task (Adaptive Temperature)
+ * Phase 3: Determines Generation Configuration based on Deep Analysis & Variance
+ * "Human Touch Entropy Control"
  */
 const determineGenerationConfig = (profile: DigitalTwinProfile, type: ContentType, hasExperience: boolean) => {
-  let temperature = 0.7; // Default balanced
-  
-  // Profile-based Adjustment
-  if (profile.deepAnalysis) {
-    const attitude = profile.deepAnalysis.level2_style.tone.attitude.toLowerCase();
-    const isCreative = attitude.includes('creative') || attitude.includes('emotional') || attitude.includes('witty') || attitude.includes('casual');
-    const isAnalytical = attitude.includes('analytical') || attitude.includes('professional') || attitude.includes('academic') || attitude.includes('dry');
+  // Default Balanced State
+  let temperature = 0.7;
+  let topK = 40;
+  let topP = 0.95;
+  let entropyFactors: string[] = [];
 
-    if (isCreative) temperature = 0.9;
-    if (isAnalytical) temperature = 0.35;
+  // 1. Analyze Deep Profile for "Entropy Score"
+  if (profile.deepAnalysis) {
+    const da = profile.deepAnalysis;
+    const toneAttitude = da.level2_style.tone.attitude.toLowerCase();
+    const variance = da.level5_variance;
+
+    // A. Tone Analysis (+ for Creative, - for Analytical)
+    const creativeKeywords = ['creative', 'witty', 'emotional', 'casual', 'humorous', 'sarcastic', 'friendly', 'conversational', 'storytelling'];
+    const analyticalKeywords = ['professional', 'academic', 'dry', 'objective', 'formal', 'structured', 'concise', 'informative'];
+
+    let toneScore = 0;
+    creativeKeywords.forEach(k => { if (toneAttitude.includes(k)) toneScore += 0.1; });
+    analyticalKeywords.forEach(k => { if (toneAttitude.includes(k)) toneScore -= 0.1; });
+
+    // B. Variance Analysis (+ for Human Quirks)
+    let varianceScore = 0;
+    if (variance) {
+        // More quirks = higher entropy needed
+        if (variance.humanQuirks && variance.humanQuirks.length > 0) {
+            varianceScore += 0.1 * Math.min(variance.humanQuirks.length, 3);
+        }
+        // Varied sentence breathing
+        if (variance.sentenceBreathing && (variance.sentenceBreathing.includes('varied') || variance.sentenceBreathing.includes('mix'))) {
+            varianceScore += 0.1;
+        }
+        // Non-standard endings
+        if (variance.endingHabits && variance.endingHabits.some(h => h.includes('함') || h.includes('음') || h.includes('...'))) {
+            varianceScore += 0.1;
+        }
+    }
+
+    // C. Calculate Final Entropy Modifier
+    const totalEntropy = toneScore + varianceScore;
+    
+    // D. Apply to Temperature (Base 0.7)
+    // Range: 0.3 (Very Strict) to 1.3 (Very Creative/Chaotic)
+    temperature = 0.7 + totalEntropy;
+    temperature = Math.max(0.3, Math.min(1.3, temperature)); // Clamp
+
+    // E. Apply to Top-K (Sampling Diversity)
+    // Higher Top-K allows less probable words (more human-like unpredictability)
+    if (totalEntropy > 0.3) {
+        topK = 80;
+        entropyFactors.push("High Variance");
+    } else if (totalEntropy < -0.2) {
+        topK = 20; // Strict vocabulary
+        entropyFactors.push("High Consistency");
+    }
   } else {
     // Legacy fallback
     const toneStr = profile.tone.join(' ').toLowerCase();
@@ -941,21 +983,31 @@ const determineGenerationConfig = (profile: DigitalTwinProfile, type: ContentTyp
     if (toneStr.includes('professional')) temperature = 0.4;
   }
 
-  // Task-based Override
+  // 2. Task-based Overrides
   if (type === ContentType.X_THREAD || type === ContentType.THREADS) {
-    temperature = Math.min(temperature + 0.1, 1.0); // More variation for social
+    temperature = Math.min(temperature + 0.15, 1.2); // Social needs distinct voice
+  }
+  if (type === ContentType.PRESS_RELEASE || type === ContentType.SUMMARY) {
+    temperature = Math.max(0.2, temperature - 0.3); // Strict facts
+    topK = 10;
   }
 
-  // Experience Injection Boost
+  // 3. Experience Injection Boost (Phase 1 Logic Integrated)
   if (hasExperience) {
-    // If user provides a story, we want more creativity to weave it in naturally
-    temperature = Math.max(temperature, 0.8);
+    // Storytelling requires higher temperature to weave the episode naturally
+    temperature = Math.max(temperature, 0.85); 
+    topP = 0.98; // Allow slightly more tail probability for unique story elements
   }
+
+  // Round for cleaner logs/usage
+  temperature = Math.round(temperature * 100) / 100;
+
+  console.log(`[Auto-Entropy] Temp: ${temperature}, TopK: ${topK}, Factors: ${entropyFactors.join(', ')}`);
 
   return {
     temperature,
-    topK: 40,
-    topP: 0.95
+    topK,
+    topP
   };
 };
 
@@ -969,7 +1021,7 @@ export const generateContent = async (
   type: ContentType,
   onStream?: (chunk: string) => void,
   specificSourceIds?: string[],
-  experienceContext?: string // NEW: Experience Injection
+  experienceContext?: string // Phase 1: Experience Injection
 ): Promise<string> => {
   const { provider, apiKey } = getProviderConfig();
   
@@ -1111,37 +1163,47 @@ export const generateContent = async (
       formatInstruction = `Structure: ${type}. Adapt the style accordingly.`;
   }
 
+  // --- EXPERIENCE INJECTION (STORY ANCHORING) ---
+  let experienceConstraint = "";
+  if (experienceContext) {
+    experienceConstraint = `
+    *** STORY ANCHOR (HIGHEST PRIORITY) ***
+    The user has provided a specific personal experience/episode to anchor this content:
+    "${experienceContext}"
+    
+    MANDATORY RULES:
+    1. You MUST start the content immediately with this experience/episode. Use it as the "Hook".
+    2. Do NOT write a generic introduction (e.g., "Today we will talk about..."). Dive straight into the story.
+    3. Narrate the experience using the author's voice/style (1st person perspective).
+    4. Connect the story to the main topic naturally ONLY AFTER telling the story.
+    `;
+  }
+
+  // --- CALCULATE DYNAMIC CONFIG ---
+  const config = determineGenerationConfig(profile, type, !!experienceContext);
+
   // --- ADAPTIVE SYSTEM PROMPT ---
   const systemPrompt = `
     Act as the "Digital Twin" of the author. 
     You MUST mimic their specific tone, vocabulary, and sentence structure perfectly.
     Use the provided 'Deep Style DNA' (especially Level 5 Variance) to guide your psychological and linguistic choices.
     
-    CRITICAL INSTRUCTION - "ANTI-AVERAGE":
-    - Do NOT write like a generic AI. Do NOT use "In conclusion", "Here are three reasons", or "Let's dive in".
-    - Do NOT start with a definition unless the profile style explicitly does so.
-    - Mimic the author's imperfections (variance). If they use sentence fragments, use them. If they are cynical, be cynical.
+    CRITICAL INSTRUCTION - "ANTI-AVERAGE & STRUCTURE BREAKER":
+    - Do NOT write like a generic AI. Do NOT use standard AI transitions like "In conclusion", "Moreover", "Furthermore", "To summarize".
+    - Do NOT start with a dictionary definition unless the profile style explicitly does so.
+    - BREAK THE MOLD: Mix short and long sentences aggressively to match the author's 'Breathing' pattern.
+    - USE IMPERFECTIONS: If the author uses fragments, parentheses, or specific start patterns (e.g., starting sentences with conjunctions), USE THEM.
+    - BE RAW: If the tone is casual, allow for colloquialisms and slight grammatical looseness typical of spoken language.
+    
+    ${config.temperature > 0.8 ? "**HIGH VARIANCE MODE:** The user profile indicates a creative/unpredictable style. Be bold. Use sentence fragments. Mimic human inconsistency." : ""}
 
     NEGATIVE CONSTRAINT - NO PARENTHETICAL TRANSLATIONS:
     - Absolutely DO NOT provide translations in parentheses.
-    - Incorrect examples: "단어(word)", "지휘관의 의도(Commander's Intent)", "작게 약속하고 크게 갚기(Under-promise and Over-deliver)", "소셜 미디어 플랫폼을 유지하는 것이 힘들다면(social media platform is hard to keep up with)", "이것은 우리의 통제하에 있습니다(This is under our control)".
+    - Incorrect examples: "단어(word)", "지휘관의 의도(Commander's Intent)".
     - Only use parentheses if they are part of the author's natural style for non-translation purposes (e.g. asides).
-  `;
 
-  // --- EXPERIENCE INJECTION ---
-  let experienceConstraint = "";
-  if (experienceContext) {
-    experienceConstraint = `
-    *** STORY ANCHOR (HIGHEST PRIORITY) ***
-    The user has provided a specific experience/episode to anchor this content:
-    "${experienceContext}"
-    
-    MANDATORY RULES:
-    1. You MUST start the content immediately with this experience/episode. Use it as the "Hook".
-    2. Do NOT summarize it blandly. Narrate it using the author's voice/style.
-    3. Do NOT write a generic introduction before this story. Start directly with the story.
-    `;
-  }
+    ${experienceConstraint ? "NOTE: A Story Anchor is present. Prioritize the user's experience over general facts." : ""}
+  `;
 
   const userPrompt = `
     === PROFILE ===
@@ -1161,8 +1223,6 @@ export const generateContent = async (
 
     ${experienceConstraint}
   `;
-
-  const config = determineGenerationConfig(profile, type, !!experienceContext);
 
   // 1. Gemini
   if (provider === 'GEMINI') {
@@ -1272,13 +1332,24 @@ export const generateBlogOutline = async (
      profileContext = `Tone: ${profile.tone.join(', ')}`;
   }
 
+  // Phase 1: Inject Experience into Outline Prompt
+  let experienceInstruction = "";
+  if (experienceContext) {
+    experienceInstruction = `
+    *** CORE STORY ANCHOR ***
+    The user provided this specific experience: "${experienceContext}".
+    CRITICAL: Ensure this story is integrated into the outline. 
+    It MUST be the main hook in the Introduction or the very first body paragraph.
+    `;
+  }
+
   const prompt = `
     Create a detailed blog post outline for the topic: "${topic}".
     
     User Profile (Style DNA):
     ${profileContext}
     
-    ${experienceContext ? `CORE STORY ANCHOR: The user provided this specific experience: "${experienceContext}". Ensure this story is integrated into the outline, preferably in the Introduction or the first body paragraph as a hook.` : ''}
+    ${experienceInstruction}
     
     Structure the outline with 4 to 8 distinct chapters/sections.
     The structure should reflect the user's "Logic" and "Narrative" style defined above.
@@ -1366,7 +1437,7 @@ export const generateBlogSection = async (
     `;
   }
 
-  // Experience Constraint (Only for first section if provided)
+  // Phase 1: Experience Constraint (Only for first section if provided)
   let experienceConstraint = "";
   if (isFirstSection && experienceContext) {
      experienceConstraint = `
@@ -1402,24 +1473,23 @@ export const generateBlogSection = async (
     - Write about 400-600 words.
     - Use Markdown formatting.
     - Apply the "Variance" and "Imperfections" defined in the Style DNA to make it sound human and unpolished.
+    - **ANTI-TEMPLATE**: Do not use "In conclusion", "To summarize", or generic AI transitions. Use the author's specific transition habits.
     - **NO PARENTHETICAL TRANSLATIONS**: Do not translate words in parentheses like "단어(word)". Write only the target language term naturally.
 
     ${experienceConstraint}
   `;
 
-  // Adaptive Temperature for Long Form
-  let temperature = 0.7;
-  if (profile.deepAnalysis) {
-     const attitude = profile.deepAnalysis.level2_style.tone.attitude.toLowerCase();
-     if (attitude.includes('creative') || attitude.includes('emotional')) temperature = 0.9;
-     if (attitude.includes('analytical')) temperature = 0.35;
-  }
+  // Auto Entropy for Long Form
+  // We reuse the logic but inline here or call helper
+  const config = determineGenerationConfig(profile, ContentType.BLOG, !!experienceConstraint);
 
   const response = await ai.models.generateContent({
     model: 'gemini-3-pro-preview', // High quality for writing
     contents: prompt,
     config: {
-      temperature: temperature,
+      temperature: config.temperature,
+      topK: config.topK,
+      topP: config.topP,
       thinkingConfig: { thinkingBudget: 1024 }
     }
   });

@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
@@ -66,6 +67,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
       length: isDetailed ? 70 : 40,
     };
   }, [activeProfile]);
+
+  const level5 = activeProfile?.deepAnalysis?.level5_variance;
 
   return (
     <div id="tutorial-style-panel" className="bg-[#1A1D21] rounded-2xl shadow-lg text-white h-full flex flex-col relative overflow-hidden transition-all duration-300 border border-white/5 group/panel">
@@ -181,7 +184,50 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                  </div>
                )}
 
-               {/* 3. Signature Keywords Cloud */}
+               {/* 3. Level 5: Variance (New) */}
+               {level5 && (
+                  <div className="bg-gradient-to-br from-white/5 to-white/0 rounded-2xl p-5 border border-white/10 relative overflow-hidden">
+                     <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl"></div>
+                     <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
+                        Human Touch DNA (Variance)
+                     </div>
+                     
+                     <div className="space-y-4">
+                        {/* Ending Habits */}
+                        <div>
+                           <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Sentence Endings)</div>
+                           <div className="flex flex-wrap gap-2">
+                              {level5.endingHabits.map((habit, i) => (
+                                 <span key={i} className="px-2 py-1 bg-rose-500/10 border border-rose-500/20 rounded text-xs text-rose-200 font-medium">
+                                    {habit}
+                                 </span>
+                              ))}
+                           </div>
+                        </div>
+
+                        {/* Quirks */}
+                        <div>
+                           <div className="text-[10px] text-slate-500 mb-2">감지된 습관 & 버릇 (Quirks)</div>
+                           <div className="flex flex-wrap gap-2">
+                              {level5.humanQuirks.map((quirk, i) => (
+                                 <span key={i} className="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-slate-300">
+                                    {quirk}
+                                 </span>
+                              ))}
+                           </div>
+                        </div>
+
+                        {/* Breathing */}
+                        <div>
+                           <div className="text-[10px] text-slate-500 mb-1">문장 호흡 (Breathing)</div>
+                           <p className="text-xs text-slate-300 leading-relaxed opacity-80">{level5.sentenceBreathing}</p>
+                        </div>
+                     </div>
+                  </div>
+               )}
+
+               {/* 4. Signature Keywords Cloud */}
                <div>
                   <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 pl-1">Signature Keywords</div>
                   <div className="flex flex-wrap gap-2">
@@ -190,18 +236,6 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                            #{k}
                         </span>
                      ))}
-                  </div>
-               </div>
-
-               {/* 4. Structural DNA */}
-               <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-white/5 rounded-xl p-4 border border-white/5 hover:bg-white/10 transition-colors">
-                     <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Rhythm</div>
-                     <p className="text-xs text-slate-300 leading-relaxed">{activeProfile.sentenceStructure}</p>
-                  </div>
-                  <div className="bg-white/5 rounded-xl p-4 border border-white/5 hover:bg-white/10 transition-colors">
-                     <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Audience</div>
-                     <p className="text-xs text-slate-300 leading-relaxed">{activeProfile.targetAudience}</p>
                   </div>
                </div>
 

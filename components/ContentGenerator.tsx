@@ -90,7 +90,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [isSourceModalOpen, setIsSourceModalOpen] = useState(false);
   
-  // Experience Injection State (NEW)
+  // Experience Injection State (Phase 1)
   const [experienceInput, setExperienceInput] = useState('');
   const [showExperienceInput, setShowExperienceInput] = useState(false);
 
@@ -310,7 +310,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           setViewState('ZEN');
         }
         
-        // Reset selection after generation? Or keep it? Let's reset for now.
+        // Reset selection after generation
         setSelectedSourceIds([]);
     }, 1600); 
   };
@@ -738,22 +738,30 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                   {!showExperienceInput ? (
                      <button 
                         onClick={() => setShowExperienceInput(true)}
-                        className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1"
+                        className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1 border border-slate-200 px-4 py-2 rounded-full bg-white/50 backdrop-blur-sm"
                      >
-                        + 내 경험/에피소드 섞기 (Story Anchor)
+                        <span>🎤</span> 내 경험/에피소드 섞기 (Story Anchor)
                      </button>
                   ) : (
                      <div className="w-full max-w-lg animate-[fadeIn_0.3s_ease-out]">
-                        <input
-                           type="text"
-                           value={experienceInput}
-                           onChange={(e) => setExperienceInput(e.target.value)}
-                           placeholder="예: 어제 미팅에서 팀장님이 했던 말, 아침 출근길 겪은 일..."
-                           className="w-full px-4 py-3 bg-white/50 backdrop-blur-sm border border-slate-200 rounded-xl text-sm focus:ring-1 focus:ring-brand-sage focus:border-brand-sage outline-none placeholder:text-slate-400 text-center"
-                           autoFocus
-                        />
-                        <p className="text-[10px] text-slate-400 text-center mt-2">
-                           * AI가 서론을 생략하고 이 경험으로 글을 시작합니다. (Hook)
+                        <div className="relative">
+                           <input
+                              type="text"
+                              value={experienceInput}
+                              onChange={(e) => setExperienceInput(e.target.value)}
+                              placeholder="예: 어제 미팅에서 팀장님이 했던 말, 아침 출근길 겪은 일..."
+                              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:ring-1 focus:ring-brand-sage focus:border-brand-sage outline-none placeholder:text-slate-400 text-center shadow-sm"
+                              autoFocus
+                           />
+                           <button 
+                              onClick={() => { setShowExperienceInput(false); setExperienceInput(''); }}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 p-1"
+                           >
+                              ✕
+                           </button>
+                        </div>
+                        <p className="text-[10px] text-brand-sage text-center mt-2 font-bold opacity-80">
+                           ✨ AI가 지루한 서론을 생략하고 이 이야기로 글을 시작합니다.
                         </p>
                      </div>
                   )}
