@@ -270,7 +270,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
   return (
     <>
-      <div className={`bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col ${isWidget ? 'border-0 shadow-none' : 'p-6'}`}>
+      <div className={`bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col transition-all ${isWidget ? 'border-0 shadow-none' : 'p-6'} ${activeProfileId ? 'border-l-4 border-l-brand-sage' : ''}`}>
         {!isWidget && (
           <div className="flex items-center justify-between mb-6">
             <div>

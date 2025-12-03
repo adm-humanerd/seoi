@@ -1,7 +1,13 @@
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
+  SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
 }
+
+// Fallback credentials (must match what is used in client if env is missing)
+const FALLBACK_SUPABASE_URL = 'https://ulrtrahqcfzwmucijdpd.supabase.co';
+const FALLBACK_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVscnRyYWhxY2Z6d211Y2lqZHBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM5MDU0MDQsImV4cCI6MjA3OTQ4MTQwNH0.i9gm-alC_hQZIlv88TAOCc5XV_phZAbn58MmkUXY3Zo';
 
 export default {
   async fetch(request: Request, env: Env, ctx: any): Promise<Response> {
@@ -9,14 +15,43 @@ export default {
 
     // 1. Sitemap Handler
     if (url.pathname === '/sitemap.xml') {
+      const baseUrl = 'https://seo-i.app';
+      const sbUrl = env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
+      const sbKey = env.SUPABASE_ANON_KEY || FALLBACK_SUPABASE_ANON_KEY;
+
+      let postsXml = '';
+      try {
+        const response = await fetch(`${sbUrl}/rest/v1/posts?select=slug,id,updated_at&order=created_at.desc`, {
+          headers: {
+            'apikey': sbKey,
+            'Authorization': `Bearer ${sbKey}`
+          }
+        });
+        
+        if (response.ok) {
+          const posts: any[] = await response.json();
+          postsXml = posts.map(post => `
+  <url>
+    <loc>${baseUrl}/blog/${post.slug || post.id}</loc>
+    <lastmod>${post.updated_at || new Date().toISOString()}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`).join('');
+        }
+      } catch (e) {
+        console.error('Failed to fetch posts for sitemap', e);
+      }
+
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://seo-i.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://seo-i.app/features</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://seo-i.app/pricing</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://seo-i.app/blog</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://seo-i.app/login</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>${baseUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>${baseUrl}/features</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${baseUrl}/pricing</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>${baseUrl}/blog</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>${baseUrl}/login</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  ${postsXml}
 </urlset>`;
+
       return new Response(sitemap, {
         headers: {
           'Content-Type': 'application/xml',
@@ -26,18 +61,14 @@ export default {
     }
 
     // 2. Static Asset Handler
-    // 정적 자산 요청이므로 그대로 통과시킵니다.
-    // (SPA 라우트에는 보통 점(.)이 포함되지 않는다고 가정)
     if (url.pathname.includes('.')) {
       return env.ASSETS.fetch(request);
     }
 
     // 3. Page Route Handler
-    // 먼저 실제 해당 경로에 파일이 존재하는지 시도합니다.
     const response = await env.ASSETS.fetch(request);
 
     // 4. SPA Fallback
-    // 파일이 존재하지 않는 경우(404) -> index.html을 반환하여 SPA 라우팅 활성화
     if (response.status === 404) {
       const indexRequest = new Request(new URL('/index.html', url.origin), {
         ...request,
@@ -46,7 +77,6 @@ export default {
       return env.ASSETS.fetch(indexRequest);
     }
 
-    // 파일이 존재하면(200 OK) 그대로 반환
     return response;
   },
 };

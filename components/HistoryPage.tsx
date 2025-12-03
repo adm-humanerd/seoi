@@ -188,9 +188,6 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   }, [filteredHistory]);
 
   const handleCopy = (text: string, id: string) => {
-    // If copying HTML, try to get plain text or just copy raw
-    // For Tiptap content (HTML), it might be better to copy text content only?
-    // For now, let's strip HTML tags for clipboard if it looks like HTML
     const isHtml = /<\/?[a-z][\s\S]*>/i.test(text);
     let clipboardText = text;
     if (isHtml) {
@@ -225,19 +222,16 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   const handleLearnStyle = async (item: GeneratedContent) => {
     if (!user) return;
     
-    // 1. Check if Profile ID is missing (Legacy Data Support)
     if (!item.profileId) {
       alert("이 콘텐츠는 연결된 페르소나 정보가 없습니다 (구 버전 데이터). 스타일을 학습할 수 없습니다.");
       return;
     }
 
-    // 2. Check if the profile still exists
     if (!profileMap[item.profileId]) {
        alert("해당 페르소나가 삭제되어 학습할 수 없습니다.");
        return;
     }
     
-    // Prevent double triggering
     if (learningId === item.id || learnedIds.has(item.id)) return;
 
     if (confirm(`'${profileMap[item.profileId]}' 페르소나에 이 글의 스타일을 추가 학습시키시겠습니까?`)) {
@@ -246,7 +240,6 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         const isHtml = /<\/?[a-z][\s\S]*>/i.test(item.content);
         let contentToLearn = item.content;
         
-        // Convert HTML to Text for better style learning
         if (isHtml) {
            const tempDiv = document.createElement('div');
            tempDiv.innerHTML = item.content;
@@ -280,7 +273,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   ];
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden">
+    <div className={`bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden transition-all ${activeProfileId ? 'border-l-4 border-l-brand-sage' : ''}`}>
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center px-6 py-5 border-b border-slate-100 gap-4 bg-white z-20">
         <div>
