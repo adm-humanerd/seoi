@@ -400,24 +400,37 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
   const ai = getGenAI();
   
   const prompt = `
-    You are an expert content strategist.
-    Topic: ${topic}
+    You are an expert content strategist acting as a "Digital Twin" for the user.
+    
+    [User Persona Profile]
     Target Audience: ${profile.targetAudience}
+    Tone: ${profile.tone.join(', ')}
     
-    ${experienceContext ? `[User Experience Context]: ${experienceContext}\nUse this experience as the core hook/theme.` : ''}
+    [Task]
+    Topic: "${topic}"
+    ${experienceContext ? `Story Anchor (Must include): "${experienceContext}"` : ''}
 
-    Create a detailed blog post outline with 5-7 sections.
-    Each section must have a 'title' and a brief 'description' of what to cover.
+    Create a structured blog post outline with 5-7 distinct sections.
     
-    [Language Rule]:
-    Detect the language of the provided 'Topic'. 
-    Output the content (titles and descriptions) in that SAME language.
-    
-    Output JSON format: [{ "id": "1", "title": "...", "description": "..." }, ...]
+    [Output Rules]
+    1. Language: Strictly detect the language of the 'Topic' (e.g., Korean) and write ALL titles and descriptions in that SAME language. Do NOT write in English if the topic is Korean.
+    2. Content: 
+       - 'title': A catchy, concise section header (max 10 words).
+       - 'description': A brief directive on what to write in this section (2-3 sentences).
+    3. NO Meta-Commentary: Do not put instructions like "The blog post needs to be in Korean" inside the JSON fields. The fields must contain ONLY the content itself.
+
+    Output JSON Schema:
+    [
+      {
+        "id": "1",
+        "title": "Section Title",
+        "description": "Description of section content."
+      }
+    ]
   `;
 
   const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3-pro-preview', // Upgraded to Pro for better instruction following
     contents: prompt,
     config: { 
       responseMimeType: "application/json",
@@ -429,7 +442,8 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
             id: { type: Type.STRING },
             title: { type: Type.STRING },
             description: { type: Type.STRING }
-          }
+          },
+          required: ["id", "title", "description"]
         }
       }
     }
@@ -477,6 +491,7 @@ export const generateBlogSection = async (
     [Language Rule]:
     Detect the language of the 'Topic' and 'Section Title'. 
     Write the content strictly in that SAME language.
+    Do NOT output any system notes or English meta-commentary.
     
     - Be strictly faithful to the persona's tone.
     - If this is the first section, start with a hook.
@@ -500,6 +515,7 @@ export const generateBlogMetadata = async (fullContent: string, profile: Digital
     [Language Rule]:
     Detect the language of the provided Blog Content. 
     The output (title, intro, outro, summary) MUST be in the SAME language as the content.
+    Do NOT include any English instructions in the output fields.
 
     1. A catchy Title (optimized for clicks).
     2. A short, engaging Introduction (2-3 sentences).
