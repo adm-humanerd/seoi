@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
 
@@ -42,6 +42,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   profiles, 
   activeProfileId, 
   onDeleteProfile,
+  onUpdateProfileName,
   isAnalyzing, 
   onAnalyze, 
   hasSources, 
@@ -51,6 +52,24 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   const isWidget = viewMode === 'widget';
   const activeProfile = profiles.find(p => p.id === activeProfileId) || null;
   
+  // Local state for name editing
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editedName, setEditedName] = useState('');
+
+  // Sync editedName when activeProfile changes
+  useEffect(() => {
+    if (activeProfile) {
+      setEditedName(activeProfile.name || '');
+    }
+  }, [activeProfile]);
+
+  const handleNameSave = () => {
+    if (activeProfile && editedName.trim() && editedName !== activeProfile.name) {
+      onUpdateProfileName(activeProfile.id!, editedName);
+    }
+    setIsEditingName(false);
+  };
+
   // Simulated traits for visualization
   const traits = useMemo(() => {
     if (!activeProfile?.analysisRaw) return null;
@@ -78,14 +97,41 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
       {/* Header */}
       <div className="p-6 relative z-20 shrink-0 flex items-center justify-between bg-gradient-to-b from-white/5 to-transparent">
-         <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-sage to-emerald-600 flex items-center justify-center shadow-lg shadow-brand-sage/20 font-bold text-lg transform group-hover/panel:scale-105 transition-transform duration-300">
+         <div className="flex items-center gap-3 overflow-hidden flex-1">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-sage to-emerald-600 flex items-center justify-center shadow-lg shadow-brand-sage/20 font-bold text-lg transform group-hover/panel:scale-105 transition-transform duration-300 shrink-0">
                {activeProfile ? (activeProfile.name || '?').charAt(0) : '?'}
             </div>
-            <div>
-               <h2 className="text-lg font-bold text-white truncate tracking-tight leading-none mb-1">
-                  {activeProfile ? (activeProfile.name || 'Unknown') : "프로필 선택"}
-               </h2>
+            <div className="min-w-0 flex-1">
+               {isEditingName ? (
+                  <div className="flex items-center gap-2 mb-1">
+                      <input 
+                          type="text" 
+                          value={editedName}
+                          onChange={(e) => setEditedName(e.target.value)}
+                          onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleNameSave();
+                              if (e.key === 'Escape') {
+                                  setEditedName(activeProfile?.name || '');
+                                  setIsEditingName(false);
+                              }
+                          }}
+                          onBlur={handleNameSave}
+                          className="bg-white/10 border border-white/20 rounded px-2 py-0.5 text-lg font-bold text-white w-full outline-none focus:border-brand-sage focus:ring-1 focus:ring-brand-sage transition-all"
+                          autoFocus
+                      />
+                  </div>
+               ) : (
+                  <h2 
+                    className="text-lg font-bold text-white truncate tracking-tight leading-none mb-1 flex items-center gap-2 group/title cursor-pointer hover:text-brand-sage transition-colors"
+                    onClick={() => activeProfile && setIsEditingName(true)}
+                    title="클릭하여 이름 수정"
+                  >
+                     {activeProfile ? (activeProfile.name || 'Unknown') : "프로필 선택"}
+                     {activeProfile && (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="opacity-0 group-hover/title:opacity-50 text-slate-400 hover:text-white transition-all"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                     )}
+                  </h2>
+               )}
                <div className="flex items-center gap-2">
                   <span className={`w-1.5 h-1.5 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-400 shadow-[0_0_8px_#4ade80]' : 'bg-red-400'}`}></span>
                   <span className="text-[10px] font-medium text-slate-400 uppercase tracking-widest">
@@ -101,7 +147,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                id="tutorial-style-btn"
                onClick={onAnalyze}
                disabled={isAnalyzing || (!hasSources && !activeProfile.analyzedAt)}
-               className={`text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 transition-all shadow-lg border border-white/10 ${
+               className={`text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 transition-all shadow-lg border border-white/10 shrink-0 ${
                   isAnalyzing 
                      ? 'bg-white/5 text-white/50 cursor-wait' 
                      : isOutdated || !activeProfile.analyzedAt

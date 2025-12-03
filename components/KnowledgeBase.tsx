@@ -276,10 +276,18 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             <div>
               <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-                <span>소스 관리</span>
+                {activeProfileId ? (
+                   <span>{profileNameMap[activeProfileId] || 'Unknown'} 지식 베이스</span>
+                ) : (
+                   <span>전체 소스 관리</span>
+                )}
               </h2>
               <div className="flex items-center gap-4 mt-2">
-                 <p className="text-xs text-slate-500">학습할 데이터를 추가하고 관리하세요.</p>
+                 <p className="text-xs text-slate-500">
+                    {activeProfileId 
+                       ? `${profileNameMap[activeProfileId]}의 스타일과 지식을 학습시킬 데이터를 관리합니다.` 
+                       : '모든 페르소나의 학습 데이터를 통합 관리합니다.'}
+                 </p>
                  {/* Storage Bar */}
                  <div className="flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
                     <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -492,7 +500,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                       </div>
                       <p className="text-xs font-medium">
-                         {activeProfileId ? '이 페르소나에 등록된 소스가 없습니다' : '등록된 소스가 없습니다'}
+                         {activeProfileId 
+                            ? `"${profileNameMap[activeProfileId] || '이 페르소나'}"에 등록된 소스가 없습니다.` 
+                            : '등록된 소스가 없습니다.'}
                       </p>
                   </div>
                 )}

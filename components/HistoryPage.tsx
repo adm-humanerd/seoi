@@ -286,17 +286,25 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-sage"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            히스토리
+            {activeProfileId ? (
+               <span>{profileMap[activeProfileId] || 'Unknown'} 히스토리</span>
+            ) : (
+               <span>전체 히스토리</span>
+            )}
           </h2>
-          <p className="text-xs text-slate-500 mt-1">생성된 모든 콘텐츠를 날짜별로 모아봅니다.</p>
+          <p className="text-xs text-slate-500 mt-1">
+             {activeProfileId 
+               ? `${profileMap[activeProfileId]} 페르소나로 생성된 콘텐츠만 모아봅니다.` 
+               : '생성된 모든 콘텐츠를 날짜별로 모아봅니다.'}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2 w-full md:w-auto items-center">
           {/* Profile Filter - HIDE if activeProfileId is present */}
           {activeProfileId ? (
              <div className="px-4 py-2 border border-brand-sage/30 rounded-xl text-xs font-bold text-brand-black bg-brand-sage/5 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-sage"></span>
-                {profileMap[activeProfileId] || 'Active Profile'}
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse"></span>
+                Locked: {profileMap[activeProfileId] || 'Active Profile'}
              </div>
           ) : (
             <select
@@ -350,7 +358,9 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
           <div className="flex flex-col items-center justify-center h-64 text-slate-500 gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-slate-300"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <p className="text-sm">
-               {activeProfileId ? '이 페르소나로 생성된 콘텐츠가 없습니다.' : '검색 결과가 없습니다.'}
+               {activeProfileId 
+                  ? `"${profileMap[activeProfileId] || '이 페르소나'}"로 생성된 콘텐츠가 없습니다.` 
+                  : '검색 결과가 없습니다.'}
             </p>
             {!activeProfileId && <button onClick={() => {setSearchQuery(''); setFilterType('ALL'); setFilterProfileId('ALL');}} className="text-xs text-brand-sage font-bold hover:underline">필터 초기화</button>}
           </div>
