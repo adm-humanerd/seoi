@@ -1,5 +1,5 @@
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
 import { supabase } from "./supabaseClient.ts";
@@ -801,89 +801,107 @@ export const analyzeStyle = async (sources: SourceMaterial[]): Promise<DigitalTw
     }
   `;
 
+  // Define Schema for Gemini (Used in both main and fallback)
+  const analysisResponseSchema: Schema = {
+    type: Type.OBJECT,
+    properties: {
+      tone: { type: Type.ARRAY, items: { type: Type.STRING } },
+      keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+      sentenceStructure: { type: Type.STRING },
+      targetAudience: { type: Type.STRING },
+      analysisRaw: { type: Type.STRING },
+      deepAnalysis: {
+        type: Type.OBJECT,
+        properties: {
+          level1_core: {
+            type: Type.OBJECT,
+            properties: {
+              coreValues: { type: Type.ARRAY, items: { type: Type.STRING } },
+              worldview: { type: Type.STRING },
+              selfConcept: { type: Type.STRING }
+            }
+          },
+          level2_style: {
+            type: Type.OBJECT,
+            properties: {
+              tone: {
+                type: Type.OBJECT,
+                properties: {
+                  attitude: { type: Type.STRING },
+                  engagement: { type: Type.STRING }
+                }
+              },
+              diction: {
+                type: Type.OBJECT,
+                properties: {
+                  complexity: { type: Type.STRING },
+                  preferredSemantics: { type: Type.ARRAY, items: { type: Type.STRING } }
+                }
+              },
+              rhythm: { type: Type.STRING }
+            }
+          },
+          level3_structure: {
+            type: Type.OBJECT,
+            properties: {
+              logic: { type: Type.STRING },
+              narrative: { type: Type.STRING },
+              persuasion: { type: Type.ARRAY, items: { type: Type.STRING } }
+            }
+          },
+          level4_context: {
+            type: Type.OBJECT,
+            properties: {
+              situationalAdaptability: { type: Type.STRING },
+              audienceDesign: { type: Type.STRING }
+            }
+          },
+          level5_variance: {
+            type: Type.OBJECT,
+            properties: {
+              sentenceBreathing: { type: Type.STRING },
+              endingHabits: { type: Type.ARRAY, items: { type: Type.STRING } },
+              startPatterns: { type: Type.STRING },
+              humanQuirks: { type: Type.ARRAY, items: { type: Type.STRING } }
+            }
+          }
+        }
+      }
+    },
+    required: ["tone", "keywords", "sentenceStructure", "targetAudience", "analysisRaw", "deepAnalysis"]
+  };
+
   let responseText = "";
 
   // 1. Gemini (Recommended for this complex task)
   if (provider === 'GEMINI') {
     const ai = getGenAI();
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-pro-preview', // High reasoning model required
-      contents: userPrompt,
-      config: {
-        systemInstruction: systemInstruction,
-        thinkingConfig: { thinkingBudget: 8192 }, // Increased budget for deeper analysis
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            tone: { type: Type.ARRAY, items: { type: Type.STRING } },
-            keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-            sentenceStructure: { type: Type.STRING },
-            targetAudience: { type: Type.STRING },
-            analysisRaw: { type: Type.STRING },
-            deepAnalysis: {
-              type: Type.OBJECT,
-              properties: {
-                level1_core: {
-                  type: Type.OBJECT,
-                  properties: {
-                    coreValues: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    worldview: { type: Type.STRING },
-                    selfConcept: { type: Type.STRING }
-                  }
-                },
-                level2_style: {
-                  type: Type.OBJECT,
-                  properties: {
-                    tone: {
-                      type: Type.OBJECT,
-                      properties: {
-                        attitude: { type: Type.STRING },
-                        engagement: { type: Type.STRING }
-                      }
-                    },
-                    diction: {
-                      type: Type.OBJECT,
-                      properties: {
-                        complexity: { type: Type.STRING },
-                        preferredSemantics: { type: Type.ARRAY, items: { type: Type.STRING } }
-                      }
-                    },
-                    rhythm: { type: Type.STRING }
-                  }
-                },
-                level3_structure: {
-                  type: Type.OBJECT,
-                  properties: {
-                    logic: { type: Type.STRING },
-                    narrative: { type: Type.STRING },
-                    persuasion: { type: Type.ARRAY, items: { type: Type.STRING } }
-                  }
-                },
-                level4_context: {
-                  type: Type.OBJECT,
-                  properties: {
-                    situationalAdaptability: { type: Type.STRING },
-                    audienceDesign: { type: Type.STRING }
-                  }
-                },
-                level5_variance: {
-                  type: Type.OBJECT,
-                  properties: {
-                    sentenceBreathing: { type: Type.STRING },
-                    endingHabits: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    startPatterns: { type: Type.STRING },
-                    humanQuirks: { type: Type.ARRAY, items: { type: Type.STRING } }
-                  }
-                }
-              }
-            }
-          },
-          required: ["tone", "keywords", "sentenceStructure", "targetAudience", "analysisRaw", "deepAnalysis"]
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3-pro-preview', // High reasoning model required
+        contents: userPrompt,
+        config: {
+          systemInstruction: systemInstruction,
+          thinkingConfig: { thinkingBudget: 8192 }, // Increased budget for deeper analysis
+          responseMimeType: "application/json",
+          responseSchema: analysisResponseSchema
         }
-      }
-    });
-    responseText = response.text || "";
+      });
+      responseText = response.text || "";
+    } catch (error) {
+      console.warn("Gemini 3 Pro Analysis Failed, falling back to Flash...", error);
+      // Fallback to Flash (Disable thinking to avoid instability on preview features)
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+          systemInstruction: systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: analysisResponseSchema
+        }
+      });
+      responseText = response.text || "";
+    }
   } 
   
   // 2. Other Providers (Fallback to JSON Mode)
