@@ -100,6 +100,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   
   // Editor State
   const [activeContentId, setActiveContentId] = useState<string | null>(null);
+  const [characterCount, setCharacterCount] = useState(0); // New state for character count
   
   // Active Learning State
   const [initialGeneration, setInitialGeneration] = useState<string>(''); // Snapshot of AI output
@@ -193,6 +194,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
+      // Update character count on every change
+      setCharacterCount(editor.getText().length);
+
       if (history.length > 0 && activeContentId) {
          const currentItem = history.find(h => h.id === activeContentId);
          if (currentItem) {
@@ -243,6 +247,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
          editor.commands.setContent(isHtml ? latest.content : html);
          setActiveContentId(latest.id);
          setInitialGeneration(latest.content);
+         
+         // Update character count initially
+         setCharacterCount(editor.getText().length);
       }
     }
   }, [history, isGenerating, isConverting, viewState, editor, activeContentId]);
@@ -289,6 +296,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setLoadingStep('구조 설계 중...');
     setInitialGeneration(''); // Reset snapshot
     setActiveContentId(null); // Reset active content
+    setCharacterCount(0); // Reset count
     
     setTimeout(() => setLoadingStep('톤앤매너 조율 중...'), 800);
     
@@ -323,6 +331,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setActiveContentId(null);
     setInitialGeneration('');
     if (editor) editor.commands.setContent('');
+    setCharacterCount(0);
   };
 
   // OSMU: Repurpose Content
@@ -347,6 +356,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setInitialGeneration(''); // Reset snapshot for new generation
     setActiveContentId(null);
     if (editor) editor.commands.setContent('');
+    setCharacterCount(0);
     
     try {
         await onGenerate(repurposePrompt, targetType);
@@ -588,6 +598,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                           {currentTypeInfo.icon}
                           {currentTypeInfo.label}
                        </span>
+                       
+                       <span className="text-[10px] font-medium text-slate-400 bg-slate-50 px-2 py-1 rounded">
+                          {characterCount.toLocaleString()}자
+                       </span>
+
                        {isUploading && <span className="ml-auto text-brand-sage animate-pulse">이미지 업로드 중...</span>}
                     </div>
                     

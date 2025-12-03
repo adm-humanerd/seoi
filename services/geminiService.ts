@@ -432,9 +432,12 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
     Return a JSON array of objects with 'id', 'title', and 'description' for each chapter.
     
     [STRICT FORMATTING RULES]
-    1. 'title': SHORT heading only (e.g., "1. Introduction"). ABSOLUTELY NO content or summaries in this field.
-    2. 'description': Detailed bullet points and content instructions go here.
-    3. DO NOT merge title and description.
+    1. 'title': Short Chapter Heading ONLY (e.g., "1. Introduction"). 
+       - MUST be a single line.
+       - NO bullet points, NO summaries, NO newlines in 'title'.
+       - NEVER include the description text in the title.
+    2. 'description': Detailed content instructions and bullet points go here.
+    3. SEPARATION: Do NOT merge title and description. Put the "What" in title, and "How/Details" in description.
   `;
 
   const response = await ai.models.generateContent({
@@ -460,18 +463,34 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
 
   // Post-processing to fix "title containing description" issue
   return parsed.map((item: any) => {
-    let finalTitle = item.title;
-    let finalDesc = item.description;
+    let finalTitle = item.title || "";
+    let finalDesc = item.description || "";
 
-    // Check for newlines in title
-    if (finalTitle && (finalTitle.includes('\n') || finalTitle.includes('\r'))) {
-      const parts = finalTitle.split(/[\r\n]+/);
-      finalTitle = parts[0].trim(); // Keep first line as title
-      const extraDesc = parts.slice(1).join('\n').trim(); // Rest goes to description
-      
-      if (extraDesc) {
-        finalDesc = finalDesc ? `${extraDesc}\n${finalDesc}` : extraDesc;
-      }
+    // Fix: If title contains newline, strictly split it
+    if (finalTitle) {
+        if (finalTitle.includes('\n') || finalTitle.includes('\r')) {
+          const parts = finalTitle.split(/[\r\n]+/);
+          finalTitle = parts[0].trim(); // Keep first line as title
+          const extraDesc = parts.slice(1).join('\n').trim(); // Rest goes to description
+          
+          if (extraDesc) {
+            finalDesc = finalDesc ? `${extraDesc}\n${finalDesc}` : extraDesc;
+          }
+        } 
+        // Fallback: If title is suspiciously long and contains separators like " - " or ": "
+        else if (finalTitle.length > 60) {
+           const separatorRegex = /[:\-]\s+/;
+           const match = finalTitle.match(separatorRegex);
+           if (match && match.index && match.index > 5 && match.index < finalTitle.length - 10) {
+               const part1 = finalTitle.substring(0, match.index).trim();
+               const part2 = finalTitle.substring(match.index + match[0].length).trim();
+               // Heuristic: If second part is long, it's likely description content
+               if (part2.length > 20) {
+                   finalTitle = part1;
+                   finalDesc = finalDesc ? `${part2}\n${finalDesc}` : part2;
+               }
+           }
+        }
     }
 
     return {
