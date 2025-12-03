@@ -6,7 +6,8 @@ import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
 import { ContentGenerator } from './components/ContentGenerator.tsx';
 import { HistoryPage } from './components/HistoryPage.tsx';
-import { LongFormGenerator } from './components/LongFormGenerator.tsx'; 
+import { LongFormGenerator } from './components/LongFormGenerator.tsx';
+import { OsmuPage } from './components/OsmuPage.tsx';
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
@@ -85,20 +86,16 @@ const Dashboard: React.FC = () => {
   }, [location]);
 
   // Legacy Profile Re-analysis Prompt (Updated Logic)
-  // Checks if the ACTIVE profile has legacy analysis data and prompts update exactly once.
   useEffect(() => {
     if (!activeProfileId || !user?.id || profiles.length === 0) return;
 
     const profile = profiles.find(p => p.id === activeProfileId);
     
-    // 1. Must be already analyzed (Excludes new profiles)
-    // 2. Must be missing the new 'traits' data (Legacy indicator)
     if (profile && profile.analyzedAt && !profile.deepAnalysis?.traits) {
        const storageKey = `seoi_reanalyze_prompt_${user.id}_${profile.id}`;
        const hasNotified = localStorage.getItem(storageKey);
 
        if (!hasNotified) {
-          // Delay slightly to ensure UI is settled
           const timer = setTimeout(() => {
              notify(
                'info', 
@@ -179,7 +176,6 @@ const Dashboard: React.FC = () => {
   };
 
   // IMPORTANT: Returns boolean indicating success
-  // Added specificSourceIds and experienceContext optional parameters
   const handleGenerateContent = async (
     topic: string, 
     type: ContentType, 
@@ -243,17 +239,11 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // NEW: Handle Active Learning & State Sync
-  // Returns boolean indicating success to let child components update UI
   const handleLearnStyle = async (content: string, topic: string, profileId: string): Promise<boolean> => {
     if (!user) return false;
     try {
-      // 1. DB Update & Get New Source
       const newSource = await learnStyleFromContent(user.id, profileId, content, topic);
-      
-      // 2. State Update (Immediate UI Reflection)
       setSources(prev => [newSource, ...prev]);
-      
       notify('success', "성공적으로 학습되었습니다! '스타일 DNA' 분석을 다시 수행하면 반영됩니다.", 5000);
       return true;
     } catch (e) {
@@ -263,56 +253,22 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleNavigateToGenerator = (topic: string) => {
-     setGeneratorInitialTopic(topic);
-     navigate('/app/generate');
-  };
-
   const handleProfileChange = (id: string) => {
     setIsProfileSwitching(true);
     setActiveProfileId(id);
     if (user?.id) localStorage.setItem(`last_active_profile_${user.id}`, id);
-    
-    // Smooth transition
     setTimeout(() => setIsProfileSwitching(false), 300);
   };
 
   const handleAddProfile = async () => {
     if (!user?.id) return;
-    
-    // 1. Check if allowed based on tier limits (Personal: 1, Pro: 3, Business: 10)
     if (profiles.length >= subscription.maxProfiles) {
-       // Custom Upgrade Trigger for Personal Tier
        if (subscription.tier === 'PERSONAL') {
-          const confirmMsg = `🎯 Digital Twin 생성 제한
-
-Personal 플랜은 1개의 Digital Twin만 생성 가능합니다.
-
-Pro로 업그레이드하면:
-✓ 3개의 Digital Twin 생성
-✓ 클라이언트별 맞춤 문체
-✓ 우선 지원 (24시간 이내)
-
-현재 Personal: 19,900원/월
-→ Pro: 39,000원/월 (+19,100원)
-
-💡 하루 약 667원 추가로 3배 더 활용!
-
-[확인]을 누르면 업그레이드 페이지로 이동합니다.`;
-          
-          if (confirm(confirmMsg)) {
+          if (confirm(`🎯 Digital Twin 생성 제한\n\nPersonal 플랜은 1개의 Digital Twin만 생성 가능합니다.\nPro로 업그레이드 하시겠습니까?`)) {
              navigate('/pricing');
           }
        } else {
-          // Generic limit message for Pro/Business/Other
           notify('warning', `현재 플랜의 프로필 한도(${subscription.maxProfiles}개)에 도달했습니다.`);
-          if (subscription.tier !== 'BUSINESS' && subscription.tier !== 'ADMIN' && subscription.tier !== 'ENTERPRISE') {
-             navigate('/pricing');
-          } else if (subscription.tier === 'BUSINESS') {
-             if(confirm("더 많은 프로필이 필요하신가요? Enterprise 플랜 문의하기")) {
-                navigate('/contact');
-             }
-          }
        }
        return;
     }
@@ -358,7 +314,6 @@ Pro로 업그레이드하면:
       await deleteProfileFromDB(user.id, id);
       const newProfiles = profiles.filter(p => p.id !== id);
       setProfiles(newProfiles);
-      // If deleted active profile, switch to another or none
       if (activeProfileId === id) {
         const nextProfileId = newProfiles.length > 0 ? newProfiles[0].id || null : null;
         if (nextProfileId) {
@@ -415,7 +370,6 @@ Pro로 업그레이드하면:
     const profile = profiles.find(p => p.id === activeProfileId);
     if (!profile) return;
 
-    // Filter sources for this specific profile
     const profileSources = sources.filter(s => s.metadata?.profileId === activeProfileId);
     if (profileSources.length === 0) {
        notify('warning', "이 프로필에 할당된 소스가 없습니다. 먼저 소스를 추가해주세요.", 5000);
@@ -425,7 +379,6 @@ Pro로 업그레이드하면:
 
     setIsGenerating(true); 
     try {
-      // Pass subscription.tier to enforce limits (Personal = Standard, Pro+ = Deep)
       const result = await analyzeStyle(profileSources, subscription.tier);
       const updatedProfile = { ...profile, ...result };
       await saveProfileToDB(user.id, updatedProfile);
@@ -440,7 +393,6 @@ Pro로 업그레이드하면:
     }
   };
 
-  // Nav Links with IDs for Tutorial
   const navLinks = [
     { id: 'nav-dashboard', path: '/app', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>, label: '대시보드' },
     { id: 'nav-generate', path: '/app/generate', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>, label: '에디터' },
@@ -474,7 +426,7 @@ Pro로 업그레이드하면:
         activeProfileId={activeProfileId}
         onProfileChange={handleProfileChange}
         onAddProfile={handleAddProfile}
-        onDeleteProfile={handleDeleteProfile} // Pass the handler
+        onDeleteProfile={handleDeleteProfile}
         onShowProfile={() => setShowProfile(true)}
         onShowTutorial={() => setShowTutorial(true)}
         onShowFeedback={() => setShowFeedback(true)}
@@ -556,6 +508,16 @@ Pro로 업그레이드하면:
                        profiles={profiles}
                        sources={sources}
                        activeProfileId={activeProfileId}
+                    />
+                 </div>
+              } />
+              <Route path="osmu" element={
+                 <div className="h-full p-6">
+                    <OsmuPage
+                       activeProfile={activeProfile}
+                       sources={sources}
+                       onGenerate={handleGenerateContent} // Pass main generator for consistency (though OsmuPage implements its own for now)
+                       isGenerating={isGenerating}
                     />
                  </div>
               } />

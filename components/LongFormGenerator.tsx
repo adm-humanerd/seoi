@@ -334,24 +334,13 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     setShowSaveModal(true); // Show Modal
   };
 
-  // OSMU Navigation
+  // OSMU Navigation (UPDATED: Navigate to /app/osmu)
   const handleOsmu = (targetType: ContentType) => {
     if (!editor) return;
     const contentText = editor.getText();
     
-    const prompt = `
-      [변환 요청]
-      원본 콘텐츠를 '${targetType}' 포맷으로 변환해주세요.
-      
-      [원본 내용 요약]
-      ${contentText.substring(0, 3000)}...
-      
-      [지침]
-      - 원본의 핵심 메시지와 톤앤매너를 유지하세요.
-      - ${targetType}에 맞는 길이와 구조로 재구성하세요.
-    `;
-
-    navigate('/app/generate', { state: { initialTopic: prompt } });
+    // Pass content to OSMU Studio
+    navigate('/app/osmu', { state: { sourceContent: contentText, targetType: targetType } });
   };
 
   const handleNavigateToHistory = () => {
