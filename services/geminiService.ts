@@ -242,7 +242,16 @@ export const analyzeStyle = async (
       }
     });
 
-    return JSON.parse(response.text || "{}");
+    const data = JSON.parse(response.text || "{}");
+    // Explicitly filter out 'name' to preserve user setting
+    return {
+      tone: data.tone || [],
+      keywords: data.keywords || [],
+      sentenceStructure: data.sentenceStructure || "",
+      targetAudience: data.targetAudience || "",
+      analysisRaw: data.analysisRaw || "",
+      analyzedAt: Date.now()
+    };
   }
 
   // --- DEEP ANALYSIS (Pro / Business) ---
@@ -262,7 +271,6 @@ export const analyzeStyle = async (
       "level3_structure": { "logic": "", "narrative": "", "persuasion": [] },
       "level4_context": { "situationalAdaptability": "", "audienceDesign": "" },
       "level5_variance": { "sentenceBreathing": "", "endingHabits": [], "startPatterns": "", "humanQuirks": [] },
-      "name": "Suggested Persona Name",
       "tone": [],
       "keywords": [],
       "sentenceStructure": "",
@@ -299,7 +307,7 @@ export const analyzeStyle = async (
     sentenceStructure: data.sentenceStructure || "",
     targetAudience: data.targetAudience || "",
     analysisRaw: data.analysisRaw || "",
-    name: data.name,
+    // name field removed to preserve user's custom name
     analyzedAt: Date.now()
   };
 };
