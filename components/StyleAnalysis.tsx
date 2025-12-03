@@ -1,5 +1,4 @@
 
-
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
@@ -97,7 +96,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   const level5 = activeProfile?.deepAnalysis?.level5_variance;
 
   return (
-    <div id="tutorial-style-panel" className="bg-[#1A1D21] rounded-2xl shadow-lg text-white h-full flex flex-col relative overflow-hidden transition-all duration-300 border border-white/5 group/panel">
+    <div id="style-dna-panel" className="bg-[#1A1D21] rounded-2xl shadow-lg text-white h-full flex flex-col relative overflow-hidden transition-all duration-300 border border-white/5 group/panel">
       {/* Background Decor - Abstract Cyber Globs */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-brand-sage rounded-full opacity-5 blur-[100px] pointer-events-none mix-blend-screen animate-[pulse_8s_infinite]"></div>
       <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500 rounded-full opacity-5 blur-[80px] pointer-events-none mix-blend-screen"></div>
@@ -151,7 +150,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
          {/* Analyze Button */}
          {activeProfile && (
             <button
-               id="tutorial-style-btn"
+               id="style-analyze-btn"
                onClick={onAnalyze}
                disabled={isAnalyzing || (!hasSources && !activeProfile.analyzedAt)}
                className={`text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 transition-all shadow-lg border border-white/10 shrink-0 ${

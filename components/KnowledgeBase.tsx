@@ -333,7 +333,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           )}
 
           {/* INPUT AREA */}
-          <div id="tutorial-kb-input-area" className="mb-6 space-y-3">
+          <div id="kb-input-section" className="mb-6 space-y-3">
             
             {/* Category Select */}
             <div className="flex gap-2 mb-2">

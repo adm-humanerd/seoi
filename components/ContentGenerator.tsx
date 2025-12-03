@@ -88,7 +88,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [topic, setTopic] = useState(initialTopic);
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
-  const [isSourceModalOpen, setIsSourceModalOpen] = useState(false);
+  const [showSourceAccordion, setShowSourceAccordion] = useState(false);
   
   // Experience Injection State (Phase 1)
   const [experienceInput, setExperienceInput] = useState('');
@@ -674,7 +674,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             
             {/* INTENT SELECTOR (Top of Input) */}
             <div className="flex justify-center mb-6">
-                <div className="relative group" id="tutorial-intent-selector">
+                <div className="relative group" id="gen-intent-selector">
                    <button 
                       onClick={() => setShowTypeSelector(!showTypeSelector)}
                       className="flex items-center gap-2 text-sm text-slate-500 hover:text-brand-black transition-colors"
@@ -709,7 +709,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
             {/* Main Input */}
             <textarea
-                id="tutorial-zen-input"
+                id="gen-topic-input"
                 ref={textareaRef}
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
@@ -796,19 +796,53 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             ${(isFocused || topic) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
          `}
       >
-         {/* Attachment Button */}
+         
+         {/* INLINE SOURCE ACCORDION (Popup above button) */}
+         {availableSources.length > 0 && (
+            <div className={`w-full max-w-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden ${showSourceAccordion ? 'max-h-64 opacity-100 mb-2' : 'max-h-0 opacity-0 mb-0'}`}>
+                <div className="bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden flex flex-col mx-4 md:mx-0 animate-[slideIn_0.2s_ease-out]">
+                   <div className="p-3 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 flex justify-between items-center">
+                      <span>참조할 지식 선택 ({selectedSourceIds.length})</span>
+                      <button onClick={() => setShowSourceAccordion(false)} className="text-slate-400 hover:text-brand-black">✕</button>
+                   </div>
+                   <div className="overflow-y-auto p-2 max-h-48 custom-scrollbar space-y-1">
+                      {availableSources.map(s => (
+                         <div 
+                            key={s.id}
+                            onClick={() => toggleSourceSelection(s.id)}
+                            className={`flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-all border ${
+                               selectedSourceIds.includes(s.id) 
+                               ? 'bg-brand-sage/10 border-brand-sage' 
+                               : 'bg-white border-transparent hover:bg-slate-50'
+                            }`}
+                         >
+                            <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
+                               selectedSourceIds.includes(s.id) ? 'bg-brand-sage border-brand-sage text-white' : 'border-slate-300 bg-white'
+                            }`}>
+                               {selectedSourceIds.includes(s.id) && <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polyline points="20 6 9 17 4 12"/></svg>}
+                            </div>
+                            <span className={`text-xs font-medium truncate ${selectedSourceIds.includes(s.id) ? 'text-brand-black' : 'text-slate-600'}`}>{s.title}</span>
+                         </div>
+                      ))}
+                   </div>
+                </div>
+            </div>
+         )}
+
+         {/* Attachment Button (Toggle) */}
          {availableSources.length > 0 && (
             <div className="relative">
                <button 
-                  onClick={() => setIsSourceModalOpen(true)}
+                  onClick={() => setShowSourceAccordion(!showSourceAccordion)}
                   className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all border ${
-                     selectedSourceIds.length > 0 
-                     ? 'bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100' 
+                     showSourceAccordion || selectedSourceIds.length > 0 
+                     ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' 
                      : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700'
                   }`}
                >
                   <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}개 소스 참조됨` : '소스 참조 (선택)'}
+                  {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}개 소스 참조됨` : (showSourceAccordion ? '닫기' : '소스 참조 (선택)')}
+                  {showSourceAccordion ? <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>}
                </button>
             </div>
          )}
@@ -830,59 +864,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
          </button>
       </div>
-
-      {/* Source Selection Modal */}
-      {isSourceModalOpen && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-brand-black/20 backdrop-blur-sm" onClick={() => setIsSourceModalOpen(false)}></div>
-            <div className="relative bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[80vh] flex flex-col animate-[slideIn_0.2s_ease-out]">
-               <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-                  <h3 className="font-bold text-lg text-brand-black">참조할 소스 선택</h3>
-                  <button onClick={() => setIsSourceModalOpen(false)} className="text-slate-400 hover:text-brand-black">✕</button>
-               </div>
-               <div className="flex-1 overflow-y-auto p-2 custom-scrollbar">
-                  {availableSources.length === 0 ? (
-                     <div className="p-8 text-center text-slate-400 text-sm">
-                        사용 가능한 지식 소스가 없습니다.<br/>
-                        '지식 베이스'에서 파일을 추가해주세요.
-                     </div>
-                  ) : (
-                     <div className="space-y-1">
-                        {availableSources.map(source => (
-                           <div 
-                              key={source.id}
-                              onClick={() => toggleSourceSelection(source.id)}
-                              className={`flex items-start gap-3 p-3 rounded-xl cursor-pointer border transition-all ${
-                                 selectedSourceIds.includes(source.id) 
-                                 ? 'bg-blue-50 border-blue-200' 
-                                 : 'bg-white border-transparent hover:bg-slate-50'
-                              }`}
-                           >
-                              <div className={`w-5 h-5 rounded border flex items-center justify-center mt-0.5 flex-shrink-0 transition-colors ${
-                                 selectedSourceIds.includes(source.id) ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-300 bg-white'
-                              }`}>
-                                 {selectedSourceIds.includes(source.id) && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>}
-                              </div>
-                              <div className="min-w-0">
-                                 <h4 className={`text-sm font-bold truncate ${selectedSourceIds.includes(source.id) ? 'text-blue-700' : 'text-slate-700'}`}>{source.title}</h4>
-                                 <p className="text-[10px] text-slate-400 line-clamp-1">{source.content.substring(0, 100)}</p>
-                              </div>
-                           </div>
-                        ))}
-                     </div>
-                  )}
-               </div>
-               <div className="p-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end">
-                  <button 
-                     onClick={() => setIsSourceModalOpen(false)}
-                     className="px-6 py-2.5 bg-brand-black text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition-colors"
-                  >
-                     완료 ({selectedSourceIds.length}개 선택됨)
-                  </button>
-               </div>
-            </div>
-         </div>
-      )}
 
       {/* Persona Indicator */}
       {profile && (

@@ -23,7 +23,7 @@ const STEPS: TutorialStep[] = [
   },
   // Step 1: Persona (Dashboard)
   {
-    targetId: 'tutorial-persona-section',
+    targetId: 'sidebar-persona-selector',
     title: '1. 페르소나 (Identity)',
     content: '가장 먼저 "누구로서" 글을 쓸지 정의합니다. 업무용, 개인용 등 다양한 자아(Persona)를 만들어 관리할 수 있습니다.',
     position: 'right',
@@ -41,7 +41,7 @@ const STEPS: TutorialStep[] = [
   },
   // Step 3: Sources Input (Sources Page)
   {
-    targetId: 'tutorial-kb-input-area',
+    targetId: 'kb-input-section',
     title: '지식 흡수 (Input)',
     content: '여기서 PDF 파일이나 블로그 링크를 업로드하세요. "스타일 학습용"으로 올리면 당신의 말투를 분석합니다.',
     position: 'right',
@@ -59,7 +59,7 @@ const STEPS: TutorialStep[] = [
   },
   // Step 5: Style Panel (Style Page)
   {
-    targetId: 'tutorial-style-panel',
+    targetId: 'style-dna-panel',
     title: 'DNA 분석 (Analysis)',
     content: '이곳에서 당신의 어조(Tone), 구조, 키워드 습관이 시각화됩니다. 데이터가 쌓일수록 더 정교해집니다.',
     position: 'right',
@@ -77,7 +77,7 @@ const STEPS: TutorialStep[] = [
   },
   // Step 7: Intent Selector (Generate Page)
   {
-    targetId: 'tutorial-intent-selector',
+    targetId: 'gen-intent-selector',
     title: '형식 선택',
     content: '블로그, 인스타그램, 링크드인 등 원하는 형식을 미리 선택하세요. 형식이 바뀌어도 당신의 문체는 유지됩니다.',
     position: 'bottom',
@@ -86,7 +86,7 @@ const STEPS: TutorialStep[] = [
   },
   // Step 8: Zen Input (Generate Page)
   {
-    targetId: 'tutorial-zen-input',
+    targetId: 'gen-topic-input',
     title: 'Zen Mode 에디터',
     content: '준비는 끝났습니다. 이곳에 주제나 키워드만 입력하면, 학습된 당신의 페르소나가 글을 완성합니다.',
     position: 'top',

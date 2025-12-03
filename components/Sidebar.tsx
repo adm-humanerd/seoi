@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DigitalTwinProfile, UserSubscription } from '../types.ts';
@@ -70,7 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
          </div>
 
          {/* Persona Switcher */}
-         <div id="tutorial-persona-section" className="mb-2">
+         <div id="sidebar-persona-selector" className="mb-2">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 hidden lg:block px-2">
                Persona
             </div>
