@@ -430,6 +430,11 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
     ${experienceContext ? `Include this experience as the opening hook: "${experienceContext}"` : ''}
     
     Return a JSON array of objects with 'id', 'title', and 'description' for each chapter.
+    
+    [IMPORTANT RULES]
+    1. 'title': Must be a short, single-line heading (e.g., "1. Introduction"). Do NOT include the detailed content here.
+    2. 'description': Must contain the detailed points, bullet points, or summary of what to write in this chapter.
+    3. Ensure 'title' and 'description' are distinct and separate.
   `;
 
   const response = await ai.models.generateContent({
@@ -451,7 +456,24 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
     }
   });
 
-  return JSON.parse(response.text || "[]");
+  const parsed = JSON.parse(response.text || "[]");
+
+  // Post-processing to fix "title containing description" issue
+  return parsed.map((item: any) => {
+    // If title has newlines, it likely contains the description merged by the model
+    if (item.title && typeof item.title === 'string' && item.title.includes('\n')) {
+      const parts = item.title.split('\n');
+      const realTitle = parts[0].trim();
+      const leakedDescription = parts.slice(1).join('\n').trim();
+      
+      return {
+        ...item,
+        title: realTitle,
+        description: item.description ? `${leakedDescription}\n${item.description}` : leakedDescription
+      };
+    }
+    return item;
+  });
 };
 
 export const generateBlogSection = async (
