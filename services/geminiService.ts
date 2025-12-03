@@ -227,13 +227,19 @@ export const analyzeStyle = async (
       - targetAudience: string
       - analysisRaw: string (A summary of the style in KOREAN)
 
-      IMPORTANT: The 'analysisRaw', 'sentenceStructure', and 'targetAudience' values MUST be in KOREAN to support the dashboard UI.
+      [CONSTRAINT]:
+      - Be strictly analytical. Do not hallucinate.
+      - If the same text is provided, the output must be consistent.
+      - IMPORTANT: The 'analysisRaw', 'sentenceStructure', and 'targetAudience' values MUST be in KOREAN.
     `;
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: `${prompt}\n\n[TEXT SAMPLES]:\n${combinedText}`,
-      config: { responseMimeType: "application/json" }
+      config: { 
+        responseMimeType: "application/json",
+        temperature: 0.0 // Deterministic for consistency
+      }
     });
 
     return JSON.parse(response.text || "{}");
@@ -244,6 +250,11 @@ export const analyzeStyle = async (
     You are a Linguistic Anthropologist.
     Analyze the provided text to extract the "Digital Twin DNA".
     
+    [STRICT CONSISTENCY RULES]:
+    1. Act as a deterministic engine. If inputs are similar, outputs must be identical.
+    2. Focus on extraction of observable patterns, not creative interpretation.
+    3. Be precise with 'diction' and 'rhythm' analysis.
+
     Output JSON with this schema:
     {
       "level1_core": { "coreValues": [], "worldview": "", "selfConcept": "" },
@@ -267,7 +278,8 @@ export const analyzeStyle = async (
     contents: `${systemPrompt}\n\n[TEXT SAMPLES]:\n${combinedText}`,
     config: { 
       responseMimeType: "application/json",
-      thinkingConfig: { thinkingBudget: 2048 } // Deep thinking for analysis
+      thinkingConfig: { thinkingBudget: 2048 }, // Deep thinking for quality
+      temperature: 0.0 // Deterministic for consistency
     }
   });
 
@@ -356,7 +368,7 @@ export const generateContent = async (
     contents: prompt,
     config: {
       systemInstruction: systemInstruction,
-      temperature: 0.85, // High creativity for human-like variance
+      temperature: 0.85, // High creativity for human-like variance in GENERATION (not Analysis)
       topK: 40,
     }
   });
@@ -367,8 +379,6 @@ export const generateContent = async (
     }
   }
 };
-
-// --- LONG FORM WRITER FUNCTIONS ---
 
 export const generateBlogOutline = async (topic: string, profile: DigitalTwinProfile, experienceContext?: string): Promise<OutlineItem[]> => {
   const ai = getGenAI();
