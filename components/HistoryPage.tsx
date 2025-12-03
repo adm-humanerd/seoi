@@ -206,10 +206,6 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
 
   const handleEditClick = (item: GeneratedContent) => {
     setEditingId(item.id);
-    // Determine content format: if HTML (starts with tag), use as is. If markdown, convert (simple approach for now, Tiptap handles both decently on init)
-    // Actually Tiptap `content` prop handles HTML string perfectly.
-    // For Markdown, StarterKit might not parse it automatically without Markdown extension, 
-    // but our generator now saves HTML. Legacy Markdown might appear as plain text block.
     setEditContent(item.content);
     setViewingItem(null); // Close modal if open
   };
@@ -296,17 +292,24 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2 w-full md:w-auto items-center">
-          {/* Profile Filter */}
-          <select
-            value={filterProfileId}
-            onChange={(e) => setFilterProfileId(e.target.value)}
-            className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-brand-black transition-all cursor-pointer min-w-[100px]"
-          >
-            <option value="ALL">모든 페르소나</option>
-            {profiles.map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
+          {/* Profile Filter - HIDE if activeProfileId is present */}
+          {activeProfileId ? (
+             <div className="px-4 py-2 border border-brand-sage/30 rounded-xl text-xs font-bold text-brand-black bg-brand-sage/5 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-sage"></span>
+                {profileMap[activeProfileId] || 'Active Profile'}
+             </div>
+          ) : (
+            <select
+              value={filterProfileId}
+              onChange={(e) => setFilterProfileId(e.target.value)}
+              className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-brand-black transition-all cursor-pointer min-w-[100px]"
+            >
+              <option value="ALL">모든 페르소나</option>
+              {profiles.map(p => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          )}
 
           {/* Type Filter */}
           <select 
@@ -346,8 +349,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         ) : filteredHistory.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64 text-slate-500 gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-slate-300"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <p className="text-sm">검색 결과가 없습니다.</p>
-            <button onClick={() => {setSearchQuery(''); setFilterType('ALL'); setFilterProfileId('ALL');}} className="text-xs text-brand-sage font-bold hover:underline">필터 초기화</button>
+            <p className="text-sm">
+               {activeProfileId ? '이 페르소나로 생성된 콘텐츠가 없습니다.' : '검색 결과가 없습니다.'}
+            </p>
+            {!activeProfileId && <button onClick={() => {setSearchQuery(''); setFilterType('ALL'); setFilterProfileId('ALL');}} className="text-xs text-brand-sage font-bold hover:underline">필터 초기화</button>}
           </div>
         ) : (
           <div className="space-y-8 animate-[fadeIn_0.3s_ease-out]">
@@ -379,8 +384,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             {item.contentType.replace('_', ' ').replace('SCRIPT', '')}
                           </span>
                           
-                          {/* Profile Badge */}
-                          {item.profileId && (
+                          {/* Profile Badge (Hide if filtered by active profile to reduce noise, or keep for clarity? Let's keep for clarity but make subtle) */}
+                          {item.profileId && !activeProfileId && (
                             <span className="text-[9px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
                               <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                               {profileMap[item.profileId] || 'Unknown'}

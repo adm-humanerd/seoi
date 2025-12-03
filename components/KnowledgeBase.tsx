@@ -451,6 +451,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide ${source.category === 'STYLE' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-600'}`}>
                                           {source.category === 'STYLE' ? 'Style' : 'Knowledge'}
                                        </span>
+                                       {/* Only show profile badge if NOT filtered by active profile (to reduce redundancy) */}
                                        {source.metadata?.profileId && !activeProfileId && (
                                           <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
                                              <span className="w-1 h-1 rounded-full bg-slate-400"></span>
@@ -490,7 +491,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                       </div>
-                      <p className="text-xs font-medium">등록된 소스가 없습니다</p>
+                      <p className="text-xs font-medium">
+                         {activeProfileId ? '이 페르소나에 등록된 소스가 없습니다' : '등록된 소스가 없습니다'}
+                      </p>
                   </div>
                 )}
                 

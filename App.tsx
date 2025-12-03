@@ -66,6 +66,9 @@ const Dashboard: React.FC = () => {
   const [showTutorial, setShowTutorial] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   
+  // Animation State
+  const [isProfileSwitching, setIsProfileSwitching] = useState(false);
+  
   // Cross-Component Communication
   const [generatorInitialTopic, setGeneratorInitialTopic] = useState('');
 
@@ -255,8 +258,12 @@ const Dashboard: React.FC = () => {
   };
 
   const handleProfileChange = (id: string) => {
+    setIsProfileSwitching(true);
     setActiveProfileId(id);
     if (user?.id) localStorage.setItem(`last_active_profile_${user.id}`, id);
+    
+    // Smooth transition
+    setTimeout(() => setIsProfileSwitching(false), 300);
   };
 
   const handleAddProfile = async () => {
@@ -309,7 +316,7 @@ Pro로 업그레이드하면:
       try {
         const newProfile = await createProfileInDB(user.id, name);
         setProfiles([...profiles, newProfile]);
-        setActiveProfileId(newProfile.id || null);
+        handleProfileChange(newProfile.id || '');
         notify('success', `새로운 프로필 '${name}'이 생성되었습니다.`);
         navigate('/app/style');
       } catch (e) {
@@ -342,7 +349,12 @@ Pro로 업그레이드하면:
       setProfiles(newProfiles);
       // If deleted active profile, switch to another or none
       if (activeProfileId === id) {
-        setActiveProfileId(newProfiles.length > 0 ? newProfiles[0].id || null : null);
+        const nextProfileId = newProfiles.length > 0 ? newProfiles[0].id || null : null;
+        if (nextProfileId) {
+           handleProfileChange(nextProfileId);
+        } else {
+           setActiveProfileId(null);
+        }
       }
       notify('success', "프로필이 삭제되었습니다.");
     } catch (e) {
@@ -460,81 +472,84 @@ Pro로 업그레이드하면:
       />
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className="flex-1 min-w-0 bg-[#F8F9FA] relative animate-slide-in">
-         <Routes>
-            <Route path="/" element={
-               <DashboardHome 
-                  activeProfile={activeProfile}
-                  recentSources={sources}
-                  recentHistory={history}
-               />
-            } />
-            <Route path="sources" element={
-               <div className="h-full p-6">
-                  <KnowledgeBase 
-                     sources={sources} 
-                     profiles={profiles}
-                     activeProfileId={activeProfileId}
-                     onAddSource={handleAddSource} 
-                     onUpdateSource={handleUpdateSource} 
-                     onDeleteSources={handleDeleteSources} 
-                  />
-               </div>
-            } />
-            <Route path="style" element={
-               <div className="h-full p-6">
-                  <StyleAnalysis 
-                     profiles={profiles} 
-                     activeProfileId={activeProfileId}
-                     onSelectProfile={handleProfileChange}
-                     onAddProfile={handleAddProfile}
-                     onUpdateProfileName={handleUpdateProfileName}
-                     onDeleteProfile={handleDeleteProfile}
-                     isAnalyzing={isGenerating} 
-                     onAnalyze={handleAnalyzeStyle}
-                     hasSources={sources.some(s => s.metadata?.profileId === activeProfileId)}
-                     canAddProfile={canAddProfile}
-                  />
-               </div>
-            } />
-            <Route path="generate" element={
-               <div className="h-full p-6">
-                  <ContentGenerator 
-                     profile={activeProfile} 
-                     profiles={profiles}
-                     sources={sources}
-                     onGenerate={handleGenerateContent} 
-                     isGenerating={isGenerating} 
-                     history={history}
-                     onUpdateContent={handleUpdateContent}
-                     onDeleteContent={handleDeleteContent}
-                     initialTopic={generatorInitialTopic}
-                     onLearnStyle={handleLearnStyle}
-                  />
-               </div>
-            } />
-            <Route path="history" element={
-               <div className="h-full p-6">
-                  <HistoryPage 
-                     history={history} 
-                     profiles={profiles}
-                     activeProfileId={activeProfileId}
-                     onUpdateContent={handleUpdateContent}
-                     onDeleteContent={handleDeleteContent}
-                     onLearnStyle={handleLearnStyle}
-                  />
-               </div>
-            } />
-            <Route path="longform" element={
-               <div className="h-full p-6">
-                  <LongFormGenerator 
-                     profiles={profiles}
-                     sources={sources}
-                     activeProfileId={activeProfileId}
-                  />
-               </div>
-            } />
-         </Routes>
+      <main className={`flex-1 min-w-0 bg-[#F8F9FA] relative transition-all duration-300 ${isProfileSwitching ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
+         {/* Use key to force re-mount on profile change for clean state */}
+         <div className="h-full w-full" key={activeProfileId}>
+           <Routes>
+              <Route path="/" element={
+                 <DashboardHome 
+                    activeProfile={activeProfile}
+                    recentSources={sources}
+                    recentHistory={history}
+                 />
+              } />
+              <Route path="sources" element={
+                 <div className="h-full p-6">
+                    <KnowledgeBase 
+                       sources={sources} 
+                       profiles={profiles}
+                       activeProfileId={activeProfileId}
+                       onAddSource={handleAddSource} 
+                       onUpdateSource={handleUpdateSource} 
+                       onDeleteSources={handleDeleteSources} 
+                    />
+                 </div>
+              } />
+              <Route path="style" element={
+                 <div className="h-full p-6">
+                    <StyleAnalysis 
+                       profiles={profiles} 
+                       activeProfileId={activeProfileId}
+                       onSelectProfile={handleProfileChange}
+                       onAddProfile={handleAddProfile}
+                       onUpdateProfileName={handleUpdateProfileName}
+                       onDeleteProfile={handleDeleteProfile}
+                       isAnalyzing={isGenerating} 
+                       onAnalyze={handleAnalyzeStyle}
+                       hasSources={sources.some(s => s.metadata?.profileId === activeProfileId)}
+                       canAddProfile={canAddProfile}
+                    />
+                 </div>
+              } />
+              <Route path="generate" element={
+                 <div className="h-full p-6">
+                    <ContentGenerator 
+                       profile={activeProfile} 
+                       profiles={profiles}
+                       sources={sources}
+                       onGenerate={handleGenerateContent} 
+                       isGenerating={isGenerating} 
+                       history={history}
+                       onUpdateContent={handleUpdateContent}
+                       onDeleteContent={handleDeleteContent}
+                       initialTopic={generatorInitialTopic}
+                       onLearnStyle={handleLearnStyle}
+                    />
+                 </div>
+              } />
+              <Route path="history" element={
+                 <div className="h-full p-6">
+                    <HistoryPage 
+                       history={history} 
+                       profiles={profiles}
+                       activeProfileId={activeProfileId}
+                       onUpdateContent={handleUpdateContent}
+                       onDeleteContent={handleDeleteContent}
+                       onLearnStyle={handleLearnStyle}
+                    />
+                 </div>
+              } />
+              <Route path="longform" element={
+                 <div className="h-full p-6">
+                    <LongFormGenerator 
+                       profiles={profiles}
+                       sources={sources}
+                       activeProfileId={activeProfileId}
+                    />
+                 </div>
+              } />
+           </Routes>
+         </div>
       </main>
 
       {/* Overlays */}
