@@ -13,7 +13,52 @@ export default {
   async fetch(request: Request, env: Env, ctx: any): Promise<Response> {
     const url = new URL(request.url);
 
-    // 1. Sitemap Handler
+    // 1. Robots.txt Handler (Standardized for Search=Yes, AI-Train=No)
+    if (url.pathname === '/robots.txt') {
+      const baseUrl = 'https://seo-i.app';
+      const robotsTxt = `User-agent: *
+Allow: /
+
+# Google Search - Allowed
+User-agent: Googlebot
+Allow: /
+
+# --- AI Training Block List ---
+# Google-Extended (Prevents Bard/Gemini training)
+User-agent: Google-Extended
+Disallow: /
+
+# GPTBot (Prevents ChatGPT training)
+User-agent: GPTBot
+Disallow: /
+
+# Common Crawl (Used by many LLMs for training)
+User-agent: CCBot
+Disallow: /
+
+# Anthropic (Claude)
+User-agent: anthropic-ai
+Disallow: /
+
+# Omgili (Social media mining)
+User-agent: Omgilibot
+Disallow: /
+
+# Facebook AI
+User-agent: FacebookBot
+Disallow: /
+
+Sitemap: ${baseUrl}/sitemap.xml`;
+
+      return new Response(robotsTxt, {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600'
+        }
+      });
+    }
+
+    // 2. Sitemap Handler
     if (url.pathname === '/sitemap.xml') {
       const baseUrl = 'https://seo-i.app';
       const sbUrl = env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
@@ -60,15 +105,15 @@ export default {
       });
     }
 
-    // 2. Static Asset Handler
+    // 3. Static Asset Handler
     if (url.pathname.includes('.')) {
       return env.ASSETS.fetch(request);
     }
 
-    // 3. Page Route Handler
+    // 4. Page Route Handler
     const response = await env.ASSETS.fetch(request);
 
-    // 4. SPA Fallback
+    // 5. SPA Fallback
     if (response.status === 404) {
       const indexRequest = new Request(new URL('/index.html', url.origin), {
         ...request,
