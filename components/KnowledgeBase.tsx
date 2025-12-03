@@ -1,9 +1,8 @@
 
-
 import React, { useState, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts';
-import { extractContentFromUrl, processUploadedFile } from '../services/geminiService.ts';
+import { processUploadedFile } from '../services/geminiService.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 
@@ -17,7 +16,7 @@ interface KnowledgeBaseProps {
   activeProfileId?: string | null; 
 }
 
-type InputTab = 'FILE' | 'URL' | 'TEXT';
+type InputTab = 'FILE' | 'TEXT';
 
 export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({ 
   sources, 
@@ -39,11 +38,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   // Inputs
   const [textInput, setTextInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
-  const [urlInput, setUrlInput] = useState('');
   
   // UI States
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
-  const [processingDetail, setProcessingDetail] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   
@@ -178,99 +175,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setTextInput('');
     setTitleInput('');
     clearError();
-  };
-
-  const handleUrlAdd = async () => {
-    const urls = urlInput.split(/[\n,]+/).map(u => u.trim()).filter(u => u);
-    
-    if (urls.length === 0) {
-      setErrorMessage("URL을 입력해주세요.");
-      return;
-    }
-    
-    if (isStorageFull) {
-       setErrorMessage(`저장 용량이 가득 찼습니다. 소스를 삭제하거나 플랜을 업그레이드하세요.`);
-       return;
-    }
-    
-    setErrorMessage(null);
-    const failedUrls: string[] = [];
-    let processedCount = 0;
-
-    setUrlInput('');
-
-    for (const url of urls) {
-       const isYouTube = url.includes('youtube') || url.includes('youtu.be');
-       
-       if (isYouTube) {
-          notify('info', '영상 분석이 백그라운드에서 시작되었습니다. 완료되면 알림을 보내드립니다.');
-          
-          extractContentFromUrl(url, category, undefined)
-            .then(({ title, content, links }) => {
-                if (!checkStorageLimit(new Blob([content]).size)) {
-                   notify('error', '용량 부족으로 영상 분석 결과를 저장하지 못했습니다.');
-                   return;
-                }
-                const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
-                onAddSource({
-                  id: newId,
-                  title: title || url,
-                  content: content,
-                  type: 'url',
-                  category: category,
-                  dateAdded: Date.now(),
-                  metadata: { url: url, links, profileId: activeProfileId }
-                });
-                notify('success', `영상 분석 완료: ${title}`);
-            })
-            .catch(err => {
-               console.error(`Background processing failed for ${url}`, err);
-               notify('error', `영상 분석 실패: ${url}`);
-            });
-            
-       } else {
-          setProcessingStatus(`URL 분석 중... (${processedCount + 1}/${urls.length})`);
-          setProcessingDetail(url);
-          try {
-            const { title, content, links } = await extractContentFromUrl(
-               url, 
-               category, 
-               (progressMsg) => setProcessingStatus(progressMsg)
-            );
-            
-            if (!checkStorageLimit(new Blob([content]).size)) {
-               throw new Error("STORAGE_LIMIT_EXCEEDED");
-            }
-
-            const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString() + Math.random().toString(36).substring(2, 5);
-            onAddSource({
-              id: newId,
-              title: title || url,
-              content: content,
-              type: 'url',
-              category: category,
-              dateAdded: Date.now(),
-              metadata: { url: url, links, profileId: activeProfileId }
-            });
-          } catch (error: any) {
-            console.error(`Failed to process ${url}:`, error);
-            if (error.message === "STORAGE_LIMIT_EXCEEDED") {
-               setErrorMessage("저장 용량이 부족합니다.");
-               break; // Stop processing
-            }
-            failedUrls.push(url);
-          }
-       }
-       processedCount++;
-    }
-
-    setProcessingStatus(null);
-    setProcessingDetail(null);
-    
-    if (failedUrls.length > 0) {
-      setErrorMessage(`${failedUrls.length}개의 URL 처리 실패: ${failedUrls.join(', ')}`);
-      setUrlInput(failedUrls.join('\n'));
-    }
   };
 
   const processFiles = async (files: FileList | File[]) => {
@@ -442,12 +346,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 파일 업로드
               </button>
               <button 
-                onClick={() => setActiveTab('URL')}
-                className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'URL' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
-              >
-                URL 분석
-              </button>
-              <button 
                 onClick={() => setActiveTab('TEXT')}
                 className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'TEXT' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
               >
@@ -477,44 +375,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                         <p className="text-[10px] text-slate-500 mt-1">PDF, Word, PPT, JSON, 이미지 (최대 10MB)</p>
                       </div>
                     </div>
-                </div>
-              )}
-
-              {/* 2. URL Input */}
-              {activeTab === 'URL' && (
-                <div className={`relative bg-white rounded-xl transition-all h-full flex flex-col`}>
-                   {processingStatus && (
-                      <div className="absolute inset-0 bg-white/95 z-20 rounded-xl flex flex-col items-center justify-center text-center p-4">
-                         <span className="animate-spin w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full mb-2"></span>
-                         <span className="text-xs font-bold text-brand-sage">{processingStatus}</span>
-                         {processingDetail && (
-                            <span className="text-[10px] text-slate-400 mt-1 max-w-full truncate px-4">{processingDetail}</span>
-                         )}
-                      </div>
-                   )}
-                   
-                   <div className="flex flex-col gap-2">
-                      <textarea 
-                          placeholder={isStorageFull ? "저장 용량이 부족합니다." : "URL을 입력하세요 (줄바꿈으로 여러 개 입력 가능)"} 
-                          value={urlInput} 
-                          onChange={(e) => setUrlInput(e.target.value)} 
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:ring-1 focus:ring-brand-black focus:outline-none resize-none h-24 placeholder:text-slate-400"
-                          disabled={isStorageFull}
-                      />
-                      <div className="flex justify-between items-center">
-                         <div className="flex gap-2 text-[10px] text-slate-400">
-                            <span className="flex items-center gap-1">📺 YouTube</span>
-                            <span className="flex items-center gap-1">📝 Blog/News</span>
-                         </div>
-                         <button 
-                            onClick={handleUrlAdd} 
-                            disabled={!urlInput.trim() || !!processingStatus || isStorageFull}
-                            className="px-4 py-2 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                         >
-                            분석 및 추가
-                         </button>
-                      </div>
-                   </div>
                 </div>
               )}
 
