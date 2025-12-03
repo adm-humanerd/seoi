@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -9,163 +10,259 @@ export const FeaturesPage: React.FC = () => {
       
       <main>
         {/* Hero Section */}
-        <section className="pt-20 pb-20 px-6 max-w-7xl mx-auto text-center">
-          <h1 className="text-4xl md:text-6xl font-extrabold text-brand-black mb-8 leading-tight">
-            단순한 글쓰기 도구가 아닙니다.<br/>
-            <span className="text-brand-sage">당신의 디지털 트윈(Digital Twin)</span>입니다.
+        <section className="pt-32 pb-24 px-6 max-w-7xl mx-auto text-center border-b border-slate-100">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-50 text-slate-500 font-bold text-xs mb-8 border border-slate-200">
+             Technical Deep Dive
+          </div>
+          <h1 className="text-5xl md:text-7xl font-extrabold text-brand-black mb-8 leading-[1.1]">
+            기술로 구현된<br/>
+            <span className="text-brand-sage">디지털 불완전성(Imperfection)</span>
           </h1>
-          <p className="text-xl text-slate-600 max-w-3xl mx-auto mb-12 leading-relaxed">
-            SEO-i는 당신이 과거에 썼던 글을 분석하여 문체, 어조, 선호하는 단어까지 학습합니다.<br className="hidden md:block"/>
-            나보다 더 나처럼 쓰는 AI 파트너를 경험해보세요.
+          <p className="text-xl md:text-2xl text-slate-600 max-w-3xl mx-auto mb-12 leading-relaxed">
+            사람의 글은 완벽하지 않습니다. 그 '결함'이 바로 인간다움의 증거입니다.<br className="hidden md:block"/>
+            SEO-i는 고차원 벡터 공간에서 당신만의 <strong>언어적 지문(Linguistic Fingerprint)</strong>을 찾아냅니다.
           </p>
         </section>
 
-        {/* Feature 1: Style Analysis */}
-        <section className="py-20 bg-brand-light/30 border-y border-slate-100">
-          <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+        {/* Feature 1: Stochastic Variance Engine */}
+        <section className="py-32 bg-white">
+          <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-20 items-center">
             <div className="order-2 md:order-1">
-               <div className="bg-white p-6 rounded-2xl shadow-xl border border-slate-100 relative">
-                  {/* Visual Representation of Style Analysis */}
-                  <div className="space-y-4">
-                     <div className="flex items-center gap-3 p-3 bg-brand-light/50 rounded-lg border border-brand-sage/20">
-                        <div className="w-8 h-8 rounded-full bg-brand-sage flex items-center justify-center text-white text-xs font-bold">DNA</div>
-                        <div className="flex-1">
-                           <div className="h-2 w-24 bg-slate-200 rounded mb-1"></div>
-                           <div className="h-2 w-16 bg-slate-200 rounded"></div>
+               <div className="bg-slate-50 p-8 lg:p-12 rounded-[2.5rem] shadow-xl border border-slate-200 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-brand-sage/10 rounded-full blur-3xl"></div>
+                  
+                  {/* Visual: Technical Analysis */}
+                  <div className="relative z-10 space-y-8">
+                     <div className="flex items-center gap-4 border-b border-slate-200 pb-6">
+                        <div className="w-12 h-12 rounded-xl bg-brand-black text-white flex items-center justify-center font-bold font-mono text-lg shadow-lg">V2</div>
+                        <div>
+                           <div className="text-xs font-bold text-slate-400 uppercase tracking-wide">Analysis Output</div>
+                           <div className="text-lg font-bold text-slate-800">Variance Parameters</div>
                         </div>
-                        <span className="text-xs font-bold text-brand-sage">분석 완료</span>
                      </div>
-                     <div className="grid grid-cols-2 gap-2">
-                        <div className="p-3 bg-slate-50 rounded border border-slate-100">
-                           <div className="text-xs text-slate-400 mb-1">Tone</div>
-                           <div className="font-bold text-brand-black">#전문적인 #차분한</div>
+                     
+                     <div className="grid grid-cols-1 gap-4 font-mono text-sm">
+                        {/* Parameter 1 */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                           <div>
+                              <div className="text-[10px] text-slate-400 font-bold uppercase mb-1">Start Pattern Bias</div>
+                              <div className="font-bold text-brand-black">Conjunction_Skip</div>
+                           </div>
+                           <div className="text-right">
+                              <div className="text-xl font-bold text-brand-sage">85%</div>
+                              <div className="text-[9px] text-slate-400">High Variance</div>
+                           </div>
                         </div>
-                        <div className="p-3 bg-slate-50 rounded border border-slate-100">
-                           <div className="text-xs text-slate-400 mb-1">Structure</div>
-                           <div className="font-bold text-brand-black">두괄식, 간결체</div>
+                        {/* Parameter 2 */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                           <div>
+                              <div className="text-[10px] text-slate-400 font-bold uppercase mb-1">Syntactic Quirk</div>
+                              <div className="font-bold text-brand-black">Parenthetical_Injection</div>
+                           </div>
+                           <div className="text-right">
+                              <div className="text-xl font-bold text-blue-600">High</div>
+                              <div className="text-[9px] text-slate-400">Frequency</div>
+                           </div>
+                        </div>
+                        {/* Parameter 3 */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                           <div>
+                              <div className="text-[10px] text-slate-400 font-bold uppercase mb-1">Entropy Score</div>
+                              <div className="font-bold text-brand-black">Sentence_Length_StdDev</div>
+                           </div>
+                           <div className="text-right">
+                              <div className="text-xl font-bold text-red-500">0.92</div>
+                              <div className="text-[9px] text-slate-400">Irregular</div>
+                           </div>
                         </div>
                      </div>
                   </div>
                </div>
             </div>
+            
             <div className="order-1 md:order-2">
-              <h2 className="text-3xl font-bold text-brand-black mb-4">
-                1. 스타일 복제 (Style Cloning)
+              <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
+              <h2 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6 leading-tight">
+                Stochastic Variance Engine<br/>
+                (확률적 변칙 엔진)
               </h2>
-              <p className="text-slate-600 text-lg leading-relaxed mb-6">
-                AI에게 "친절하게 써줘"라고 명령하는 것으로는 부족합니다.
-                SEO-i는 당신이 작성했던 기존 콘텐츠(블로그, SNS 등)를 분석하여
-                고유의 <strong>Tone & Manner</strong>를 추출합니다.
+              <p className="text-slate-600 text-lg leading-relaxed mb-8">
+                SEO-i는 텍스트 생성 과정에서 **Temperature(창의성)**와 **Top-K(단어 선택 범위)** 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
               </p>
-              <ul className="space-y-3">
-                <li className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-brand-sage" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
-                  <span className="text-slate-700">문장 호흡 및 어미 처리 자동 반영</span>
+              <ul className="space-y-6">
+                <li className="flex items-start gap-4">
+                  <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
+                  <div>
+                    <strong className="block text-xl text-slate-800 mb-1">Burstiness Tuning (문장 호흡 제어)</strong>
+                    <span className="text-slate-600">단문과 장문을 불규칙하게 교차 배치하여 기계적인 리듬을 파괴합니다.</span>
+                  </div>
                 </li>
-                <li className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-brand-sage" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
-                  <span className="text-slate-700">자주 사용하는 전문 용어 및 어휘 습득</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <svg className="w-5 h-5 text-brand-sage" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
-                  <span className="text-slate-700">시간이 지날수록 더 정교해지는 개인화 모델</span>
+                <li className="flex items-start gap-4">
+                  <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
+                  <div>
+                    <strong className="block text-xl text-slate-800 mb-1">Entropy Injection (엔트로피 주입)</strong>
+                    <span className="text-slate-600">가장 확률 높은 단어가 아닌, 당신이 자주 쓰는 '의외의 단어'를 선택하도록 유도합니다.</span>
+                  </div>
                 </li>
               </ul>
             </div>
           </div>
         </section>
 
-        {/* Feature 2: Knowledge Grounding */}
-        <section className="py-20">
-          <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+        {/* Feature 2: Contextual Anchoring */}
+        <section className="py-32 bg-slate-50 border-y border-slate-200">
+          <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-20 items-center">
             <div>
-              <h2 className="text-3xl font-bold text-brand-black mb-4">
-                2. 팩트 기반 생성 (Grounding)
+              <div className="inline-block px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-6 font-mono border border-blue-200">Technology 02</div>
+              <h2 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6 leading-tight">
+                Contextual Anchoring<br/>
+                (맥락 앵커링)
               </h2>
-              <p className="text-slate-600 text-lg leading-relaxed mb-6">
-                할루시네이션(거짓 정보 생성) 없는 글쓰기를 경험하세요.
-                참고하고 싶은 자료를 업로드하면, AI가 해당 내용을 기반으로 글을 작성합니다.
+              <p className="text-slate-600 text-lg leading-relaxed mb-8">
+                일반적인 프롬프트 엔지니어링은 AI에게 '역할'만 부여합니다. <br/>
+                SEO-i는 **Hard Constraint(강제 제약 조건)**를 통해 사용자의 구체적 경험(Episode)을 생성 과정의 최상위 우선순위(Anchor)로 고정합니다.
               </p>
-              <div className="grid grid-cols-2 gap-4">
-                 <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
-                    <div className="font-bold text-brand-black mb-1">📄 문서 업로드</div>
-                    <p className="text-sm text-slate-500">PDF, DOCX, PPTX 등 기존 자료를 지식 베이스로 활용</p>
-                 </div>
-                 <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
-                    <div className="font-bold text-brand-black mb-1">🔗 URL 분석</div>
-                    <p className="text-sm text-slate-500">웹페이지 및 유튜브 영상 내용을 실시간으로 참조</p>
-                 </div>
+              
+              <div className="p-6 bg-white border-l-4 border-blue-500 rounded-r-2xl shadow-sm">
+                 <p className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                    System Logic
+                 </p>
+                 <code className="text-xs md:text-sm text-slate-600 block bg-slate-50 p-4 rounded-xl border border-slate-200 font-mono leading-relaxed">
+                    IF input contains 'experience_data':<br/>
+                    &nbsp;&nbsp;SET constraint_weight = 1.0 (Max)<br/>
+                    &nbsp;&nbsp;INJECT into First_Paragraph<br/>
+                    &nbsp;&nbsp;<span className="text-red-500">SUPPRESS generic_intro_generation</span>
+                 </code>
               </div>
             </div>
-            <div className="relative">
-               <div className="absolute inset-0 bg-brand-sage/10 blur-3xl rounded-full"></div>
-               <div className="relative bg-white p-6 rounded-2xl shadow-xl border border-slate-100">
-                  <div className="flex items-center gap-3 mb-4 border-b border-slate-100 pb-3">
-                     <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center text-brand-red">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                     </div>
-                     <div>
-                        <div className="text-sm font-bold text-brand-black">2024_Q1_Report.pdf</div>
-                        <div className="text-xs text-brand-sage">지식 소스 연동됨</div>
-                     </div>
+            
+            <div className="relative h-full min-h-[400px] flex items-center justify-center">
+               {/* Abstract Visual for Anchoring */}
+               <div className="relative w-80 h-80">
+                  {/* Orbit Rings */}
+                  <div className="absolute inset-0 border border-blue-200 rounded-full opacity-50 animate-[spin_10s_linear_infinite]"></div>
+                  <div className="absolute inset-8 border border-blue-200 rounded-full opacity-50 animate-[spin_15s_linear_infinite_reverse]"></div>
+                  
+                  {/* Core Node */}
+                  <div className="absolute inset-0 m-auto w-32 h-32 bg-white rounded-full border-4 border-blue-500 shadow-[0_0_40px_rgba(59,130,246,0.2)] flex flex-col items-center justify-center text-center z-10">
+                     <span className="text-3xl mb-1">⚓️</span>
+                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Anchor</span>
                   </div>
-                  <div className="bg-slate-50 p-4 rounded text-sm text-slate-700 leading-relaxed">
-                     "<span className="bg-yellow-100 font-bold">2024년 1분기 보고서</span>에 따르면, 매출은 전분기 대비 15% 성장했습니다..."
-                     <div className="mt-2 text-xs text-slate-400 text-right">출처 기반 자동 생성</div>
+
+                  {/* Satellite Nodes */}
+                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-white px-4 py-2 rounded-lg shadow-lg border border-slate-200 flex items-center gap-2 animate-bounce">
+                     <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                     <span className="text-xs font-bold text-slate-600">Generic Intro Blocked</span>
+                  </div>
+                  
+                  <div className="absolute bottom-4 right-0 bg-white px-4 py-2 rounded-lg shadow-lg border border-slate-200 flex items-center gap-2">
+                     <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                     <span className="text-xs font-bold text-slate-600">Experience Hook</span>
                   </div>
                </div>
             </div>
           </div>
         </section>
 
-        {/* Feature 3: Multi-Format */}
-        <section className="py-20 bg-brand-black text-white">
-          <div className="max-w-7xl mx-auto px-6 text-center">
-            <h2 className="text-3xl font-bold mb-4">
-              3. 원 소스 멀티 유즈 (OSMU)
-            </h2>
-            <p className="text-slate-300 text-lg mb-12 max-w-2xl mx-auto">
-              하나의 아이디어로 모든 채널을 장악하세요. <br/>
-              블로그 글을 인스타그램 피드로, 유튜브 대본으로 즉시 변환합니다.
-            </p>
+        {/* Feature 3: Multi-Format Transformation */}
+        <section className="py-32 bg-brand-black text-white">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center mb-20">
+               <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">Technology 03</div>
+               <h2 className="text-4xl md:text-5xl font-extrabold mb-6">
+                 Adaptive Format Transformation
+               </h2>
+               <p className="text-slate-300 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+                 OSMU(One Source Multi Use)를 위한 지능형 포맷 변환 알고리즘.<br/>
+                 Core Message는 유지하되, 플랫폼별 최적의 구조로 **재배열(Rearrange)**합니다.
+               </p>
+            </div>
             
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
                {[
-                  { icon: "📝", title: "Blog Post", desc: "SEO 최적화된 긴 글" },
-                  { icon: "📸", title: "Instagram", desc: "감성적인 캡션 + 해시태그" },
-                  { icon: "💼", title: "LinkedIn", desc: "전문적인 비즈니스 인사이트" },
-                  { icon: "🎬", title: "YouTube", desc: "자연스러운 구어체 대본" }
+                  { icon: "📝", title: "Blog Post", desc: "SEO-Optimized Structure with H-tags", color: "bg-orange-500" },
+                  { icon: "📸", title: "Instagram", desc: "Visual-First Hook & Hashtag Clusters", color: "bg-pink-500" },
+                  { icon: "💼", title: "LinkedIn", desc: "Professional Insight & Networking Tone", color: "bg-blue-600" },
+                  { icon: "🎬", title: "YouTube", desc: "Spoken Script Format with Visual Cues", color: "bg-red-600" }
                ].map((item, idx) => (
-                  <div key={idx} className="bg-white/10 backdrop-blur-sm border border-white/10 p-6 rounded-xl hover:bg-white/20 transition-colors">
-                     <div className="text-4xl mb-3">{item.icon}</div>
-                     <h3 className="font-bold text-lg mb-1">{item.title}</h3>
-                     <p className="text-xs text-slate-400">{item.desc}</p>
+                  <div key={idx} className="bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-3xl hover:bg-white/10 transition-all cursor-default group hover:-translate-y-2">
+                     <div className={`w-14 h-14 rounded-2xl ${item.color} flex items-center justify-center text-3xl mb-6 shadow-lg group-hover:scale-110 transition-transform`}>{item.icon}</div>
+                     <h3 className="font-bold text-xl mb-3">{item.title}</h3>
+                     <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
                   </div>
                ))}
             </div>
           </div>
         </section>
 
+        {/* Tech Specs Table */}
+        <section className="py-32 bg-white">
+           <div className="max-w-5xl mx-auto px-6">
+              <h2 className="text-3xl font-extrabold text-brand-black mb-12 text-center">System Architecture Specs</h2>
+              
+              <div className="overflow-hidden border border-slate-200 rounded-2xl shadow-sm">
+                 <table className="w-full text-left text-sm text-slate-600">
+                    <thead className="bg-slate-50 text-slate-800 font-bold uppercase text-xs">
+                       <tr>
+                          <th className="px-6 py-4 border-b border-slate-200">Component</th>
+                          <th className="px-6 py-4 border-b border-slate-200">Specification</th>
+                          <th className="px-6 py-4 border-b border-slate-200 hidden md:table-cell">Details</th>
+                       </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                       <tr className="hover:bg-slate-50/50">
+                          <td className="px-6 py-4 font-bold text-brand-black">Base Model</td>
+                          <td className="px-6 py-4">Gemini 1.5 Pro / Flash</td>
+                          <td className="px-6 py-4 hidden md:table-cell text-xs">1M Context Window, High Reasoning</td>
+                       </tr>
+                       <tr className="hover:bg-slate-50/50">
+                          <td className="px-6 py-4 font-bold text-brand-black">Embedding</td>
+                          <td className="px-6 py-4">High-Dimensional Vector</td>
+                          <td className="px-6 py-4 hidden md:table-cell text-xs">Captures semantic nuance & tone</td>
+                       </tr>
+                       <tr className="hover:bg-slate-50/50">
+                          <td className="px-6 py-4 font-bold text-brand-black">Style Learning</td>
+                          <td className="px-6 py-4">Few-Shot Prompting + RAG</td>
+                          <td className="px-6 py-4 hidden md:table-cell text-xs">Real-time adaptation without fine-tuning lag</td>
+                       </tr>
+                       <tr className="hover:bg-slate-50/50">
+                          <td className="px-6 py-4 font-bold text-brand-black">Latency</td>
+                          <td className="px-6 py-4 text-green-600 font-bold">~1.5s (Time to First Token)</td>
+                          <td className="px-6 py-4 hidden md:table-cell text-xs">Optimized for interactive drafting</td>
+                       </tr>
+                       <tr className="hover:bg-slate-50/50">
+                          <td className="px-6 py-4 font-bold text-brand-black">Security</td>
+                          <td className="px-6 py-4">AES-256 Encryption</td>
+                          <td className="px-6 py-4 hidden md:table-cell text-xs">Local Key Storage, No Data Training</td>
+                       </tr>
+                    </tbody>
+                 </table>
+              </div>
+           </div>
+        </section>
+
         {/* CTA Section */}
-        <section className="py-24 text-center px-6">
-          <h2 className="text-3xl md:text-4xl font-extrabold text-brand-black mb-6">
-            내 스타일을 가진 AI, 지금 만나보세요.
+        <section className="py-32 text-center px-6 bg-slate-50 border-t border-slate-200">
+          <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-8 leading-tight">
+            기술적으로 가장 완벽한,<br/>
+            가장 인간적인 글쓰기.
           </h2>
-          <p className="text-slate-600 mb-10 text-lg">
-            14일간 무료로 모든 기능을 체험하실 수 있습니다.
+          <p className="text-slate-600 mb-12 text-lg md:text-xl">
+            14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.
           </p>
-          <div className="flex justify-center gap-4">
+          <div className="flex flex-col sm:flex-row justify-center gap-4">
              <Link 
                to="/login"
-               className="px-8 py-4 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1"
+               className="px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1"
              >
-               무료로 시작하기
+               Start Free Trial
              </Link>
              <Link 
                to="/pricing"
-               className="px-8 py-4 bg-white border border-slate-300 text-brand-black text-lg font-bold rounded-full hover:bg-slate-50 transition-all"
+               className="px-10 py-5 bg-white border border-slate-300 text-brand-black text-lg font-bold rounded-full hover:bg-slate-50 transition-all shadow-sm hover:shadow-md"
              >
-               요금제 보기
+               View Pricing
              </Link>
           </div>
         </section>
