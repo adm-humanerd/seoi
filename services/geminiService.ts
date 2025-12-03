@@ -431,10 +431,10 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
     
     Return a JSON array of objects with 'id', 'title', and 'description' for each chapter.
     
-    [IMPORTANT RULES]
-    1. 'title': Must be a short, single-line heading (e.g., "1. Introduction"). Do NOT include the detailed content here.
-    2. 'description': Must contain the detailed points, bullet points, or summary of what to write in this chapter.
-    3. Ensure 'title' and 'description' are distinct and separate.
+    [STRICT FORMATTING RULES]
+    1. 'title': SHORT heading only (e.g., "1. Introduction"). ABSOLUTELY NO content or summaries in this field.
+    2. 'description': Detailed bullet points and content instructions go here.
+    3. DO NOT merge title and description.
   `;
 
   const response = await ai.models.generateContent({
@@ -448,8 +448,8 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
           type: Type.OBJECT,
           properties: {
             id: { type: Type.STRING },
-            title: { type: Type.STRING },
-            description: { type: Type.STRING }
+            title: { type: Type.STRING, description: "Short single-line title ONLY." },
+            description: { type: Type.STRING, description: "Detailed content instructions." }
           }
         }
       }
@@ -460,19 +460,25 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
 
   // Post-processing to fix "title containing description" issue
   return parsed.map((item: any) => {
-    // If title has newlines, it likely contains the description merged by the model
-    if (item.title && typeof item.title === 'string' && item.title.includes('\n')) {
-      const parts = item.title.split('\n');
-      const realTitle = parts[0].trim();
-      const leakedDescription = parts.slice(1).join('\n').trim();
+    let finalTitle = item.title;
+    let finalDesc = item.description;
+
+    // Check for newlines in title
+    if (finalTitle && (finalTitle.includes('\n') || finalTitle.includes('\r'))) {
+      const parts = finalTitle.split(/[\r\n]+/);
+      finalTitle = parts[0].trim(); // Keep first line as title
+      const extraDesc = parts.slice(1).join('\n').trim(); // Rest goes to description
       
-      return {
-        ...item,
-        title: realTitle,
-        description: item.description ? `${leakedDescription}\n${item.description}` : leakedDescription
-      };
+      if (extraDesc) {
+        finalDesc = finalDesc ? `${extraDesc}\n${finalDesc}` : extraDesc;
+      }
     }
-    return item;
+
+    return {
+      ...item,
+      title: finalTitle,
+      description: finalDesc
+    };
   });
 };
 
