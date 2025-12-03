@@ -197,7 +197,7 @@ export const FeaturesPage: React.FC = () => {
         </section>
 
         {/* Tech Specs Table */}
-        <section className="py-32 bg-white">
+        <section className="py-32 bg-white border-b border-slate-100">
            <div className="max-w-5xl mx-auto px-6">
               <h2 className="text-3xl font-extrabold text-brand-black mb-12 text-center">System Architecture Specs</h2>
               
@@ -242,8 +242,32 @@ export const FeaturesPage: React.FC = () => {
            </div>
         </section>
 
+        {/* Security & Privacy (New Section) */}
+        <section className="py-24 bg-slate-50">
+           <div className="max-w-4xl mx-auto px-6 text-center">
+              <h2 className="text-2xl md:text-3xl font-extrabold text-brand-black mb-10">Data Security & Privacy</h2>
+              <div className="grid md:grid-cols-3 gap-8">
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <div className="text-3xl mb-4">🔒</div>
+                    <h3 className="font-bold text-lg mb-2">Zero Data Training</h3>
+                    <p className="text-sm text-slate-500">입력하신 모든 데이터는 AI 학습에 절대 사용되지 않습니다. (API Privacy Policy 준수)</p>
+                 </div>
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <div className="text-3xl mb-4">🔑</div>
+                    <h3 className="font-bold text-lg mb-2">Local Key Storage</h3>
+                    <p className="text-sm text-slate-500">API Key는 브라우저 로컬 스토리지에 암호화되어 저장되며 서버로 전송되지 않습니다.</p>
+                 </div>
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <div className="text-3xl mb-4">🗑️</div>
+                    <h3 className="font-bold text-lg mb-2">Auto Wipe Policy</h3>
+                    <p className="text-sm text-slate-500">구독 만료 후 일정 기간(7일 유예)이 지나면 모든 사용자 데이터는 영구 삭제됩니다.</p>
+                 </div>
+              </div>
+           </div>
+        </section>
+
         {/* CTA Section */}
-        <section className="py-32 text-center px-6 bg-slate-50 border-t border-slate-200">
+        <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
           <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-8 leading-tight">
             기술적으로 가장 완벽한,<br/>
             가장 인간적인 글쓰기.

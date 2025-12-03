@@ -1,5 +1,4 @@
 
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -270,6 +269,71 @@ export const PublicPricingPage: React.FC = () => {
           </div>
         </section>
 
+        {/* Feature Comparison Table (New Section) */}
+        <section className="py-20 bg-white border-t border-slate-100">
+           <div className="max-w-6xl mx-auto px-6">
+              <h2 className="text-2xl font-extrabold text-brand-black mb-12 text-center">기능 상세 비교</h2>
+              
+              <div className="overflow-x-auto">
+                 <table className="w-full text-sm text-left border-collapse min-w-[800px]">
+                    <thead>
+                       <tr className="border-b border-slate-200">
+                          <th className="py-4 px-6 font-bold text-slate-500 w-1/4">Feature</th>
+                          <th className="py-4 px-6 font-bold text-brand-black w-1/5">Personal</th>
+                          <th className="py-4 px-6 font-bold text-brand-sage w-1/5">Pro</th>
+                          <th className="py-4 px-6 font-bold text-brand-black w-1/5">Business</th>
+                          <th className="py-4 px-6 font-bold text-slate-500 w-1/5">Enterprise</th>
+                       </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                       <tr className="bg-slate-50/50">
+                          <td className="py-4 px-6 font-medium text-slate-700">Digital Twin Profiles</td>
+                          <td className="py-4 px-6">1개</td>
+                          <td className="py-4 px-6 font-bold text-brand-sage">3개</td>
+                          <td className="py-4 px-6">10개</td>
+                          <td className="py-4 px-6">무제한</td>
+                       </tr>
+                       <tr>
+                          <td className="py-4 px-6 font-medium text-slate-700">Monthly Generation</td>
+                          <td className="py-4 px-6">무제한</td>
+                          <td className="py-4 px-6 font-bold text-brand-sage">무제한</td>
+                          <td className="py-4 px-6">무제한</td>
+                          <td className="py-4 px-6">무제한</td>
+                       </tr>
+                       <tr className="bg-slate-50/50">
+                          <td className="py-4 px-6 font-medium text-slate-700">Knowledge Source Limit</td>
+                          <td className="py-4 px-6">100MB</td>
+                          <td className="py-4 px-6 font-bold text-brand-sage">500MB</td>
+                          <td className="py-4 px-6">2GB</td>
+                          <td className="py-4 px-6">Custom</td>
+                       </tr>
+                       <tr>
+                          <td className="py-4 px-6 font-medium text-slate-700">Style Analysis Depth</td>
+                          <td className="py-4 px-6">Standard</td>
+                          <td className="py-4 px-6 font-bold text-brand-sage">Deep (Variance)</td>
+                          <td className="py-4 px-6">Deep (Variance)</td>
+                          <td className="py-4 px-6">Custom Tuning</td>
+                       </tr>
+                       <tr className="bg-slate-50/50">
+                          <td className="py-4 px-6 font-medium text-slate-700">API Access</td>
+                          <td className="py-4 px-6 text-slate-300">-</td>
+                          <td className="py-4 px-6 text-slate-300">-</td>
+                          <td className="py-4 px-6 text-green-600 font-bold">✓ Included</td>
+                          <td className="py-4 px-6 text-green-600 font-bold">✓ Included</td>
+                       </tr>
+                       <tr>
+                          <td className="py-4 px-6 font-medium text-slate-700">Support Level</td>
+                          <td className="py-4 px-6">Email</td>
+                          <td className="py-4 px-6 font-bold text-brand-sage">Priority Email</td>
+                          <td className="py-4 px-6">Priority + Chat</td>
+                          <td className="py-4 px-6">Dedicated Manager</td>
+                       </tr>
+                    </tbody>
+                 </table>
+              </div>
+           </div>
+        </section>
+
         {/* FAQ Section */}
         <section className="py-20 bg-slate-50 border-t border-slate-200">
            <div className="max-w-3xl mx-auto px-6">
@@ -291,6 +355,12 @@ export const PublicPricingPage: React.FC = () => {
                     <h3 className="font-bold text-brand-black mb-2">Q. Business 플랜의 API는 어떻게 사용하나요?</h3>
                     <p className="text-sm text-slate-600">
                        Business 플랜 구독 시 발급되는 API Key를 통해 자사 시스템이나 워크플로우 툴(Zapier 등)에 SEO-i의 생성 기능을 연동할 수 있습니다. 자세한 문서는 구독 후 제공됩니다.
+                    </p>
+                 </div>
+                 <div className="bg-white p-6 rounded-xl border border-slate-200">
+                    <h3 className="font-bold text-brand-black mb-2">Q. '디지털 트윈' 개수 제한이 무엇인가요?</h3>
+                    <p className="text-sm text-slate-600">
+                       '디지털 트윈'은 각각 다른 문체와 지식을 가진 AI 페르소나입니다. 예를 들어, '블로그용(친근함)'과 '링크드인용(전문적)'으로 나누어 운영하려면 2개의 프로필 슬롯이 필요하므로 Pro 플랜이 적합합니다.
                     </p>
                  </div>
               </div>

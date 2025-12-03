@@ -28,7 +28,7 @@ export const ContactPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-12 items-start">
+          <div className="grid md:grid-cols-2 gap-12 items-start mb-20">
             
             {/* Contact Info */}
             <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100">
@@ -91,8 +91,39 @@ export const ContactPage: React.FC = () => {
                 </button>
               </form>
             </div>
-
           </div>
+
+          {/* Deployment Process Section (New) */}
+          <div className="border-t border-slate-200 pt-16">
+             <h2 className="text-2xl font-extrabold text-center mb-12">Enterprise 도입 프로세스</h2>
+             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div className="relative text-center">
+                   <div className="w-16 h-16 mx-auto bg-slate-100 rounded-full flex items-center justify-center text-xl font-bold mb-4 border border-slate-200">1</div>
+                   <h4 className="font-bold text-lg mb-2">요구사항 분석</h4>
+                   <p className="text-sm text-slate-500">팀 규모와 사용 목적에 맞는<br/>최적의 플랜을 컨설팅합니다.</p>
+                   {/* Connector Line */}
+                   <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-0.5 bg-slate-200 -z-10"></div>
+                </div>
+                <div className="relative text-center">
+                   <div className="w-16 h-16 mx-auto bg-slate-100 rounded-full flex items-center justify-center text-xl font-bold mb-4 border border-slate-200">2</div>
+                   <h4 className="font-bold text-lg mb-2">PoC (검증)</h4>
+                   <p className="text-sm text-slate-500">핵심 부서를 대상으로<br/>2주간 파일럿 테스트를 진행합니다.</p>
+                   <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-0.5 bg-slate-200 -z-10"></div>
+                </div>
+                <div className="relative text-center">
+                   <div className="w-16 h-16 mx-auto bg-brand-sage text-white rounded-full flex items-center justify-center text-xl font-bold mb-4 shadow-lg">3</div>
+                   <h4 className="font-bold text-lg mb-2">본 계약 및 구축</h4>
+                   <p className="text-sm text-slate-500">보안 규정 검토 후<br/>전사 라이선스를 발급합니다.</p>
+                   <div className="hidden md:block absolute top-8 left-[60%] w-[80%] h-0.5 bg-slate-200 -z-10"></div>
+                </div>
+                <div className="text-center">
+                   <div className="w-16 h-16 mx-auto bg-slate-100 rounded-full flex items-center justify-center text-xl font-bold mb-4 border border-slate-200">4</div>
+                   <h4 className="font-bold text-lg mb-2">온보딩 교육</h4>
+                   <p className="text-sm text-slate-500">임직원 대상 활용 교육 및<br/>전담 매니저 배정을 완료합니다.</p>
+                </div>
+             </div>
+          </div>
+
         </div>
       </main>
     </div>

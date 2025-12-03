@@ -226,7 +226,7 @@ export const LandingPage: React.FC = () => {
            {/* Input Simulation */}
            <div className="max-w-3xl mx-auto mb-16">
               <div className="inline-flex items-center gap-2 bg-slate-50 px-8 py-4 rounded-2xl border border-slate-200 shadow-inner w-full">
-                 <span className="text-sm font-bold text-slate-400 uppercase shrink-0 font-mono">Input_Topic ></span>
+                 <span className="text-sm font-bold text-slate-400 uppercase shrink-0 font-mono">Input_Topic &gt;</span>
                  <span className="text-xl md:text-2xl font-bold text-brand-black flex-1 text-left truncate font-mono">
                    {typedTopic}
                    <span className="animate-pulse ml-0.5 text-brand-sage">_</span>
