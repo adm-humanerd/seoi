@@ -84,22 +84,33 @@ const Dashboard: React.FC = () => {
     }
   }, [location]);
 
-  // One-time Update Notification (Level 5 Variance)
+  // Legacy Profile Re-analysis Prompt (Updated Logic)
+  // Checks if the ACTIVE profile has legacy analysis data and prompts update exactly once.
   useEffect(() => {
-    const UPDATE_KEY = 'seoi_update_notice_v2_reanalyze';
-    // Check if user has already seen this specific update notice
-    if (!localStorage.getItem(UPDATE_KEY)) {
-       const timer = setTimeout(() => {
-          notify(
-            'info', 
-            "✨ [업데이트] 더 자연스러운 '휴먼 터치' 엔진이 적용되었습니다! 새로운 기능을 사용하려면 '스타일 DNA' 메뉴에서 [재분석]을 진행해주세요.", 
-            8000
-          );
-          localStorage.setItem(UPDATE_KEY, 'true');
-       }, 2000); // Delay slightly to not conflict with login success messages
-       return () => clearTimeout(timer);
+    if (!activeProfileId || !user?.id || profiles.length === 0) return;
+
+    const profile = profiles.find(p => p.id === activeProfileId);
+    
+    // 1. Must be already analyzed (Excludes new profiles)
+    // 2. Must be missing the new 'traits' data (Legacy indicator)
+    if (profile && profile.analyzedAt && !profile.deepAnalysis?.traits) {
+       const storageKey = `seoi_reanalyze_prompt_${user.id}_${profile.id}`;
+       const hasNotified = localStorage.getItem(storageKey);
+
+       if (!hasNotified) {
+          // Delay slightly to ensure UI is settled
+          const timer = setTimeout(() => {
+             notify(
+               'info', 
+               `📢 [업데이트] '${profile.name}'의 성향 분석 엔진이 업그레이드되었습니다. 정확한 그래프 확인을 위해 '스타일 DNA'에서 [재분석]을 진행해주세요.`, 
+               10000
+             );
+             localStorage.setItem(storageKey, 'true');
+          }, 1500);
+          return () => clearTimeout(timer);
+       }
     }
-  }, [notify]);
+  }, [activeProfileId, profiles, user?.id, notify]);
 
   useEffect(() => {
     initPaddleService();
