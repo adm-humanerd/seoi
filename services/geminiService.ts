@@ -207,7 +207,7 @@ export const analyzeStyle = async (
 ): Promise<Partial<DigitalTwinProfile>> => {
   const ai = getGenAI();
   
-  // Combine sources (Limit total context to avoid overload, though Gemini 2.5 has huge context)
+  // Combine sources (Limit total context)
   const combinedText = sources
     .map(s => `[Source: ${s.title}]\n${s.content.substring(0, 10000)}`)
     .join("\n\n");
@@ -220,230 +220,180 @@ export const analyzeStyle = async (
       Analyze the following text samples to extract the author's writing style.
       Focus on Tone, Signature Keywords, Sentence Structure habits, and Target Audience.
       
-      Output JSON format.
+      Output JSON format with these exact keys:
+      - tone: array of strings (e.g. ["Professional", "Witty"])
+      - keywords: array of strings
+      - sentenceStructure: string
+      - targetAudience: string
+      - analysisRaw: string (A summary of the style in KOREAN)
+
+      IMPORTANT: The 'analysisRaw', 'sentenceStructure', and 'targetAudience' values MUST be in KOREAN to support the dashboard UI.
     `;
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: [prompt, combinedText],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            name: { type: Type.STRING, description: "Suggested persona name (e.g. 'Professional Analyst')" },
-            tone: { type: Type.ARRAY, items: { type: Type.STRING } },
-            keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-            sentenceStructure: { type: Type.STRING },
-            targetAudience: { type: Type.STRING },
-            analysisRaw: { type: Type.STRING, description: "A summary of the style in Korean." }
-          }
-        }
-      }
+      contents: `${prompt}\n\n[TEXT SAMPLES]:\n${combinedText}`,
+      config: { responseMimeType: "application/json" }
     });
 
-    const data = JSON.parse(response.text || "{}");
-    return {
-      ...data,
-      analyzedAt: Date.now()
-    };
+    return JSON.parse(response.text || "{}");
   }
 
   // --- DEEP ANALYSIS (Pro / Business) ---
-  // Level 5 Variance Analysis
-  const prompt = `
-    You are an expert computational linguist. Perform a Deep 5-Level Variance Analysis on the provided text samples to create a 'Digital Twin' profile.
+  const systemPrompt = `
+    You are a Linguistic Anthropologist.
+    Analyze the provided text to extract the "Digital Twin DNA".
     
-    Analyze:
-    1. Core Identity (Values, Worldview)
-    2. Expression Style (Tone, Diction Complexity)
-    3. Structural Patterns (Logic flow, Narrative arcs)
-    4. Contextual Adaptability
-    5. Variance & Imperfections (Human quirks, specific sentence ending habits, breathing/rhythm irregularities)
+    Output JSON with this schema:
+    {
+      "level1_core": { "coreValues": [], "worldview": "", "selfConcept": "" },
+      "level2_style": { "tone": { "attitude": "", "engagement": "" }, "diction": { "complexity": "", "preferredSemantics": [] }, "rhythm": "" },
+      "level3_structure": { "logic": "", "narrative": "", "persuasion": [] },
+      "level4_context": { "situationalAdaptability": "", "audienceDesign": "" },
+      "level5_variance": { "sentenceBreathing": "", "endingHabits": [], "startPatterns": "", "humanQuirks": [] },
+      "name": "Suggested Persona Name",
+      "tone": [],
+      "keywords": [],
+      "sentenceStructure": "",
+      "targetAudience": "",
+      "analysisRaw": "Summary of this profile's writing style in KOREAN"
+    }
 
-    Output strictly in the defined JSON schema.
+    IMPORTANT: All string descriptions (analysisRaw, sentenceStructure, etc.) MUST be written in KOREAN for UI compatibility.
   `;
 
-  // Complex Schema Definition
-  const deepSchema: Schema = {
-    type: Type.OBJECT,
-    properties: {
-      name: { type: Type.STRING },
-      tone: { type: Type.ARRAY, items: { type: Type.STRING } },
-      keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-      sentenceStructure: { type: Type.STRING },
-      targetAudience: { type: Type.STRING },
-      analysisRaw: { type: Type.STRING },
-      deepAnalysis: {
-        type: Type.OBJECT,
-        properties: {
-          level1_core: {
-            type: Type.OBJECT,
-            properties: {
-              coreValues: { type: Type.ARRAY, items: { type: Type.STRING } },
-              worldview: { type: Type.STRING },
-              selfConcept: { type: Type.STRING }
-            }
-          },
-          level2_style: {
-            type: Type.OBJECT,
-            properties: {
-              tone: { 
-                type: Type.OBJECT,
-                properties: { attitude: { type: Type.STRING }, engagement: { type: Type.STRING } }
-              },
-              diction: {
-                type: Type.OBJECT,
-                properties: { complexity: { type: Type.STRING }, preferredSemantics: { type: Type.ARRAY, items: { type: Type.STRING } } }
-              },
-              rhythm: { type: Type.STRING }
-            }
-          },
-          level3_structure: {
-            type: Type.OBJECT,
-            properties: {
-              logic: { type: Type.STRING },
-              narrative: { type: Type.STRING },
-              persuasion: { type: Type.ARRAY, items: { type: Type.STRING } }
-            }
-          },
-          level4_context: {
-            type: Type.OBJECT,
-            properties: {
-              situationalAdaptability: { type: Type.STRING },
-              audienceDesign: { type: Type.STRING }
-            }
-          },
-          level5_variance: {
-            type: Type.OBJECT,
-            properties: {
-              sentenceBreathing: { type: Type.STRING },
-              endingHabits: { type: Type.ARRAY, items: { type: Type.STRING } },
-              startPatterns: { type: Type.STRING },
-              humanQuirks: { type: Type.ARRAY, items: { type: Type.STRING } }
-            }
-          }
-        }
-      }
-    }
-  };
-
   const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview', // Use Pro model for Deep Analysis
-    contents: [prompt, combinedText],
-    config: {
+    model: 'gemini-3-pro-preview', // Better for reasoning
+    contents: `${systemPrompt}\n\n[TEXT SAMPLES]:\n${combinedText}`,
+    config: { 
       responseMimeType: "application/json",
-      responseSchema: deepSchema
+      thinkingConfig: { thinkingBudget: 2048 } // Deep thinking for analysis
     }
   });
 
   const data = JSON.parse(response.text || "{}");
+  
   return {
-    ...data,
+    deepAnalysis: {
+      level1_core: data.level1_core,
+      level2_style: data.level2_style,
+      level3_structure: data.level3_structure,
+      level4_context: data.level4_context,
+      level5_variance: data.level5_variance
+    },
+    // Map legacy fields for compatibility
+    tone: data.tone || [],
+    keywords: data.keywords || [],
+    sentenceStructure: data.sentenceStructure || "",
+    targetAudience: data.targetAudience || "",
+    analysisRaw: data.analysisRaw || "",
+    name: data.name,
     analyzedAt: Date.now()
   };
 };
 
 export const generateContent = async (
-  profile: DigitalTwinProfile,
-  sources: SourceMaterial[],
-  topic: string,
-  contentType: ContentType,
+  profile: DigitalTwinProfile, 
+  sources: SourceMaterial[], 
+  topic: string, 
+  type: ContentType,
   onStream: (chunk: string) => void,
   specificSourceIds?: string[],
   experienceContext?: string
-): Promise<void> => {
+) => {
   const ai = getGenAI();
-
-  // 1. Filter sources if specific IDs provided
-  const targetSources = specificSourceIds && specificSourceIds.length > 0
-    ? sources.filter(s => specificSourceIds.includes(s.id))
-    : sources;
-
-  const referenceText = targetSources
-    .map(s => `[Ref: ${s.title}]\n${s.content.substring(0, 5000)}`)
-    .join('\n\n');
-
-  // 2. Construct Prompt with Contextual Anchoring
-  let systemInstruction = `
-    You are a Digital Twin of the author defined in the profile.
-    Replicate their style, tone, sentence structure, and quirks perfectly.
-    
-    Profile Summary: ${profile.analysisRaw}
-    Key Habits: ${profile.sentenceStructure}
-    Keywords: ${profile.keywords.join(', ')}
-  `;
-
-  // Inject Deep Analysis Nuances if available
-  if (profile.deepAnalysis?.level5_variance) {
-    const v = profile.deepAnalysis.level5_variance;
-    systemInstruction += `
-      \n[STRICT STYLE RULES - Level 5 Variance]
-      - Ending Habits: Use these sentence endings: ${v.endingHabits.join(', ')}.
-      - Quirks: Incorporate these quirks: ${v.humanQuirks.join(', ')}.
-      - Breathing: ${v.sentenceBreathing}
-      - Do NOT sound like a generic AI. Be imperfect, human, and use the specific patterns identified.
-    `;
+  
+  // 1. Filter Knowledge Sources (Explicit selection or all relevant)
+  let knowledgeContext = "";
+  if (specificSourceIds && specificSourceIds.length > 0) {
+     const selected = sources.filter(s => specificSourceIds.includes(s.id));
+     knowledgeContext = selected.map(s => `[Source: ${s.title}]\n${s.content}`).join("\n\n");
+  } else {
+     // If no specific selection, use all knowledge (with limits)
+     knowledgeContext = sources
+       .filter(s => s.category === 'KNOWLEDGE')
+       .map(s => `[Source: ${s.title}]\n${s.content.substring(0, 5000)}`)
+       .join("\n\n");
   }
 
-  let userPrompt = `
-    Write a ${contentType} about: "${topic}".
+  // 2. Prepare DNA Context
+  const dnaContext = profile.deepAnalysis 
+    ? JSON.stringify(profile.deepAnalysis, null, 2)
+    : `Tone: ${profile.tone.join(', ')}, Structure: ${profile.sentenceStructure}, Keywords: ${profile.keywords.join(', ')}`;
+
+  const systemInstruction = `
+    You are a professional writer acting as the user's "Digital Twin".
+    Your goal is to write content that is indistinguishable from the user's own writing.
     
-    [Reference Material]:
-    ${referenceText}
+    [User DNA]:
+    ${dnaContext}
+    
+    [Content Type]: ${type}
+    
+    [Language Rule]: 
+    Detect the language of the 'Topic' provided by the user. 
+    Write the response in that SAME language. 
+    (e.g., if Topic is Korean, write in Korean. If Topic is English, write in English).
+    
+    [Variance Rules]:
+    - Do NOT be boring or generic. 
+    - Use the "Human Quirks" and "Sentence Breathing" patterns defined in the DNA.
+    - If "Story Anchor" is provided, start with it immediately.
   `;
 
-  // **Contextual Anchoring** (Experience Injection)
+  let prompt = `Write about: "${topic}"\n\n`;
+  
   if (experienceContext) {
-    userPrompt += `
-      \n[CRITICAL INSTRUCTION - STORY ANCHOR]
-      Start the content by narrating the following specific experience/episode provided by the user.
-      Do NOT write a generic introduction. Jump straight into this story to hook the reader.
-      
-      User's Episode: "${experienceContext}"
-    `;
+    prompt += `[STORY ANCHOR / EXPERIENCE]:\n"${experienceContext}"\n\nIMPORTANT: Start the post with this experience. Do not write a generic intro.\n\n`;
   }
 
-  const result = await ai.models.generateContentStream({
+  if (knowledgeContext) {
+    prompt += `[Reference Knowledge]:\n${knowledgeContext}\n\n`;
+  }
+
+  const response = await ai.models.generateContentStream({
     model: 'gemini-3-pro-preview',
-    contents: userPrompt,
+    contents: prompt,
     config: {
-      systemInstruction,
-      temperature: 0.85, // Slightly higher for variance
-      topP: 0.95,
+      systemInstruction: systemInstruction,
+      temperature: 0.85, // High creativity for human-like variance
+      topK: 40,
     }
   });
 
-  for await (const chunk of result) {
-    const text = chunk.text;
-    if (text) onStream(text);
+  for await (const chunk of response) {
+    if (chunk.text) {
+      onStream(chunk.text);
+    }
   }
 };
 
-// --- BLOG LONG-FORM FUNCTIONS ---
+// --- LONG FORM WRITER FUNCTIONS ---
 
 export const generateBlogOutline = async (topic: string, profile: DigitalTwinProfile, experienceContext?: string): Promise<OutlineItem[]> => {
   const ai = getGenAI();
+  
   const prompt = `
-    Create a detailed blog post outline for the topic: "${topic}".
-    The target audience is: ${profile.targetAudience}.
-    ${experienceContext ? `Include this experience as the opening hook: "${experienceContext}"` : ''}
+    You are an expert content strategist.
+    Topic: ${topic}
+    Target Audience: ${profile.targetAudience}
     
-    Return a JSON array of objects with 'id', 'title', and 'description' for each chapter.
+    ${experienceContext ? `[User Experience Context]: ${experienceContext}\nUse this experience as the core hook/theme.` : ''}
+
+    Create a detailed blog post outline with 5-7 sections.
+    Each section must have a 'title' and a brief 'description' of what to cover.
     
-    [STRICT FORMATTING RULES]
-    1. 'title': Short Chapter Heading ONLY (e.g., "1. Introduction"). 
-       - MUST be a single line.
-       - NO bullet points, NO summaries, NO newlines in 'title'.
-       - NEVER include the description text in the title.
-    2. 'description': Detailed content instructions and bullet points go here.
-    3. SEPARATION: Do NOT merge title and description. Put the "What" in title, and "How/Details" in description.
+    [Language Rule]:
+    Detect the language of the provided 'Topic'. 
+    Output the content (titles and descriptions) in that SAME language.
+    
+    Output JSON format: [{ "id": "1", "title": "...", "description": "..." }, ...]
   `;
 
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: prompt,
-    config: {
+    config: { 
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.ARRAY,
@@ -451,139 +401,131 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
           type: Type.OBJECT,
           properties: {
             id: { type: Type.STRING },
-            title: { type: Type.STRING, description: "Short single-line title ONLY." },
-            description: { type: Type.STRING, description: "Detailed content instructions." }
+            title: { type: Type.STRING },
+            description: { type: Type.STRING }
           }
         }
       }
     }
   });
 
-  const parsed = JSON.parse(response.text || "[]");
-
-  // Post-processing to fix "title containing description" issue
-  return parsed.map((item: any) => {
-    let finalTitle = item.title || "";
-    let finalDesc = item.description || "";
-
-    // Fix: If title contains newline, strictly split it
-    if (finalTitle) {
-        if (finalTitle.includes('\n') || finalTitle.includes('\r')) {
-          const parts = finalTitle.split(/[\r\n]+/);
-          finalTitle = parts[0].trim(); // Keep first line as title
-          const extraDesc = parts.slice(1).join('\n').trim(); // Rest goes to description
-          
-          if (extraDesc) {
-            finalDesc = finalDesc ? `${extraDesc}\n${finalDesc}` : extraDesc;
-          }
-        } 
-        // Fallback: If title is suspiciously long and contains separators like " - " or ": "
-        else if (finalTitle.length > 60) {
-           const separatorRegex = /[:\-]\s+/;
-           const match = finalTitle.match(separatorRegex);
-           if (match && match.index && match.index > 5 && match.index < finalTitle.length - 10) {
-               const part1 = finalTitle.substring(0, match.index).trim();
-               const part2 = finalTitle.substring(match.index + match[0].length).trim();
-               // Heuristic: If second part is long, it's likely description content
-               if (part2.length > 20) {
-                   finalTitle = part1;
-                   finalDesc = finalDesc ? `${part2}\n${finalDesc}` : part2;
-               }
-           }
-        }
-    }
-
-    return {
-      ...item,
-      title: finalTitle,
-      description: finalDesc
-    };
-  });
+  return JSON.parse(response.text || "[]");
 };
 
 export const generateBlogSection = async (
   topic: string, 
-  item: OutlineItem, 
+  section: OutlineItem, 
   profile: DigitalTwinProfile,
-  context: string,
+  previousContext: string,
   sources: SourceMaterial[],
   isFirstSection: boolean,
   experienceContext?: string
 ): Promise<string> => {
   const ai = getGenAI();
   
-  let prompt = `
-    Write the blog section: "${item.title}"
-    Description: ${item.description}
-    Main Topic: ${topic}
-    
-    Context so far:
-    ${context}
-    
-    Adopt the author's style: ${profile.analysisRaw}
-  `;
+  const sourceText = sources
+    .filter(s => s.category === 'KNOWLEDGE')
+    .map(s => s.content.substring(0, 3000))
+    .join("\n\n");
 
-  if (isFirstSection && experienceContext) {
-    prompt += `\nIMPORTANT: Start immediately with this story/episode: "${experienceContext}". Do not use a generic opening.`;
-  }
+  const prompt = `
+    Role: Professional Writer matching this persona:
+    [Tone]: ${profile.tone.join(', ')}
+    [Keywords]: ${profile.keywords.join(', ')}
+    [Structure]: ${profile.sentenceStructure}
+    
+    Topic: ${topic}
+    Current Section: ${section.title}
+    Section Description: ${section.description}
+    
+    ${experienceContext && isFirstSection ? `[CRITICAL INSTRUCTION]: Start this section with this specific experience/story: "${experienceContext}". Do not write a generic intro.` : ''}
+
+    Context (Previous content):
+    ${previousContext}
+
+    Reference Knowledge:
+    ${sourceText}
+
+    Task: Write the content for this section in Markdown.
+    
+    [Language Rule]:
+    Detect the language of the 'Topic' and 'Section Title'. 
+    Write the content strictly in that SAME language.
+    
+    - Be strictly faithful to the persona's tone.
+    - If this is the first section, start with a hook.
+    - NO introduction about "In this section...". Just write the content.
+  `;
 
   const response = await ai.models.generateContent({
     model: 'gemini-3-pro-preview',
-    contents: prompt,
+    contents: prompt
   });
 
   return response.text || "";
 };
 
-export const generateBlogMetadata = async (fullContent: string, profile: DigitalTwinProfile) => {
+export const generateBlogMetadata = async (fullContent: string, profile: DigitalTwinProfile): Promise<{ title: string; intro: string; outro: string; summary: string }> => {
   const ai = getGenAI();
+  
+  const prompt = `
+    Read the following blog post and generate metadata.
+    
+    [Language Rule]:
+    Detect the language of the provided Blog Content. 
+    The output (title, intro, outro, summary) MUST be in the SAME language as the content.
+
+    1. A catchy Title (optimized for clicks).
+    2. A short, engaging Introduction (2-3 sentences).
+    3. A concluding Outro (call to action or summary).
+    4. A one-sentence Summary.
+
+    Blog Content:
+    ${fullContent.substring(0, 10000)}...
+
+    Persona Tone: ${profile.tone.join(', ')}
+
+    Output JSON format: { "title": "...", "intro": "...", "outro": "...", "summary": "..." }
+  `;
+
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
-    contents: `
-      Based on the following blog post, generate a catchy Title, an engaging Intro (2-3 sentences), a concluding Outro, and a short Summary.
-      Match the tone: ${profile.tone.join(', ')}.
-      
-      Content: ${fullContent.substring(0, 10000)}
-    `,
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          intro: { type: Type.STRING },
-          outro: { type: Type.STRING },
-          summary: { type: Type.STRING }
-        }
-      }
-    }
+    contents: prompt,
+    config: { responseMimeType: "application/json" }
   });
+
   return JSON.parse(response.text || "{}");
 };
 
-export const generateBlogThumbnail = async (topic: string, summary: string): Promise<string | null> => {
+export const generateBlogThumbnail = async (topic: string, summary: string): Promise<string> => {
   const ai = getGenAI();
-  try {
-    // Generate Prompt for Imagen
-    const promptResp = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: `Create a detailed image prompt for a blog thumbnail about: "${topic}". Summary: "${summary}". Style: Minimalist, Corporate Memphis, High Quality.`
-    });
-    const imagePrompt = promptResp.text || topic;
+  
+  // 1. Generate Image Prompt (In English for better quality)
+  const promptResponse = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: `Create a high-quality image generation prompt for a blog post about "${topic}".
+    Summary of post: "${summary}"
+    
+    Output ONLY the prompt text in English. Describe a clean, modern, minimal style illustration or photo.`
+  });
+  
+  const imagePrompt = promptResponse.text || `Minimalist illustration about ${topic}`;
 
-    // Generate Image (using Flash Image for speed/cost, or Pro Image for quality)
-    const imageResp = await ai.models.generateImages({
-      model: 'imagen-3.0-generate-001', // Or 'gemini-2.5-flash-image' if supported for generation
+  // 2. Generate Image
+  try {
+    const response = await ai.models.generateImages({
+      model: 'imagen-3.0-generate-002', // Or latest available
       prompt: imagePrompt,
-      config: { numberOfImages: 1, aspectRatio: '16:9' }
+      config: { numberOfImages: 1, aspectRatio: "16:9" }
     });
     
-    // @ts-ignore - Check SDK version for correct property
-    const b64 = imageResp.generatedImages?.[0]?.image?.imageBytes;
-    if (b64) return `data:image/png;base64,${b64}`;
-    return null;
+    const base64 = response.generatedImages?.[0]?.image?.imageBytes;
+    if (base64) {
+      return `data:image/png;base64,${base64}`;
+    }
   } catch (e) {
-    console.warn("Thumbnail generation failed", e);
-    return null;
+    console.error("Thumbnail generation failed, fallback to none", e);
   }
+  
+  return "";
 };
