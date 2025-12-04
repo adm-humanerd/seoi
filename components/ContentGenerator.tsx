@@ -210,6 +210,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     },
   });
 
+  // Manage editable state based on generation status
+  useEffect(() => {
+    if (editor) {
+      // Disable editor while generating to prevent confusion
+      editor.setEditable(!isGenerating);
+    }
+  }, [isGenerating, editor]);
+
   // Load initial topic if provided
   useEffect(() => {
     if (initialTopic) {
@@ -563,7 +571,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
            </div>
 
            {/* Mobile Sticky Toolbar (Above Keyboard) */}
-           {isMobile && editor && (
+           {isMobile && editor && !isGenerating && (
               <div className="fixed bottom-[56px] left-0 right-0 bg-white border-t border-slate-200 z-40 px-2 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
                  <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bold') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><strong className="font-bold">B</strong></button>
                  <button onClick={() => editor.chain().focus().toggleItalic().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('italic') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><em className="italic">I</em></button>
@@ -600,6 +608,23 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                  renderSkeleton()
               )}
            </div>
+
+           {/* Mobile Generation Indicator Overlay */}
+           {isMobile && isGenerating && (
+              <div className="absolute inset-x-0 bottom-1/3 flex flex-col items-center justify-center z-50 pointer-events-none gap-4">
+                  <div className="bg-brand-black/90 backdrop-blur-md text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-[slideUp_0.3s_ease-out] border border-white/10">
+                      <div className="flex gap-1.5">
+                          <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite]"></span>
+                          <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.2s]"></span>
+                          <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.4s]"></span>
+                      </div>
+                      <span className="text-sm font-bold tracking-wide">AI가 작성 중입니다...</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 bg-white/80 px-3 py-1 rounded-full backdrop-blur-sm shadow-sm font-medium">
+                     화면을 보고 계시면 글이 실시간으로 작성됩니다
+                  </p>
+              </div>
+           )}
 
            {/* Learning Proposal Toast (Same logic) */}
            {showLearningProposal && (
