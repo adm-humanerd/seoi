@@ -36,6 +36,7 @@ import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AdminPage } from './pages/AdminPage.tsx';
 import { ContactPage } from './pages/ContactPage.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { BottomNav } from './components/BottomNav.tsx';
 import { DashboardHome } from './pages/DashboardHome.tsx';
 
 // Fix: Use React.ReactNode for children prop to avoid namespace issues
@@ -66,6 +67,17 @@ const Dashboard: React.FC = () => {
   const [showProfile, setShowProfile] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  
+  // Mobile Detection
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   
   // Animation State
   const [isProfileSwitching, setIsProfileSwitching] = useState(false);
@@ -314,7 +326,7 @@ const Dashboard: React.FC = () => {
 
   const handleDeleteProfile = async (id: string) => {
     if (!user?.id) return;
-    if (!confirm("정말로 이 프로필을 삭제하시겠습니까?")) return;
+    if (confirm("정말로 이 프로필을 삭제하시겠습니까?")) return;
     try {
       await deleteProfileFromDB(user.id, id);
       const newProfiles = profiles.filter(p => p.id !== id);
@@ -423,24 +435,26 @@ const Dashboard: React.FC = () => {
   return (
     <div className="flex h-screen bg-white text-brand-black overflow-hidden selection:bg-brand-sage/30">
       
-      {/* Sidebar Component */}
-      <Sidebar 
-        user={user}
-        subscription={subscription}
-        profiles={profiles}
-        activeProfileId={activeProfileId}
-        onProfileChange={handleProfileChange}
-        onAddProfile={handleAddProfile}
-        onDeleteProfile={handleDeleteProfile}
-        onShowProfile={() => setShowProfile(true)}
-        onShowTutorial={() => setShowTutorial(true)}
-        onShowFeedback={() => setShowFeedback(true)}
-        onNavigateAdmin={() => navigate('/admin')}
-        navLinks={navLinks}
-      />
+      {/* Sidebar Component (Desktop Only) */}
+      {!isMobile && (
+        <Sidebar 
+          user={user}
+          subscription={subscription}
+          profiles={profiles}
+          activeProfileId={activeProfileId}
+          onProfileChange={handleProfileChange}
+          onAddProfile={handleAddProfile}
+          onDeleteProfile={handleDeleteProfile}
+          onShowProfile={() => setShowProfile(true)}
+          onShowTutorial={() => setShowTutorial(true)}
+          onShowFeedback={() => setShowFeedback(true)}
+          onNavigateAdmin={() => navigate('/admin')}
+          navLinks={navLinks}
+        />
+      )}
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className={`flex-1 min-w-0 bg-[#F8F9FA] relative transition-all duration-300 ${isProfileSwitching ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}>
+      <main className={`flex-1 min-w-0 bg-[#F8F9FA] relative transition-all duration-300 ${isProfileSwitching ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'} ${isMobile ? 'pb-16' : ''}`}>
          {/* Use key to force re-mount on profile change for clean state */}
          <div className="h-full w-full" key={activeProfileId}>
            <Routes>
@@ -449,10 +463,13 @@ const Dashboard: React.FC = () => {
                     activeProfile={activeProfile}
                     recentSources={sources}
                     recentHistory={history}
+                    onProfileChange={handleProfileChange}
+                    onAddProfile={handleAddProfile}
+                    isMobile={isMobile}
                  />
               } />
               <Route path="sources" element={
-                 <div className="h-full p-6">
+                 <div className={`h-full ${isMobile ? 'p-4' : 'p-6'}`}>
                     <KnowledgeBase 
                        sources={sources} 
                        profiles={profiles}
@@ -460,11 +477,12 @@ const Dashboard: React.FC = () => {
                        onAddSource={handleAddSource} 
                        onUpdateSource={handleUpdateSource} 
                        onDeleteSources={handleDeleteSources} 
+                       isMobile={isMobile}
                     />
                  </div>
               } />
               <Route path="style" element={
-                 <div className="h-full p-6">
+                 <div className={`h-full ${isMobile ? 'p-4' : 'p-6'}`}>
                     <StyleAnalysis 
                        profiles={profiles} 
                        activeProfileId={activeProfileId}
@@ -480,7 +498,7 @@ const Dashboard: React.FC = () => {
                  </div>
               } />
               <Route path="generate" element={
-                 <div className="h-full p-6">
+                 <div className={`h-full ${isMobile ? 'p-0' : 'p-6'}`}>
                     <ContentGenerator 
                        profile={activeProfile} 
                        profiles={profiles}
@@ -492,11 +510,12 @@ const Dashboard: React.FC = () => {
                        onDeleteContent={handleDeleteContent}
                        initialTopic={generatorInitialTopic}
                        onLearnStyle={handleLearnStyle}
+                       isMobile={isMobile}
                     />
                  </div>
               } />
               <Route path="history" element={
-                 <div className="h-full p-6">
+                 <div className={`h-full ${isMobile ? 'p-4' : 'p-6'}`}>
                     <HistoryPage 
                        history={history} 
                        profiles={profiles}
@@ -531,6 +550,11 @@ const Dashboard: React.FC = () => {
            </Routes>
          </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      {isMobile && (
+        <BottomNav onShowProfile={() => setShowProfile(true)} />
+      )}
 
       {/* Overlays */}
       <ProfileSettings isOpen={showProfile} onClose={() => setShowProfile(false)} />

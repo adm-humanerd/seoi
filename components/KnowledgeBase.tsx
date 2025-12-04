@@ -14,6 +14,7 @@ interface KnowledgeBaseProps {
   onDeleteSources: (ids: string[]) => void;
   viewMode?: 'widget' | 'full'; 
   activeProfileId?: string | null; 
+  isMobile?: boolean;
 }
 
 type InputTab = 'FILE' | 'TEXT';
@@ -25,7 +26,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   onUpdateSource, 
   onDeleteSources, 
   viewMode = 'full',
-  activeProfileId = null
+  activeProfileId = null,
+  isMobile = false
 }) => {
   const { notify } = useNotification();
   const { subscription } = useSubscription();
@@ -43,6 +45,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  
+  // Mobile Modal State
+  const [showMobileInput, setShowMobileInput] = useState(false);
   
   // Selection
   const [itemsToDelete, setItemsToDelete] = useState<string[] | null>(null);
@@ -77,7 +82,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     return result;
   }, [sources, searchQuery, activeProfileId]);
 
-  // Calculate Storage Usage (Approximate: 1 char = 1 byte for simplicity, or 2 for Korean safety margin)
+  // Calculate Storage Usage
   const storageUsage = useMemo(() => {
     return sources.reduce((acc, source) => acc + (new Blob([source.content]).size), 0);
   }, [sources]);
@@ -100,7 +105,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setTextInput('');
     clearError();
     setCategory('STYLE');
-    setActiveTab('FILE'); // Reset to default
+    setActiveTab('FILE');
+    if (isMobile) setShowMobileInput(false);
   };
 
   const handleEditClick = (source: SourceMaterial) => {
@@ -108,8 +114,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setTitleInput(source.title);
     setTextInput(source.content);
     setCategory(source.category);
-    setActiveTab('TEXT'); // Switch to Text tab for editing
+    setActiveTab('TEXT');
     clearError();
+    if (isMobile) setShowMobileInput(true);
   };
 
   const handleDeleteClick = (id: string) => {
@@ -145,8 +152,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     const contentSize = new Blob([textInput]).size;
 
     if (editingId) {
-      // For edit, we ideally check the diff, but for simplicity we assume it fits or simple check
-      // Ideally subtract old size add new size
       const originalSource = sources.find(s => s.id === editingId);
       if (originalSource) {
         onUpdateSource({
@@ -175,6 +180,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setTextInput('');
     setTitleInput('');
     clearError();
+    if (isMobile) setShowMobileInput(false);
   };
 
   const processFiles = async (files: FileList | File[]) => {
@@ -250,6 +256,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     if (failedFiles.length > 0) msg += `처리 실패: ${failedFiles.join(', ')}`;
     
     if (msg) setErrorMessage(msg.trim());
+    if (isMobile) setShowMobileInput(false);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -268,10 +275,99 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     }
   };
 
+  // Reusable Input Form Component
+  const InputForm = () => (
+    <div className="space-y-3">
+        {/* Category Select */}
+        <div className="flex gap-2 mb-2">
+             <button onClick={() => setCategory('STYLE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage ring-1 ring-brand-sage' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
+                <span>🎭</span> 스타일 학습용
+             </button>
+             <button onClick={() => setCategory('KNOWLEDGE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'KNOWLEDGE' ? 'bg-blue-50 text-blue-600 ring-1 ring-blue-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
+                <span>🧠</span> 지식 참조용
+             </button>
+        </div>
+
+        {/* Input Tabs */}
+        <div className="border-b border-slate-200 flex mb-3">
+          <button 
+            onClick={() => setActiveTab('FILE')}
+            className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'FILE' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+          >
+            파일 업로드
+          </button>
+          <button 
+            onClick={() => setActiveTab('TEXT')}
+            className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'TEXT' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+          >
+            텍스트 입력
+          </button>
+        </div>
+
+        {/* Tab Content */}
+        <div className="min-h-[120px]">
+          {/* 1. File Upload */}
+          {activeTab === 'FILE' && (
+            <div 
+              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center ${isDragging ? 'bg-brand-sage/10 border-brand-sage' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
+              onClick={() => !isStorageFull && fileInputRef.current?.click()}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+                <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull} />
+                <div className="flex flex-col items-center justify-center gap-2 pointer-events-none">
+                  <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-black group-hover:border-slate-300 transition-colors shadow-sm">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs font-bold text-slate-700">{isStorageFull ? '저장 용량 가득 참' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}</p>
+                    <p className="text-[10px] text-slate-500 mt-1">PDF, Word, PPT, JSON, 이미지 (최대 10MB)</p>
+                  </div>
+                </div>
+            </div>
+          )}
+
+          {/* 2. Text Input */}
+          {activeTab === 'TEXT' && (
+             <div className="space-y-2 animate-[fadeIn_0.2s_ease-out]">
+                <input 
+                  type="text" 
+                  placeholder="제목을 입력하세요" 
+                  value={titleInput} 
+                  onChange={(e) => setTitleInput(e.target.value)} 
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:border-brand-black transition-colors" 
+                  disabled={isStorageFull && !editingId}
+                />
+                <textarea 
+                  placeholder="내용을 붙여넣거나 직접 작성하세요..." 
+                  value={textInput} 
+                  onChange={(e) => setTextInput(e.target.value)} 
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs h-32 resize-none outline-none focus:border-brand-black transition-colors" 
+                  disabled={isStorageFull && !editingId}
+                />
+                <div className="flex justify-end gap-2">
+                   {editingId && <button onClick={handleCancelEdit} className="px-3 py-1.5 text-xs text-slate-500 font-bold hover:text-brand-black">취소</button>}
+                   <button 
+                      onClick={handleSaveText} 
+                      disabled={isStorageFull && !editingId}
+                      className="px-4 py-1.5 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                   >
+                      {editingId ? '수정 완료' : '저장하기'}
+                   </button>
+                </div>
+             </div>
+          )}
+        </div>
+    </div>
+  );
+
   return (
     <>
-      <div className={`bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col transition-all ${isWidget ? 'border-0 shadow-none' : 'p-6'} ${activeProfileId ? 'border-l-4 border-l-brand-sage' : ''}`}>
-        {!isWidget && (
+      <div className={`bg-white rounded-2xl shadow-sm border border-slate-200 h-full flex flex-col transition-all ${isWidget ? 'border-0 shadow-none' : isMobile ? '' : 'p-6'} ${activeProfileId && !isMobile ? 'border-l-4 border-l-brand-sage' : ''}`}>
+        
+        {/* Header - Desktop Only or Widget */}
+        {!isMobile && !isWidget && (
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
@@ -332,93 +428,12 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             </div>
           )}
 
-          {/* INPUT AREA */}
-          <div id="kb-input-section" className="mb-6 space-y-3">
-            
-            {/* Category Select */}
-            <div className="flex gap-2 mb-2">
-                 <button onClick={() => setCategory('STYLE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage ring-1 ring-brand-sage' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
-                    <span>🎭</span> 스타일 학습용
-                 </button>
-                 <button onClick={() => setCategory('KNOWLEDGE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'KNOWLEDGE' ? 'bg-blue-50 text-blue-600 ring-1 ring-blue-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
-                    <span>🧠</span> 지식 참조용
-                 </button>
+          {/* INPUT AREA (Desktop Only - Mobile uses Modal) */}
+          {!isMobile && (
+            <div id="kb-input-section" className="mb-6 space-y-3">
+               <InputForm />
             </div>
-
-            {/* Input Tabs */}
-            <div className="border-b border-slate-200 flex mb-3">
-              <button 
-                onClick={() => setActiveTab('FILE')}
-                className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'FILE' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
-              >
-                파일 업로드
-              </button>
-              <button 
-                onClick={() => setActiveTab('TEXT')}
-                className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'TEXT' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
-              >
-                텍스트 입력
-              </button>
-            </div>
-
-            {/* Tab Content */}
-            <div className="min-h-[120px]">
-              
-              {/* 1. File Upload */}
-              {activeTab === 'FILE' && (
-                <div 
-                  className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center ${isDragging ? 'bg-brand-sage/10 border-brand-sage' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
-                  onClick={() => !isStorageFull && fileInputRef.current?.click()}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                >
-                    <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull} />
-                    <div className="flex flex-col items-center justify-center gap-2 pointer-events-none">
-                      <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-black group-hover:border-slate-300 transition-colors shadow-sm">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-xs font-bold text-slate-700">{isStorageFull ? '저장 용량 가득 참' : '클릭 또는 파일 드래그'}</p>
-                        <p className="text-[10px] text-slate-500 mt-1">PDF, Word, PPT, JSON, 이미지 (최대 10MB)</p>
-                      </div>
-                    </div>
-                </div>
-              )}
-
-              {/* 3. Text Input */}
-              {activeTab === 'TEXT' && (
-                 <div className="space-y-2 animate-[fadeIn_0.2s_ease-out]">
-                    <input 
-                      type="text" 
-                      placeholder="제목을 입력하세요" 
-                      value={titleInput} 
-                      onChange={(e) => setTitleInput(e.target.value)} 
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:border-brand-black transition-colors" 
-                      disabled={isStorageFull && !editingId}
-                    />
-                    <textarea 
-                      placeholder="내용을 붙여넣거나 직접 작성하세요..." 
-                      value={textInput} 
-                      onChange={(e) => setTextInput(e.target.value)} 
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs h-32 resize-none outline-none focus:border-brand-black transition-colors" 
-                      disabled={isStorageFull && !editingId}
-                    />
-                    <div className="flex justify-end gap-2">
-                       {editingId && <button onClick={handleCancelEdit} className="px-3 py-1.5 text-xs text-slate-500 font-bold hover:text-brand-black">취소</button>}
-                       <button 
-                          onClick={handleSaveText} 
-                          disabled={isStorageFull && !editingId}
-                          className="px-4 py-1.5 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
-                       >
-                          {editingId ? '수정 완료' : '저장하기'}
-                       </button>
-                    </div>
-                 </div>
-              )}
-            </div>
-
-          </div>
+          )}
 
           {/* SEARCH & LIST */}
           <div className="flex-1 flex flex-col min-h-0">
@@ -433,7 +448,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
              </div>
 
-             <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
+             <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar pb-20 md:pb-0">
                 {displaySources.length > 0 ? (
                   <ul className="space-y-2">
                       {displaySources.map((source) => (
@@ -465,12 +480,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                                              <span className="w-1 h-1 rounded-full bg-slate-400"></span>
                                              {profileNameMap[source.metadata.profileId] || 'Unknown'}
                                           </span>
-                                       )}
-                                       {source.metadata?.url && (
-                                          <a href={source.metadata.url} target="_blank" rel="noreferrer" className="text-[9px] text-slate-400 hover:text-blue-500 hover:underline truncate max-w-[120px] flex items-center gap-1">
-                                             {new URL(source.metadata.url).hostname}
-                                             <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                          </a>
                                        )}
                                     </div>
                                   </div>
@@ -524,8 +533,32 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
         </div>
       </div>
       
+      {/* Mobile FAB */}
+      {isMobile && !showMobileInput && (
+         <button 
+            onClick={() => setShowMobileInput(true)}
+            className="fixed bottom-20 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform"
+         >
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+         </button>
+      )}
+
+      {/* Mobile Input Modal */}
+      {showMobileInput && (
+         <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center p-4">
+            <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowMobileInput(false)}></div>
+            <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out]">
+               <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-bold text-brand-black">소스 추가/수정</h3>
+                  <button onClick={() => setShowMobileInput(false)} className="p-2 text-slate-400 hover:text-brand-black">✕</button>
+               </div>
+               <InputForm />
+            </div>
+         </div>
+      )}
+
       {itemsToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/20 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-brand-black/20 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
            <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-2xl border border-slate-100">
               <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center text-red-500 mb-4 mx-auto">
                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
