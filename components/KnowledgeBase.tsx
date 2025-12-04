@@ -537,7 +537,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       {isMobile && !showMobileInput && (
          <button 
             onClick={() => setShowMobileInput(true)}
-            className="fixed bottom-20 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform"
+            className="fixed bottom-24 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform"
          >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
          </button>
@@ -547,7 +547,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       {showMobileInput && (
          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center p-4">
             <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowMobileInput(false)}></div>
-            <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out]">
+            <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out] mb-16 sm:mb-0">
                <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-bold text-brand-black">소스 추가/수정</h3>
                   <button onClick={() => setShowMobileInput(false)} className="p-2 text-slate-400 hover:text-brand-black">✕</button>

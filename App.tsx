@@ -69,11 +69,11 @@ const Dashboard: React.FC = () => {
   const [showFeedback, setShowFeedback] = useState(false);
   
   // Mobile Detection
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(window.innerWidth < 1024);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -89,7 +89,7 @@ const Dashboard: React.FC = () => {
   useEffect(() => {
     if (location.state && location.state.initialTopic) {
        setGeneratorInitialTopic(location.state.initialTopic);
-       // Clear state to prevent persistence on reload (optional, but good practice)
+       // Clear state to prevent persistence on reload
        window.history.replaceState({}, document.title);
     } else if (location.pathname !== '/app/generate') {
        // Clear topic when navigating away
@@ -97,7 +97,7 @@ const Dashboard: React.FC = () => {
     }
   }, [location]);
 
-  // Legacy Profile Re-analysis Prompt (Updated Logic)
+  // Legacy Profile Re-analysis Prompt
   useEffect(() => {
     if (!activeProfileId || !user?.id || profiles.length === 0) return;
 
@@ -191,7 +191,6 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  // IMPORTANT: Returns boolean indicating success
   const handleGenerateContent = async (
     topic: string, 
     type: ContentType, 
@@ -213,7 +212,6 @@ const Dashboard: React.FC = () => {
     }
     
     setIsGenerating(true);
-    // FIX: Use crypto.randomUUID()
     const tempId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString(); 
     
     const tempItem: GeneratedContent = {
@@ -225,7 +223,6 @@ const Dashboard: React.FC = () => {
       profileId: activeProfileId
     };
     
-    // Optimistic update
     setHistory(prev => [tempItem, ...prev]);
 
     try {
@@ -239,18 +236,18 @@ const Dashboard: React.FC = () => {
           finalContent += chunk;
           setHistory(prev => prev.map(item => item.id === tempId ? { ...item, content: finalContent } : item));
         },
-        specificSourceIds, // Pass specific IDs if any
-        experienceContext, // Pass experience/episode if any
-        false // isRawInstruction: false (Normal Generation)
+        specificSourceIds, 
+        experienceContext, 
+        false 
       );
       await addHistoryToDB(user.id, { ...tempItem, content: finalContent });
       incrementUsage(); 
-      return true; // Success
+      return true;
     } catch (error) {
       console.error(error);
       setHistory(prev => prev.filter(item => item.id !== tempId));
       notify('error', "콘텐츠 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
-      return false; // Failed
+      return false;
     } finally {
       setIsGenerating(false);
     }
@@ -454,7 +451,7 @@ const Dashboard: React.FC = () => {
       )}
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className={`flex-1 min-w-0 bg-[#F8F9FA] relative transition-all duration-300 ${isProfileSwitching ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'} ${isMobile ? 'pb-16' : ''}`}>
+      <main className={`flex-1 min-w-0 bg-[#F8F9FA] relative transition-all duration-300 ${isProfileSwitching ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'} ${isMobile ? 'pb-20' : ''}`}>
          {/* Use key to force re-mount on profile change for clean state */}
          <div className="h-full w-full" key={activeProfileId}>
            <Routes>
@@ -466,6 +463,7 @@ const Dashboard: React.FC = () => {
                     onProfileChange={handleProfileChange}
                     onAddProfile={handleAddProfile}
                     isMobile={isMobile}
+                    profiles={profiles}
                  />
               } />
               <Route path="sources" element={
