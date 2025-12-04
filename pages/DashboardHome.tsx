@@ -1,7 +1,18 @@
 
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import parse from 'html-react-parser';
 import { DigitalTwinProfile, SourceMaterial, GeneratedContent } from '../types.ts';
+
+// Helper: Smart Content Renderer (Markdown vs HTML)
+const ContentRenderer: React.FC<{ content: string }> = ({ content }) => {
+  const isHtml = /<\/?[a-z][\s\S]*>/i.test(content);
+  if (isHtml) {
+    return <>{parse(content)}</>;
+  }
+  return <ReactMarkdown>{content}</ReactMarkdown>;
+};
 
 interface DashboardHomeProps {
   activeProfile: DigitalTwinProfile | null;
@@ -22,8 +33,12 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
    isMobile,
    profiles = []
 }) => {
-   
+   const navigate = useNavigate();
    const [showMobileProfileSwitcher, setShowMobileProfileSwitcher] = useState(false);
+   
+   // Viewer State
+   const [viewingItem, setViewingItem] = useState<GeneratedContent | null>(null);
+   const [copiedId, setCopiedId] = useState<string | null>(null);
 
    // Filter Sources based on Active Profile
    const filteredSources = useMemo(() => {
@@ -47,6 +62,36 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       if (mins < 60) return `${mins}분 전`;
       if (hours < 24) return `${hours}시간 전`;
       return `${days}일 전`;
+   };
+
+   const handleCopy = (text: string, id: string) => {
+      const isHtml = /<\/?[a-z][\s\S]*>/i.test(text);
+      let clipboardText = text;
+      if (isHtml) {
+         const tempDiv = document.createElement('div');
+         tempDiv.innerHTML = text;
+         clipboardText = tempDiv.textContent || tempDiv.innerText || text;
+      }
+      navigator.clipboard.writeText(clipboardText);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+   };
+
+   const handleOsmuClick = (item: GeneratedContent) => {
+      const isHtml = /<\/?[a-z][\s\S]*>/i.test(item.content);
+      let plainText = item.content;
+      if (isHtml) {
+         const tempDiv = document.createElement('div');
+         tempDiv.innerHTML = item.content;
+         plainText = tempDiv.textContent || tempDiv.innerText || item.content;
+      }
+      
+      navigate('/app/osmu', { 
+          state: { 
+              sourceContent: plainText, 
+              targetType: item.contentType 
+          } 
+      });
    };
 
    return (
@@ -279,7 +324,11 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   {/* Mobile: Horizontal Scroll with Snap */}
                   <div className={`${isMobile ? 'flex overflow-x-auto gap-3 pb-4 -mx-6 px-6 snap-x snap-mandatory scrollbar-hide' : 'space-y-3'}`}>
                      {filteredHistory.slice(0, 3).map(item => (
-                        <div key={item.id} className={`bg-white p-4 rounded-2xl border border-slate-100 hover:border-slate-200 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.04)] transition-all cursor-pointer group flex-shrink-0 ${isMobile ? 'w-[85%] min-w-[280px] snap-center border-slate-200 shadow-sm' : ''}`}>
+                        <div 
+                           key={item.id} 
+                           onClick={() => setViewingItem(item)}
+                           className={`bg-white p-4 rounded-2xl border border-slate-100 hover:border-slate-200 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.04)] transition-all cursor-pointer group flex-shrink-0 ${isMobile ? 'w-[85%] min-w-[280px] snap-center border-slate-200 shadow-sm' : ''}`}
+                        >
                            <div className="flex justify-between items-start mb-2">
                               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{item.contentType.replace('_', ' ')}</span>
                               <span className="text-[9px] font-medium text-slate-300">{getRelativeTime(item.createdAt)}</span>
@@ -301,6 +350,39 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
             </section>
          </div>
+
+         {/* View Modal (Similar to HistoryPage) */}
+         {viewingItem && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+               <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingItem(null)}></div>
+               <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[slideIn_0.2s_ease-out]">
+                  <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50 rounded-t-2xl">
+                     <div>
+                        <div className="flex items-center gap-2 mb-1.5">
+                           <span className="text-[10px] font-bold text-brand-black bg-white border border-slate-200 px-2 py-0.5 rounded uppercase tracking-wide">{viewingItem.contentType.replace('_', ' ')}</span>
+                        </div>
+                        <h3 className="text-lg font-extrabold text-brand-black line-clamp-1">{viewingItem.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}</h3>
+                     </div>
+                     <div className="flex gap-2">
+                        <button onClick={() => handleOsmuClick(viewingItem)} className="px-3 py-1.5 text-brand-sage hover:bg-brand-sage/10 rounded-lg transition-colors font-bold text-xs flex items-center gap-1 border border-brand-sage/20 bg-white">
+                           <span>✨ 변환 (OSMU)</span>
+                        </button>
+                        <button onClick={() => setViewingItem(null)} className="p-2 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded-full transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                     </div>
+                  </div>
+                  <div className="p-8 overflow-y-auto flex-1 bg-white">
+                     <div className="prose prose-slate max-w-none prose-headings:font-bold prose-a:text-brand-sage prose-blockquote:border-brand-sage">
+                        <ContentRenderer content={viewingItem.content} />
+                     </div>
+                  </div>
+                  <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end gap-3 shrink-0">
+                     <button onClick={() => handleCopy(viewingItem.content, viewingItem.id)} className={`px-5 py-2.5 border text-sm font-bold rounded-xl flex items-center gap-2 transition-all ${copiedId === viewingItem.id ? 'bg-brand-sage text-white border-brand-sage' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'}`}>
+                        {copiedId === viewingItem.id ? '복사됨!' : '텍스트 복사'}
+                     </button>
+                  </div>
+               </div>
+            </div>
+         )}
       </div>
    );
 };
