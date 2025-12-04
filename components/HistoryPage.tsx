@@ -365,9 +365,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             </div>
                           ) : (
                             <>
-                              <button onClick={() => handleOsmuClick(item)} className="p-1.5 text-brand-sage bg-brand-sage/10 hover:bg-brand-sage hover:text-white rounded-lg transition-colors" title="OSMU 변환">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5 15.5 15.5"/><path d="M15.5 8.5 8.5 15.5"/></svg>
+                              <button onClick={() => handleOsmuClick(item)} className="px-2 py-1 bg-brand-sage/10 text-brand-sage text-[10px] font-bold rounded hover:bg-brand-sage hover:text-white transition-all flex items-center gap-1 border border-brand-sage/20" title="이 글을 다른 포맷으로 변환 (OSMU)">
+                                <span>✨ 변환</span>
                               </button>
+                              <div className="w-px h-3 bg-slate-200 mx-1"></div>
                               <button onClick={() => handleLearnStyle(item)} disabled={learnedIds.has(item.id)} className={`p-1.5 rounded-lg transition-colors ${learnedIds.has(item.id) ? 'text-green-500 bg-green-50' : 'text-slate-400 hover:text-brand-sage hover:bg-brand-sage/10'}`} title="스타일 학습">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
                               </button>
@@ -433,8 +434,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                   <h3 className="text-lg font-extrabold text-brand-black line-clamp-1">{viewingItem.originalTopic.replace(/\[Platform:.*?\]\n?/, '')}</h3>
                </div>
                <div className="flex gap-2">
-                  <button onClick={() => handleOsmuClick(viewingItem)} className="p-2 text-brand-sage hover:bg-brand-sage/10 rounded-full transition-colors font-bold text-xs flex items-center gap-1 border border-brand-sage/20 bg-white">
-                     <span>✨ 변환</span>
+                  <button onClick={() => handleOsmuClick(viewingItem)} className="px-3 py-1.5 text-brand-sage hover:bg-brand-sage/10 rounded-lg transition-colors font-bold text-xs flex items-center gap-1 border border-brand-sage/20 bg-white">
+                     <span>✨ 변환 (OSMU)</span>
                   </button>
                   <button onClick={() => setViewingItem(null)} className="p-2 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded-full transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                </div>

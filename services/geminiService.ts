@@ -1,5 +1,4 @@
 
-
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -320,6 +319,47 @@ export const analyzeStyle = async (
   };
 };
 
+// Helper to get platform-specific instructions for the Editor
+const getFormatInstruction = (type: ContentType): string => {
+  switch (type) {
+    case ContentType.INSTAGRAM:
+      return `
+        [FORMAT RULE: INSTAGRAM]
+        - **Structure**: DO NOT write long paragraphs. Use line breaks frequently.
+        - **The Hook**: Start with a provocative question or a strong "One-Liner" that stops the scroll.
+        - **Body**: Use Emoji Bullet Points (e.g., 📌, ✨, ✅) to list key points.
+        - **Ending**: A sentimental or engaging closing sentence.
+        - **Hashtags**: Add 10-15 relevant hashtags at the very bottom.
+      `;
+    case ContentType.X_THREAD:
+      return `
+        [FORMAT RULE: X / TWITTER THREAD]
+        - **Structure**: Break content into a thread of 5-7 distinct tweets.
+        - **Format**: Start each tweet with (1/N), (2/N)...
+        - **Tweet 1 (The Hook)**: Must be under 50 characters. Punchy, contrarian, or intriguing.
+        - **Body Tweets**: One single insight per tweet. Short sentences. High burstiness.
+        - **Tone**: Cynical, Witty, or Sharp.
+      `;
+    case ContentType.LINKEDIN:
+      return `
+        [FORMAT RULE: LINKEDIN]
+        - **Structure**: "Broetry" style. One or two sentences per paragraph maximum.
+        - **Flow**: Hook (Problem) -> The Turn (Insight) -> The Solution (3 points) -> Call to Action.
+        - **Tone**: Professional Leader, Insightful, yet Authentic/Vulnerable.
+        - **Constraint**: Do not use hashtags in the middle of text. Only 3-5 at the end.
+      `;
+    case ContentType.BLOG:
+        return `
+        [FORMAT RULE: BLOG POST]
+        - **Structure**: Use Markdown Headers (H2, H3) to structure the content.
+        - **Depth**: Write in-depth paragraphs.
+        - **Tone**: Informative, Engaging, and SEO-friendly.
+        `;
+    default:
+      return `[Content Type: ${type}] - Follow standard conventions for this format.`;
+  }
+};
+
 export const generateContent = async (
   profile: DigitalTwinProfile, 
   sources: SourceMaterial[], 
@@ -327,27 +367,33 @@ export const generateContent = async (
   type: ContentType,
   onStream: (chunk: string) => void,
   specificSourceIds?: string[],
-  experienceContext?: string
+  experienceContext?: string,
+  isRawInstruction: boolean = false
 ) => {
   const ai = getGenAI();
   
   // 1. Filter Knowledge Sources (Explicit selection or all relevant)
   let knowledgeContext = "";
-  if (specificSourceIds && specificSourceIds.length > 0) {
-     const selected = sources.filter(s => specificSourceIds.includes(s.id));
-     knowledgeContext = selected.map(s => `[Source: ${s.title}]\n${s.content}`).join("\n\n");
-  } else {
-     // If no specific selection, use all knowledge (with limits)
-     knowledgeContext = sources
-       .filter(s => s.category === 'KNOWLEDGE')
-       .map(s => `[Source: ${s.title}]\n${s.content.substring(0, 5000)}`)
-       .join("\n\n");
+  if (!isRawInstruction) {
+    if (specificSourceIds && specificSourceIds.length > 0) {
+       const selected = sources.filter(s => specificSourceIds.includes(s.id));
+       knowledgeContext = selected.map(s => `[Source: ${s.title}]\n${s.content}`).join("\n\n");
+    } else {
+       // If no specific selection, use all knowledge (with limits)
+       knowledgeContext = sources
+         .filter(s => s.category === 'KNOWLEDGE')
+         .map(s => `[Source: ${s.title}]\n${s.content.substring(0, 5000)}`)
+         .join("\n\n");
+    }
   }
 
   // 2. Prepare DNA Context
   const dnaContext = profile.deepAnalysis 
     ? JSON.stringify(profile.deepAnalysis, null, 2)
     : `Tone: ${profile.tone.join(', ')}, Structure: ${profile.sentenceStructure}, Keywords: ${profile.keywords.join(', ')}`;
+
+  // 3. Platform Specific Formatting
+  const formatRules = getFormatInstruction(type);
 
   const systemInstruction = `
     You are a professional writer acting as the user's "Digital Twin".
@@ -356,7 +402,7 @@ export const generateContent = async (
     [User DNA]:
     ${dnaContext}
     
-    [Content Type]: ${type}
+    ${formatRules}
     
     [Language Rule]: 
     Detect the language of the 'Topic' provided by the user. 
@@ -369,14 +415,38 @@ export const generateContent = async (
     - If "Story Anchor" is provided, start with it immediately.
   `;
 
-  let prompt = `Write about: "${topic}"\n\n`;
-  
-  if (experienceContext) {
-    prompt += `[STORY ANCHOR / EXPERIENCE]:\n"${experienceContext}"\n\nIMPORTANT: Start the post with this experience. Do not write a generic intro.\n\n`;
-  }
+  let prompt = "";
 
-  if (knowledgeContext) {
-    prompt += `[Reference Knowledge]:\n${knowledgeContext}\n\n`;
+  if (isRawInstruction) {
+    // Bypass wrapping for pure instructions (OSMU, etc.)
+    prompt = topic;
+  } else {
+    prompt = `Write about: "${topic}"\n\n`;
+    
+    if (experienceContext) {
+      prompt += `[STORY ANCHOR / EXPERIENCE]:\n"${experienceContext}"\n\nIMPORTANT: Start the post with this experience. Do not write a generic intro.\n\n`;
+    }
+
+    if (knowledgeContext) {
+      prompt += `[Reference Knowledge]:\n${knowledgeContext}\n\n`;
+    }
+
+    // Auto-detect long input topic -> Trigger condensation mode
+    // This allows the Editor to act as OSMU when users paste long text.
+    if (topic.length > 300) {
+       prompt += `
+       [CRITICAL: RAW CONTENT DETECTED]
+       The user has provided a LONG text input (length > 300).
+       Do NOT treat this as a simple title/topic.
+       
+       YOUR TASK:
+       1. **EXTRACT**: Identify the core message and key points from the input.
+       2. **DISCARD**: Remove fluff, intros, and generic structure.
+       3. **RECONSTRUCT**: Rewrite the extracted content completely into the target format (${type}).
+       
+       Do not output "Here is the summary". Just write the final content.
+       `;
+    }
   }
 
   const response = await ai.models.generateContentStream({

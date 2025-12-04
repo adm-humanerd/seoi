@@ -228,7 +228,8 @@ const Dashboard: React.FC = () => {
           setHistory(prev => prev.map(item => item.id === tempId ? { ...item, content: finalContent } : item));
         },
         specificSourceIds, // Pass specific IDs if any
-        experienceContext // Pass experience/episode if any
+        experienceContext, // Pass experience/episode if any
+        false // isRawInstruction: false (Normal Generation)
       );
       await addHistoryToDB(user.id, { ...tempItem, content: finalContent });
       incrementUsage(); 

@@ -664,205 +664,213 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         ></div>
       )}
 
-      {/* Main Container - Animates Upward */}
-      <div 
-        className={`flex-1 flex flex-col justify-center items-center w-full relative z-10 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${viewState === 'UNFOLDING' ? '-translate-y-[40vh] opacity-0 scale-95' : 'translate-y-0'}`}
-        style={{ willChange: 'transform, opacity' }} // OPTIMIZATION: Hint browser
-      >
-         
-         <div className="w-full max-w-3xl px-8 relative">
-            
-            {/* INTENT SELECTOR (Top of Input) */}
-            <div className="flex justify-center mb-6">
-                <div className="relative group" id="gen-intent-selector">
-                   <button 
-                      onClick={() => setShowTypeSelector(!showTypeSelector)}
-                      className="flex items-center gap-2 text-sm text-slate-500 hover:text-brand-black transition-colors"
-                   >
-                      <span className="opacity-50">Drafting a</span>
-                      <span className="font-bold text-brand-black border-b-2 border-brand-sage/50 pb-0.5 flex items-center gap-2">
-                         {currentTypeInfo.icon}
-                         {currentTypeInfo.label}
-                      </span>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform ${showTypeSelector ? 'rotate-180' : ''}`}><polyline points="6 9 12 15 18 9"/></svg>
-                   </button>
-
-                   {/* Type Dropdown */}
-                   {showTypeSelector && (
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-56 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-[slideIn_0.1s_ease-out] max-h-80 overflow-y-auto custom-scrollbar">
-                         {CONTENT_TYPES.map(type => (
-                            <button
-                               key={type.id}
-                               onClick={() => { setSelectedType(type.id); setShowTypeSelector(false); }}
-                               className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors ${selectedType === type.id ? 'bg-brand-sage/5' : ''}`}
-                            >
-                               <div className={`${selectedType === type.id ? 'text-brand-black' : 'text-slate-400'}`}>
-                                  {type.icon}
-                                </div>
-                               <div className={`text-sm font-bold ${selectedType === type.id ? 'text-brand-black' : 'text-slate-600'}`}>{type.label}</div>
-                            </button>
-                         ))}
-                      </div>
-                   )}
-                </div>
-            </div>
-
-            {/* Main Input */}
-            <textarea
-                id="gen-topic-input"
-                ref={textareaRef}
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                onFocus={() => setIsFocused(true)}
-                onBlur={() => setIsFocused(false)}
-                onKeyDown={handleKeyDown}
-                placeholder="무엇을 쓰고 싶으신가요?"
-                className={`
-                  w-full bg-transparent border-none outline-none resize-none 
-                  text-3xl md:text-5xl font-bold leading-tight text-brand-black placeholder:text-slate-300 placeholder:font-normal
-                  text-center transition-all duration-300 ease-out font-serif
-                  ${isFocused ? 'min-h-[140px] opacity-100 scale-105' : 'min-h-[100px] opacity-70 hover:opacity-100'}
-                `}
-                disabled={isGenerating || isExpired}
-            />
-            
-            {/* Experience Injection (Story Anchor) Accordion */}
-            <div className={`w-full transition-all duration-500 ease-in-out overflow-hidden mt-6 ${topic.trim().length > 0 || showExperienceInput ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
-               <div className="flex flex-col items-center">
-                  {!showExperienceInput ? (
-                     <button 
-                        onClick={() => setShowExperienceInput(true)}
-                        className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1 border border-slate-200 px-4 py-2 rounded-full bg-white/50 backdrop-blur-sm"
-                     >
-                        <span>🎤</span> 내 경험/에피소드 섞기 (Story Anchor)
-                     </button>
-                  ) : (
-                     <div className="w-full max-w-lg animate-[fadeIn_0.3s_ease-out]">
-                        <div className="relative">
-                           <input
-                              type="text"
-                              value={experienceInput}
-                              onChange={(e) => setExperienceInput(e.target.value)}
-                              placeholder="예: 어제 미팅에서 팀장님이 했던 말, 아침 출근길 겪은 일..."
-                              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:ring-1 focus:ring-brand-sage focus:border-brand-sage outline-none placeholder:text-slate-400 text-center shadow-sm"
-                              autoFocus
-                           />
+      {/* Main Scrollable Container */}
+      <div className="w-full h-full overflow-y-auto custom-scrollbar flex flex-col">
+          <div className="flex-1 flex flex-col min-h-full">
+              
+              {/* Center Content: Input Area */}
+              <div 
+                className={`flex-1 flex flex-col justify-center items-center w-full relative z-10 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] py-12 ${viewState === 'UNFOLDING' ? '-translate-y-[40vh] opacity-0 scale-95' : 'translate-y-0'}`}
+                style={{ willChange: 'transform, opacity' }} 
+              >
+                 
+                 <div className="w-full max-w-3xl px-8 relative">
+                    
+                    {/* INTENT SELECTOR (Top of Input) */}
+                    <div className="flex justify-center mb-6">
+                        <div className="relative group" id="gen-intent-selector">
                            <button 
-                              onClick={() => { setShowExperienceInput(false); setExperienceInput(''); }}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 p-1"
+                              onClick={() => setShowTypeSelector(!showTypeSelector)}
+                              className="flex items-center gap-2 text-sm text-slate-500 hover:text-brand-black transition-colors"
                            >
-                              ✕
+                              <span className="opacity-50">Drafting a</span>
+                              <span className="font-bold text-brand-black border-b-2 border-brand-sage/50 pb-0.5 flex items-center gap-2">
+                                 {currentTypeInfo.icon}
+                                 {currentTypeInfo.label}
+                              </span>
+                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform ${showTypeSelector ? 'rotate-180' : ''}`}><polyline points="6 9 12 15 18 9"/></svg>
                            </button>
-                        </div>
-                        <p className="text-[10px] text-brand-sage text-center mt-2 font-bold opacity-80">
-                           ✨ AI가 지루한 서론을 생략하고 이 이야기로 글을 시작합니다.
-                        </p>
-                     </div>
-                  )}
-               </div>
-            </div>
 
-            {/* Helper Hints */}
-            <div className={`text-center transition-all duration-500 delay-100 absolute top-full left-0 right-0 mt-8 pointer-events-none ${isFocused && !topic ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
-               {selectedType === ContentType.BLOG ? (
-                 <div className="flex flex-col items-center gap-3 animate-[fadeIn_0.3s_ease-out]">
-                    <p className="text-slate-400 text-sm">
-                       <span className="font-bold text-brand-black">블로그 초안(Draft)</span>을 빠르게 작성합니다.
-                    </p>
-                    <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-lg border border-slate-100 pointer-events-auto">
-                       <span className="text-xs text-slate-500">긴 호흡의 전문적인 글쓰기가 필요하신가요?</span>
-                       <Link to="/app/longform" className="text-xs font-bold text-brand-sage hover:text-brand-black hover:underline flex items-center gap-1 transition-colors">
-                          긴 글 작가(Long Form)로 이동 →
-                       </Link>
+                           {/* Type Dropdown */}
+                           {showTypeSelector && (
+                              <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-56 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-[slideIn_0.1s_ease-out] max-h-80 overflow-y-auto custom-scrollbar">
+                                 {CONTENT_TYPES.map(type => (
+                                    <button
+                                       key={type.id}
+                                       onClick={() => { setSelectedType(type.id); setShowTypeSelector(false); }}
+                                       className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors ${selectedType === type.id ? 'bg-brand-sage/5' : ''}`}
+                                    >
+                                       <div className={`${selectedType === type.id ? 'text-brand-black' : 'text-slate-400'}`}>
+                                          {type.icon}
+                                        </div>
+                                       <div className={`text-sm font-bold ${selectedType === type.id ? 'text-brand-black' : 'text-slate-600'}`}>{type.label}</div>
+                                    </button>
+                                 ))}
+                              </div>
+                           )}
+                        </div>
+                    </div>
+
+                    {/* Main Input */}
+                    <textarea
+                        id="gen-topic-input"
+                        ref={textareaRef}
+                        value={topic}
+                        onChange={(e) => setTopic(e.target.value)}
+                        onFocus={() => setIsFocused(true)}
+                        onBlur={() => setIsFocused(false)}
+                        onKeyDown={handleKeyDown}
+                        placeholder="무엇을 쓰고 싶으신가요?"
+                        className={`
+                          w-full bg-transparent border-none outline-none resize-none 
+                          text-3xl md:text-5xl font-bold leading-tight text-brand-black placeholder:text-slate-300 placeholder:font-normal
+                          text-center transition-all duration-300 ease-out font-serif
+                          ${isFocused ? 'min-h-[140px] opacity-100 scale-105' : 'min-h-[100px] opacity-70 hover:opacity-100'}
+                        `}
+                        disabled={isGenerating || isExpired}
+                    />
+                    
+                    {/* Experience Injection (Story Anchor) Accordion */}
+                    <div className={`w-full transition-all duration-500 ease-in-out overflow-hidden mt-6 ${topic.trim().length > 0 || showExperienceInput ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+                       <div className="flex flex-col items-center">
+                          {!showExperienceInput ? (
+                             <button 
+                                onClick={() => setShowExperienceInput(true)}
+                                className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1 border border-slate-200 px-4 py-2 rounded-full bg-white/50 backdrop-blur-sm"
+                             >
+                                <span>🎤</span> 내 경험/에피소드 섞기 (Story Anchor)
+                             </button>
+                          ) : (
+                             <div className="w-full max-w-lg animate-[fadeIn_0.3s_ease-out]">
+                                <div className="relative">
+                                   <input
+                                      type="text"
+                                      value={experienceInput}
+                                      onChange={(e) => setExperienceInput(e.target.value)}
+                                      placeholder="예: 어제 미팅에서 팀장님이 했던 말, 아침 출근길 겪은 일..."
+                                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:ring-1 focus:ring-brand-sage focus:border-brand-sage outline-none placeholder:text-slate-400 text-center shadow-sm"
+                                      autoFocus
+                                   />
+                                   <button 
+                                      onClick={() => { setShowExperienceInput(false); setExperienceInput(''); }}
+                                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 p-1"
+                                   >
+                                      ✕
+                                   </button>
+                                </div>
+                                <p className="text-[10px] text-brand-sage text-center mt-2 font-bold opacity-80">
+                                   ✨ AI가 지루한 서론을 생략하고 이 이야기로 글을 시작합니다.
+                                </p>
+                             </div>
+                          )}
+                       </div>
+                    </div>
+
+                    {/* Helper Hints (Relative Flow) */}
+                    <div className={`text-center transition-all duration-500 delay-100 mt-8 overflow-hidden ${isFocused && !topic ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0 pointer-events-none'}`}>
+                       {selectedType === ContentType.BLOG ? (
+                         <div className="flex flex-col items-center gap-3 animate-[fadeIn_0.3s_ease-out]">
+                            <p className="text-slate-400 text-sm">
+                               <span className="font-bold text-brand-black">블로그 초안(Draft)</span>을 빠르게 작성합니다.
+                            </p>
+                            <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 rounded-lg border border-slate-100 pointer-events-auto">
+                               <span className="text-xs text-slate-500">긴 호흡의 전문적인 글쓰기가 필요하신가요?</span>
+                               <Link to="/app/longform" className="text-xs font-bold text-brand-sage hover:text-brand-black hover:underline flex items-center gap-1 transition-colors">
+                                  긴 글 작가(Long Form)로 이동 →
+                               </Link>
+                            </div>
+                         </div>
+                       ) : (
+                         <>
+                           <p className="text-slate-400 text-sm mb-4">키워드나 아이디어를 자유롭게 적어보세요.</p>
+                           <div className="flex justify-center gap-2">
+                              <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"새로운 프로젝트 기획안"</span>
+                              <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"오늘 회의 요약"</span>
+                           </div>
+                         </>
+                       )}
                     </div>
                  </div>
-               ) : (
-                 <>
-                   <p className="text-slate-400 text-sm mb-4">키워드나 아이디어를 자유롭게 적어보세요.</p>
-                   <div className="flex justify-center gap-2">
-                      <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"새로운 프로젝트 기획안"</span>
-                      <span className="text-[10px] text-slate-400 bg-white/50 px-3 py-1.5 rounded-full border border-slate-100 shadow-sm">"오늘 회의 요약"</span>
-                   </div>
-                 </>
-               )}
-            </div>
-         </div>
-      </div>
+              </div>
 
-      {/* Bottom Action (Ghost) */}
-      <div 
-         className={`
-            absolute bottom-20 left-0 right-0 flex flex-col items-center justify-center gap-4 z-30 transition-all duration-500
-            ${(isFocused || topic) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
-         `}
-      >
-         
-         {/* INLINE SOURCE ACCORDION (Popup above button) */}
-         {availableSources.length > 0 && (
-            <div className={`w-full max-w-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden ${showSourceAccordion ? 'max-h-64 opacity-100 mb-2' : 'max-h-0 opacity-0 mb-0'}`}>
-                <div className="bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden flex flex-col mx-4 md:mx-0 animate-[slideIn_0.2s_ease-out]">
-                   <div className="p-3 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 flex justify-between items-center">
-                      <span>참조할 지식 선택 ({selectedSourceIds.length})</span>
-                      <button onClick={() => setShowSourceAccordion(false)} className="text-slate-400 hover:text-brand-black">✕</button>
-                   </div>
-                   <div className="overflow-y-auto p-2 max-h-48 custom-scrollbar space-y-1">
-                      {availableSources.map(s => (
-                         <div 
-                            key={s.id}
-                            onClick={() => toggleSourceSelection(s.id)}
-                            className={`flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-all border ${
-                               selectedSourceIds.includes(s.id) 
-                               ? 'bg-brand-sage/10 border-brand-sage' 
-                               : 'bg-white border-transparent hover:bg-slate-50'
-                            }`}
-                         >
-                            <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
-                               selectedSourceIds.includes(s.id) ? 'bg-brand-sage border-brand-sage text-white' : 'border-slate-300 bg-white'
-                            }`}>
-                               {selectedSourceIds.includes(s.id) && <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polyline points="20 6 9 17 4 12"/></svg>}
-                            </div>
-                            <span className={`text-xs font-medium truncate ${selectedSourceIds.includes(s.id) ? 'text-brand-black' : 'text-slate-600'}`}>{s.title}</span>
-                         </div>
-                      ))}
-                   </div>
-                </div>
-            </div>
-         )}
+              {/* Bottom Action (Flow) */}
+              <div 
+                 className={`
+                    w-full flex flex-col items-center justify-center gap-4 z-30 transition-all duration-500 pb-12 shrink-0
+                    ${(isFocused || topic) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
+                    ${viewState === 'UNFOLDING' ? 'opacity-0 translate-y-20' : ''} 
+                 `}
+              >
+                 
+                 {/* INLINE SOURCE ACCORDION (Popup above button) */}
+                 {availableSources.length > 0 && (
+                    <div className={`w-full max-w-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden ${showSourceAccordion ? 'max-h-64 opacity-100 mb-2' : 'max-h-0 opacity-0 mb-0'}`}>
+                        <div className="bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden flex flex-col mx-4 md:mx-0 animate-[slideIn_0.2s_ease-out]">
+                           <div className="p-3 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 flex justify-between items-center">
+                              <span>참조할 지식 선택 ({selectedSourceIds.length})</span>
+                              <button onClick={() => setShowSourceAccordion(false)} className="text-slate-400 hover:text-brand-black">✕</button>
+                           </div>
+                           <div className="overflow-y-auto p-2 max-h-48 custom-scrollbar space-y-1">
+                              {availableSources.map(s => (
+                                 <div 
+                                    key={s.id}
+                                    onClick={() => toggleSourceSelection(s.id)}
+                                    className={`flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-all border ${
+                                       selectedSourceIds.includes(s.id) 
+                                       ? 'bg-brand-sage/10 border-brand-sage' 
+                                       : 'bg-white border-transparent hover:bg-slate-50'
+                                    }`}
+                                 >
+                                    <div className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-colors ${
+                                       selectedSourceIds.includes(s.id) ? 'bg-brand-sage border-brand-sage text-white' : 'border-slate-300 bg-white'
+                                    }`}>
+                                       {selectedSourceIds.includes(s.id) && <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polyline points="20 6 9 17 4 12"/></svg>}
+                                    </div>
+                                    <span className={`text-xs font-medium truncate ${selectedSourceIds.includes(s.id) ? 'text-brand-black' : 'text-slate-600'}`}>{s.title}</span>
+                                 </div>
+                              ))}
+                           </div>
+                        </div>
+                    </div>
+                 )}
 
-         {/* Attachment Button (Toggle) */}
-         {availableSources.length > 0 && (
-            <div className="relative">
-               <button 
-                  onClick={() => setShowSourceAccordion(!showSourceAccordion)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all border ${
-                     showSourceAccordion || selectedSourceIds.length > 0 
-                     ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' 
-                     : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700'
-                  }`}
-               >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                  {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}개 소스 참조됨` : (showSourceAccordion ? '닫기' : '소스 참조 (선택)')}
-                  {showSourceAccordion ? <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>}
-               </button>
-            </div>
-         )}
+                 {/* Attachment Button (Toggle) */}
+                 {availableSources.length > 0 && (
+                    <div className="relative">
+                       <button 
+                          onClick={() => setShowSourceAccordion(!showSourceAccordion)}
+                          className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all border ${
+                             showSourceAccordion || selectedSourceIds.length > 0 
+                             ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' 
+                             : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700'
+                          }`}
+                       >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                          {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}개 소스 참조됨` : (showSourceAccordion ? '닫기' : '소스 참조 (선택)')}
+                          {showSourceAccordion ? <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>}
+                       </button>
+                    </div>
+                 )}
 
-         {/* Submit Button */}
-         <button
-            id="tutorial-gen-submit"
-            onClick={handleSubmit}
-            disabled={!topic.trim() || isGenerating}
-            className={`
-               flex items-center gap-2 px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300 shadow-xl
-               ${!topic.trim() 
-                  ? 'bg-slate-100 text-slate-300 cursor-not-allowed' 
-                  : 'bg-brand-black text-white hover:bg-slate-800 hover:scale-105'
-               }
-            `}
-         >
-            <span>작성하기</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-         </button>
+                 {/* Submit Button */}
+                 <button
+                    id="tutorial-gen-submit"
+                    onClick={handleSubmit}
+                    disabled={!topic.trim() || isGenerating}
+                    className={`
+                       flex items-center gap-2 px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300 shadow-xl
+                       ${!topic.trim() 
+                          ? 'bg-slate-100 text-slate-300 cursor-not-allowed' 
+                          : 'bg-brand-black text-white hover:bg-slate-800 hover:scale-105'
+                       }
+                    `}
+                 >
+                    <span>작성하기</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                 </button>
+              </div>
+
+          </div>
       </div>
 
       {/* Persona Indicator */}
