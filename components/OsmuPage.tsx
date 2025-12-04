@@ -27,8 +27,11 @@ const OSMU_TARGETS = [
   { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: '비주얼 훅 + 해시태그 (요약형)' },
   { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: '전문적인 인사이트 (논리형)' },
   { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: '짧고 강렬한 스레드 (분절형)' },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🧵', desc: '스레드 (연속형)' },
   { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: '구조화된 아티클 (긴글형)' },
   { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: '구어체 대본 (스크립트)' },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: '📱', desc: '숏폼 대본 (Reels/Shorts)' },
+  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: '🎙️', desc: '팟캐스트 (대화형)' },
   { id: ContentType.EMAIL, label: 'Email', icon: '✉️', desc: '개인화된 뉴스레터 (서신형)' },
   { id: ContentType.PRESS_RELEASE, label: 'Press Release', icon: '📰', desc: '공식 보도자료 (건조체)' },
 ];
@@ -95,15 +98,18 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     const isLongContent = sourceContent.length > 600;
     
     let prompt = `
-      You are an expert Content Alchemist.
-      Your task is to TRANSMUTE the [Source Content] into a completely different format for ${targetType}.
+      [ROLE]
+      You are an expert Social Media Editor acting as the user's Digital Twin.
       
-      [Persona DNA]
+      [PERSONA DNA]
       Name: ${activeProfile.name}
       Tone: ${activeProfile.tone.join(', ')}
       Keywords: ${activeProfile.keywords.join(', ')}
-      ${activeProfile.deepAnalysis ? `Traits: ${JSON.stringify(activeProfile.deepAnalysis.traits || {})}` : ''}
-      ${activeProfile.deepAnalysis?.level5_variance ? `Quirks: ${activeProfile.deepAnalysis.level5_variance.humanQuirks.join(', ')}` : ''}
+      
+      [TASK]
+      TRANSMUTE the [SOURCE CONTENT] into a ${targetType} format.
+      
+      [STRICT FORMATTING RULES - DO NOT IGNORE]
     `;
 
     // 1. Volume Control (Extraction & Compression)
@@ -122,29 +128,32 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         case ContentType.INSTAGRAM:
             prompt += `
             [TARGET: INSTAGRAM CAPTION]
-            - **Visual Structure**: Use frequent line breaks. No big paragraphs.
-            - **CONSTRAINT**: Do NOT use Markdown Headers (like # or ## or ###) as they are not supported. Use BOLD text or Emojis for emphasis.
-            - **The Hook**: Start with a provocative question or a strong "One-Liner" that stops the scroll. (Max 1 sentence)
-            - **The Body**: Use Emoji Bullet Points (e.g., 📌, ✨, ✅) to list the 3 extracted points.
-            - **The Ending**: A sentimental or engaging closing sentence (Emotion-driven).
-            - **Hashtags**: Add block of 15 relevant hashtags at the very bottom.
+            - **Constraint**: NO Markdown Headers (#, ##). Pure text with line breaks.
+            - **Structure**: 
+              1. HOOK (1 line, provocative question or statement)
+              2. LINE BREAK
+              3. BODY (Bullet points with Emojis like 📌, ✨, ✅)
+              4. LINE BREAK
+              5. CONCLUSION (Emotional/Sentimental)
+              6. HASHTAGS (Block of 15 relevant tags)
             `;
             break;
         case ContentType.X_THREAD:
+        case ContentType.THREADS:
             prompt += `
-            [TARGET: X (TWITTER) THREAD]
-            - **Structure**: Break the content into a thread of 5-7 distinct tweets.
-            - **Format**: Start each tweet with (1/n), (2/n)...
-            - **Tweet 1 (The Hook)**: Must be under 50 characters. Punchy, contrarian, or intriguing.
-            - **Body Tweets**: One single insight per tweet. Short sentences. High burstiness.
-            - **Tone**: Cynical, Witty, or Sharp (matching Persona).
+            [TARGET: THREAD (Twitter/Threads)]
+            - **Constraint**: Separate posts clearly.
+            - **Structure**: Break the content into a thread of 5-7 distinct posts.
+            - **Format**: Start each post with (1/N), (2/N)...
+            - **Post 1 (The Hook)**: Under 50 chars. Punchy, contrarian.
+            - **Body Posts**: One single insight per post. Short sentences. High burstiness.
             `;
             break;
         case ContentType.LINKEDIN:
             prompt += `
             [TARGET: LINKEDIN POST]
+            - **Constraint**: NO Markdown Headers (#, ##). Use spacing or CAPITALIZATION for sections.
             - **Structure**: "Broetry" style. One or two sentences per paragraph maximum.
-            - **CONSTRAINT**: Do NOT use Markdown Headers (like # or ##). Use uppercase or spacing.
             - **Flow**: Hook (Problem) -> The Turn (Insight) -> The Solution (3 points) -> Call to Action.
             - **Tone**: Professional Leader, Insightful, yet Authentic/Vulnerable.
             - **Constraint**: Do not use hashtags in the middle of text. Only 3-5 at the end.
@@ -156,6 +165,16 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             - **Structure**: Standard SEO structure (H2, H3).
             - **Detail**: Expand on the extracted points. Add examples.
             - **Tone**: Informative and Structured.
+            `;
+            break;
+        case ContentType.SHORT_FORM_SCRIPT:
+            prompt += `
+            [TARGET: SHORT FORM SCRIPT (Reels/Shorts)]
+            - **Structure**: Split into [Scene] and (Narration).
+            - **0-3s**: Visual Hook (Stop scrolling).
+            - **3-15s**: The Core Problem/Question.
+            - **15-45s**: Fast-paced explanation/Solution.
+            - **45-60s**: Call to Action.
             `;
             break;
         default:

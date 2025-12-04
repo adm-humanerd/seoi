@@ -393,7 +393,9 @@ export const generateContent = async (
     : `Tone: ${profile.tone.join(', ')}, Structure: ${profile.sentenceStructure}, Keywords: ${profile.keywords.join(', ')}`;
 
   // 3. Platform Specific Formatting
-  const formatRules = getFormatInstruction(type);
+  // Only use generic format rules if NOT raw instruction. 
+  // OSMU page provides its own very specific rules in the prompt.
+  const formatRules = isRawInstruction ? "" : getFormatInstruction(type);
 
   const systemInstruction = `
     You are a professional writer acting as the user's "Digital Twin".
