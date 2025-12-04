@@ -60,7 +60,12 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             
             {/* 1. Identity Passport (Who am I?) */}
             <section className="animate-[slideIn_0.4s_ease-out]">
-               <div className={`bg-white/80 backdrop-blur-md border border-slate-100 rounded-[1.5rem] flex flex-col md:flex-row items-center md:items-start shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] relative overflow-hidden group ${isMobile ? 'p-5 gap-4' : 'p-6 gap-6 hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.08)] transition-all duration-500'}`}>
+               {/* 
+                  Fix for Mobile Dropdown Clipping:
+                  - Changed 'overflow-hidden' to 'overflow-visible' on mobile so the dropdown can spill out.
+                  - Added 'z-20' on mobile to ensure the card (and its dropdown) stacks above subsequent sections.
+               */}
+               <div className={`bg-white/80 backdrop-blur-md border border-slate-100 rounded-[1.5rem] flex flex-col md:flex-row items-center md:items-start shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] relative group ${isMobile ? 'overflow-visible p-5 gap-4 z-20' : 'overflow-hidden p-6 gap-6 hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.08)] transition-all duration-500'}`}>
                   
                   {/* Mobile: Compact Header with Profile Switcher */}
                   {isMobile ? (
@@ -92,8 +97,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
                            {/* Mobile Profile Switcher Dropdown */}
                            {showMobileProfileSwitcher && (
-                              <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 z-50 animate-[slideIn_0.1s_ease-out] overflow-hidden">
-                                 <div className="p-2 space-y-1">
+                              <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[60] animate-[slideIn_0.1s_ease-out] overflow-hidden">
+                                 <div className="p-2 space-y-1 max-h-[300px] overflow-y-auto custom-scrollbar">
                                     {profiles.map(p => (
                                        <button
                                           key={p.id}
@@ -108,8 +113,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                           <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${activeProfile?.id === p.id ? 'bg-brand-sage text-white' : 'bg-slate-200'}`}>
                                              {(p.name || '?').charAt(0)}
                                           </div>
-                                          <span className="font-bold text-sm">{p.name}</span>
-                                          {activeProfile?.id === p.id && <svg className="ml-auto w-4 h-4 text-brand-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>}
+                                          <span className="font-bold text-sm truncate">{p.name}</span>
+                                          {activeProfile?.id === p.id && <svg className="ml-auto w-4 h-4 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>}
                                        </button>
                                     ))}
                                     <button 
@@ -153,7 +158,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                         </div>
                      </div>
                   ) : (
-                     // Desktop Layout (Existing)
+                     // Desktop Layout
                      <>
                         <div className="flex-shrink-0 relative">
                            <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-[1.2rem] bg-brand-black text-white flex items-center justify-center text-3xl font-bold shadow-xl group-hover:scale-105 transition-transform duration-500 rotate-3 group-hover:rotate-0">
