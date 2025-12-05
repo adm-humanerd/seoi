@@ -16,110 +16,6 @@ const dbConfig = {
   isInitialized: false
 };
 
-// --- CORE SCHEMA DEFINITION (For Debugging/Setup) ---
-const CORE_SCHEMA_SQL = `
--- [Supabase SQL Editor에서 실행] 
-
--- 1. Profiles (사용자 페르소나)
-create table if not exists public.profiles (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users(id) not null,
-  name text,
-  tone text[],
-  keywords text[],
-  sentence_structure text,
-  target_audience text,
-  analysis_raw text,
-  deep_analysis jsonb,
-  analyzed_at bigint,
-  created_at bigint
-);
-
--- 2. Sources (지식/스타일 소스)
-create table if not exists public.sources (
-  id text primary key,
-  user_id uuid references auth.users(id) not null,
-  title text,
-  content text,
-  type text,
-  category text,
-  date_added bigint,
-  last_modified bigint,
-  metadata jsonb
-);
-
--- 3. History (생성 기록)
-create table if not exists public.history (
-  id text primary key,
-  user_id uuid references auth.users(id) not null,
-  original_topic text,
-  content_type text,
-  content text,
-  created_at bigint,
-  profile_id uuid
-);
-
--- 4. Feedback (피드백)
-create table if not exists public.feedback (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users(id),
-  user_email text,
-  responses jsonb,
-  created_at bigint
-);
-
--- 5. Connect Suite (New)
-create table if not exists public.webhooks (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users(id) not null,
-  url text,
-  is_active boolean default false,
-  events text[],
-  last_triggered_at bigint,
-  status text
-);
-
-create table if not exists public.webhook_logs (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users(id) not null,
-  webhook_id uuid references public.webhooks(id),
-  event text,
-  status int, 
-  payload jsonb,
-  error_message text,
-  created_at bigint default (extract(epoch from now()) * 1000)::bigint
-);
-
-create table if not exists public.api_keys (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users(id) not null,
-  label text,
-  key_prefix text, -- Only store first 8 chars for display
-  key_hash text,   -- Store hashed key for verification (not plaintext)
-  created_at bigint,
-  last_used_at bigint
-);
-
--- 6. RLS (보안 정책) 활성화 및 설정
-alter table public.profiles enable row level security;
-alter table public.sources enable row level security;
-alter table public.history enable row level security;
-alter table public.feedback enable row level security;
-alter table public.webhooks enable row level security;
-alter table public.webhook_logs enable row level security;
-alter table public.api_keys enable row level security;
-
--- 정책 생성 (중복 방지 로직 필요시 drop 후 create)
-create policy "Users can manage own profiles" on public.profiles for all using (auth.uid() = user_id);
-create policy "Users can manage own sources" on public.sources for all using (auth.uid() = user_id);
-create policy "Users can manage own history" on public.history for all using (auth.uid() = user_id);
-create policy "Users can insert feedback" on public.feedback for insert with check (true);
-create policy "Users can manage own webhooks" on public.webhooks for all using (auth.uid() = user_id);
-create policy "Users can see own webhook logs" on public.webhook_logs for select using (auth.uid() = user_id);
-create policy "Users can insert own webhook logs" on public.webhook_logs for insert with check (auth.uid() = user_id);
-create policy "Users can manage own api_keys" on public.api_keys for all using (auth.uid() = user_id);
-`;
-
 // --- Helper: Payload Sanitizer ---
 const sanitizePayload = (table: string, payload: any) => {
   const cleanPayload = { ...payload };
@@ -196,11 +92,8 @@ const performDbOperation = async (
       attempts++;
       console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
 
-      // 0. Table Missing (42P01)
-      if (error.code === '42P01' || (error.message?.includes('relation') && error.message?.includes('does not exist'))) {
-         console.warn("%c⚠️ [DB 테이블 누락 감지] 아래 SQL을 복사하여 Supabase SQL Editor에서 실행하세요:", "color: #ff4b4b; font-weight: bold; font-size: 12px;");
-         console.log(CORE_SCHEMA_SQL);
-         if (attempts >= maxAttempts) throw new Error("DB 테이블이 없습니다. 개발자 도구 콘솔의 SQL을 실행해주세요.");
+      if (error.code === '42P01') {
+         // Table missing handled by caller usually or just log
       }
 
       if (attempts >= maxAttempts) throw error; 
@@ -238,12 +131,13 @@ const performDbOperation = async (
 };
 
 /**
- * 1. SOURCES
+ * 1. SOURCES (Optimized)
  */
 export const fetchSources = async (userId: string): Promise<SourceMaterial[]> => {
+  // OPTIMIZATION: Exclude 'content' column for list view
   const { data, error } = await supabase
     .from('sources')
-    .select('*')
+    .select('id, title, type, category, date_added, last_modified, metadata')
     .eq('user_id', userId)
     .order('date_added', { ascending: false });
 
@@ -255,11 +149,58 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
   return data.map((item: any) => ({
     id: item.id,
     title: item.title,
-    content: item.content,
+    content: "", // Content not loaded in list view
     type: item.type,
     category: item.category,
     dateAdded: new Date(item.date_added).getTime(),
     lastModified: item.last_modified ? new Date(item.last_modified).getTime() : undefined,
+    metadata: item.metadata
+  }));
+};
+
+// New: Fetch single source with content
+export const fetchSourceItem = async (id: string): Promise<SourceMaterial | null> => {
+  const { data, error } = await supabase
+    .from('sources')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error || !data) return null;
+
+  return {
+    id: data.id,
+    title: data.title,
+    content: data.content,
+    type: data.type,
+    category: data.category,
+    dateAdded: new Date(data.date_added).getTime(),
+    lastModified: data.last_modified ? new Date(data.last_modified).getTime() : undefined,
+    metadata: data.metadata
+  };
+};
+
+// New: Fetch multiple contents (for Analysis/Generation)
+export const fetchSourceContents = async (ids: string[]): Promise<SourceMaterial[]> => {
+  if (ids.length === 0) return [];
+  
+  const { data, error } = await supabase
+    .from('sources')
+    .select('*')
+    .in('id', ids);
+
+  if (error) {
+    console.error("Batch fetch failed", error);
+    return [];
+  }
+
+  return data.map((item: any) => ({
+    id: item.id,
+    title: item.title,
+    content: item.content,
+    type: item.type,
+    category: item.category,
+    dateAdded: new Date(item.date_added).getTime(),
     metadata: item.metadata
   }));
 };
@@ -386,12 +327,13 @@ export const deleteProfileFromDB = async (userId: string, profileId: string) => 
 };
 
 /**
- * 3. HISTORY
+ * 3. HISTORY (Optimized)
  */
 export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> => {
+  // OPTIMIZATION: Exclude 'content' column. 
   const { data, error } = await supabase
     .from('history')
-    .select('*')
+    .select('id, original_topic, content_type, created_at, profile_id')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
 
@@ -404,10 +346,30 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
     id: item.id,
     originalTopic: item.original_topic,
     contentType: item.content_type,
-    content: item.content,
+    content: "", // Placeholder, fetch on demand
     createdAt: new Date(item.created_at).getTime(),
     profileId: item.profile_id
   }));
+};
+
+// New: Fetch single history item with content
+export const fetchHistoryItem = async (id: string): Promise<GeneratedContent | null> => {
+  const { data, error } = await supabase
+    .from('history')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error || !data) return null;
+
+  return {
+    id: data.id,
+    originalTopic: data.original_topic,
+    contentType: data.content_type,
+    content: data.content,
+    createdAt: new Date(data.created_at).getTime(),
+    profileId: data.profile_id
+  };
 };
 
 export const addHistoryToDB = async (userId: string, item: GeneratedContent) => {

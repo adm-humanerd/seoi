@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -14,7 +15,8 @@ import {
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
   fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB,
   fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB,
-  wipeUserData, learnStyleFromContent, triggerContentWebhook
+  wipeUserData, learnStyleFromContent, triggerContentWebhook,
+  fetchSourceContents
 } from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
@@ -199,6 +201,7 @@ function AppContent() {
     }
   };
 
+  // UPDATED: Analyze Style with Lazy Loading
   const handleAnalyze = async () => {
     if (!user || !activeProfileId) return;
     
@@ -212,7 +215,11 @@ function AppContent() {
 
     setIsAnalyzing(true);
     try {
-      const analysisResult = await analyzeStyle(profileSources, subscription.tier);
+      // Lazy Load: Fetch full content for these sources
+      const sourceIds = profileSources.map(s => s.id);
+      const fullSources = await fetchSourceContents(sourceIds);
+
+      const analysisResult = await analyzeStyle(fullSources, subscription.tier);
       
       const currentProfile = profiles.find(p => p.id === activeProfileId);
       if (currentProfile) {
@@ -234,6 +241,7 @@ function AppContent() {
     }
   };
 
+  // UPDATED: Generate Content with Lazy Loading
   const handleGenerateContent = async (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string): Promise<boolean> => {
     if (!user || !activeProfileId) return false;
     
@@ -245,11 +253,6 @@ function AppContent() {
 
     const activeProfile = profiles.find(p => p.id === activeProfileId);
     if (!activeProfile) return false;
-
-    // Use specific sources if provided, otherwise filter by profile
-    const contextSources = specificSourceIds 
-        ? sources.filter(s => specificSourceIds.includes(s.id))
-        : sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfileId);
 
     setIsGenerating(true);
     
@@ -269,6 +272,21 @@ function AppContent() {
 
     let fullContent = "";
     try {
+      // 1. Determine which sources to fetch
+      let contextSources: SourceMaterial[] = [];
+      
+      if (specificSourceIds && specificSourceIds.length > 0) {
+         // Fetch specific selected sources
+         contextSources = await fetchSourceContents(specificSourceIds);
+      } else {
+         // Fetch all knowledge sources for this profile
+         const candidateSources = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfileId);
+         if (candidateSources.length > 0) {
+             const ids = candidateSources.map(s => s.id);
+             contextSources = await fetchSourceContents(ids);
+         }
+      }
+
       await generateContent(
         activeProfile, 
         contextSources, 
@@ -285,7 +303,6 @@ function AppContent() {
       );
 
       // Final Save to DB
-      // FIX: Use crypto.randomUUID for robust ID
       const finalId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
       const newItem = { ...initialItem, id: finalId, content: fullContent };
       
@@ -296,7 +313,6 @@ function AppContent() {
       await addHistoryToDB(user.id, newItem);
       
       // *** TRIGGER WEBHOOK ***
-      // Fire-and-forget webhook trigger
       triggerContentWebhook(user.id, newItem);
 
       incrementUsage();

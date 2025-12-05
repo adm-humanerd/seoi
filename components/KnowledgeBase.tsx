@@ -5,6 +5,7 @@ import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts'
 import { processUploadedFile } from '../services/geminiService.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { fetchSourceItem } from '../services/databaseService.ts';
 
 interface KnowledgeBaseProps {
   sources: SourceMaterial[];
@@ -45,6 +46,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   const [processingStatus, setProcessingStatus] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isLoadingContent, setIsLoadingContent] = useState(false);
   
   // Mobile Modal State
   const [showMobileInput, setShowMobileInput] = useState(false);
@@ -71,10 +73,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       if (activeProfileId) {
           if (source.metadata?.profileId !== activeProfileId) return false;
       }
-      // 2. Search Filter
+      // 2. Search Filter (Optimized: Title Only)
       const matchesSearch = !searchQuery || 
-        source.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-        source.content.toLowerCase().includes(searchQuery.toLowerCase());
+        source.title.toLowerCase().includes(searchQuery.toLowerCase());
 
       return matchesSearch;
     });
@@ -82,9 +83,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     return result;
   }, [sources, searchQuery, activeProfileId]);
 
-  // Calculate Storage Usage
+  // Calculate Storage Usage (Approximate if content missing)
   const storageUsage = useMemo(() => {
-    return sources.reduce((acc, source) => acc + (new Blob([source.content]).size), 0);
+    // Note: If content is missing (lazy loaded), size will be 0.
+    return sources.reduce((acc, source) => acc + (source.content ? new Blob([source.content]).size : 0), 0);
   }, [sources]);
 
   const storageLimit = subscription.storageLimit || 100 * 1024 * 1024;
@@ -109,14 +111,27 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     if (isMobile) setShowMobileInput(false);
   };
 
-  const handleEditClick = (source: SourceMaterial) => {
-    setEditingId(source.id);
-    setTitleInput(source.title);
-    setTextInput(source.content);
-    setCategory(source.category);
-    setActiveTab('TEXT');
-    clearError();
-    if (isMobile) setShowMobileInput(true);
+  const handleEditClick = async (source: SourceMaterial) => {
+    setIsLoadingContent(true);
+    try {
+       let fullContent = source.content;
+       if (!fullContent) {
+          const fetched = await fetchSourceItem(source.id);
+          if (fetched) fullContent = fetched.content;
+       }
+       setEditingId(source.id);
+       setTitleInput(source.title);
+       setTextInput(fullContent);
+       setCategory(source.category);
+       setActiveTab('TEXT');
+       clearError();
+       if (isMobile) setShowMobileInput(true);
+    } catch (e) {
+       console.error(e);
+       setErrorMessage("내용을 불러오는데 실패했습니다.");
+    } finally {
+       setIsLoadingContent(false);
+    }
   };
 
   const handleDeleteClick = (id: string) => {
@@ -305,7 +320,12 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
         </div>
 
         {/* Tab Content */}
-        <div className="min-h-[120px]">
+        <div className="min-h-[120px] relative">
+          {isLoadingContent && (
+             <div className="absolute inset-0 z-10 bg-white/80 flex items-center justify-center">
+                <div className="w-6 h-6 border-2 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+             </div>
+          )}
           {/* 1. File Upload */}
           {activeTab === 'FILE' && (
             <div 
@@ -449,6 +469,11 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
              </div>
 
              <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar pb-20 md:pb-0">
+                {isLoadingContent && editingId && (
+                   <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center">
+                      <div className="w-6 h-6 border-2 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                   </div>
+                )}
                 {displaySources.length > 0 ? (
                   <ul className="space-y-2">
                       {displaySources.map((source) => (
