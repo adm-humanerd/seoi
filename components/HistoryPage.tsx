@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
-import { fetchHistoryItem } from '../services/databaseService.ts';
+import { fetchHistoryItem, triggerContentWebhook } from '../services/databaseService.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -238,9 +238,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     }
   };
 
-  const handleSaveEdit = (item: GeneratedContent) => {
-    onUpdateContent({ ...item, content: editContent });
+  const handleSaveEdit = async (item: GeneratedContent) => {
+    const updatedContent = { ...item, content: editContent };
+    onUpdateContent(updatedContent);
     setEditingId(null);
+    
+    // Trigger Webhook for manual update
+    if (user) {
+        await triggerContentWebhook(user.id, updatedContent, 'post.updated');
+    }
   };
 
   const handleDeleteClick = (id: string) => {

@@ -3,7 +3,9 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useAuth } from '../contexts/AuthContext.tsx';
 import { getPost, getPosts, savePost, deletePost, uploadBlogImage } from '../services/blogService.ts';
+import { triggerContentWebhook } from '../services/databaseService.ts';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from '../components/editor/SlashCommand.tsx';
@@ -27,6 +29,7 @@ export const BlogEditorPage: React.FC = () => {
   const navigate = useNavigate();
   const { subscription } = useSubscription();
   const { notify } = useNotification();
+  const { user } = useAuth();
   
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
@@ -173,7 +176,17 @@ export const BlogEditorPage: React.FC = () => {
         content: cleanContent,
         category: category.trim() || 'General' // Default category if empty
       };
-      await savePost(post);
+      
+      const savedPost = await savePost(post);
+      
+      // Trigger Webhook
+      if (user) {
+         // If ID existed before, it's an update. If not (or generated ID matches), it's creation.
+         // Since savePost always returns the full object with ID, checking if 'id' prop was present initially is safer.
+         const eventType = id ? 'post.updated' : 'post.created';
+         await triggerContentWebhook(user.id, savedPost, eventType);
+      }
+
       notify('success', "블로그 글이 게시되었습니다.");
       navigate('/blog');
     } catch (error: any) {

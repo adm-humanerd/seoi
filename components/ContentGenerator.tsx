@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -7,7 +8,7 @@ import { useNotification } from '../contexts/NotificationContext.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
-import { triggerContentWebhook } from '../services/databaseService.ts'; // Import Webhook Trigger
+import { addHistoryToDB, updateHistoryInDB, triggerContentWebhook } from '../services/databaseService.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent, ReactRenderer } from '@tiptap/react';
@@ -194,25 +195,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       },
     },
     onUpdate: ({ editor }) => {
-      const html = editor.getHTML();
-      // Update character count on every change
+      // NOTE: We do NOT auto-save to DB here to prevent spamming updates.
+      // We only update local state character count.
       setCharacterCount(editor.getText().length);
-
-      if (history.length > 0 && activeContentId) {
-         const currentItem = history.find(h => h.id === activeContentId);
-         if (currentItem) {
-            // Optimistic update for UI
-            const updatedContent = { ...currentItem, content: html };
-            onUpdateContent(updatedContent);
-            
-            // Trigger Webhook if configured (Async, non-blocking)
-            if (user?.id) {
-               // We might debounce this in a real app, but for now we just fire it
-               // Note: 'onUpdate' fires frequently, so ideally we shouldn't hook here for 'post.updated' events yet.
-               // We'll stick to 'post.created' for now in the Generate/Save flow.
-            }
-         }
-      }
     },
   });
 
@@ -265,15 +250,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
          
          // Update character count initially
          setCharacterCount(editor.getText().length);
-         
-         // *** WEBHOOK TRIGGER POINT ***
-         // This effect runs when generation finishes and viewState settles on EDITOR with a new ID
-         if (!isGenerating && user?.id) {
-            triggerContentWebhook(user.id, latest);
-         }
+         // NOTE: Webhook trigger is handled by parent (onGenerate -> addHistoryToDB)
       }
     }
-  }, [history, isGenerating, viewState, editor, activeContentId, user?.id]);
+  }, [history, isGenerating, viewState, editor, activeContentId]);
 
   // Helper to trigger hidden file input from slash command
   const onSlashImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -308,6 +288,62 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
     }
   }, [topic]);
+
+  // Handle Save & Update Logic
+  const handleSaveContent = async () => {
+    if (!user || !editor) return;
+    
+    const currentHtml = editor.getHTML();
+    
+    // Scenario A: Updating existing content (created via generation)
+    if (activeContentId) {
+       const existingItem = history.find(h => h.id === activeContentId);
+       if (existingItem) {
+          const updatedItem = { ...existingItem, content: currentHtml };
+          
+          // 1. Update Parent/Local State
+          onUpdateContent(updatedItem);
+          
+          // 2. Update DB
+          await updateHistoryInDB(user.id, updatedItem);
+          
+          // 3. Trigger Webhook (Update Event)
+          await triggerContentWebhook(user.id, updatedItem, 'post.updated');
+          
+          notify('success', '내용이 수정되었습니다.');
+       }
+    } 
+    // Scenario B: Creating new content from scratch (if starting empty)
+    else {
+       const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+       const newItem: GeneratedContent = {
+          id: newId,
+          originalTopic: topic || "Untitled Draft",
+          contentType: selectedType,
+          content: currentHtml,
+          createdAt: Date.now(),
+          profileId: profile?.id
+       };
+       
+       // 1. Update Parent/Local State
+       // Note: onGenerate usually handles this, but manual save needs to check
+       // We use onUpdateContent logic implicitly by asking parent to reload or append?
+       // Actually ContentGeneratorProps doesn't have `onAddContent`. 
+       // We'll use the history update mechanism or rely on App refresh if needed, 
+       // but ideally we should push to history state locally.
+       // Since `onUpdateContent` only updates existing, we might need to manually trigger DB and let parent fetch/sync?
+       // However, `onGenerate` in App.tsx adds to history. 
+       // If this is a manual "New Post" flow without generation:
+       await addHistoryToDB(user.id, newItem);
+       await triggerContentWebhook(user.id, newItem, 'post.created');
+       setActiveContentId(newId);
+       notify('success', '새 글이 저장되었습니다.');
+       
+       // Force a reload or update history state if parent provides a way. 
+       // Currently `history` prop is managed by parent. 
+       // For now, simple notification and setting ID is enough for this session.
+    }
+  };
 
   const handleSubmit = async () => {
     if (!topic.trim()) return;
@@ -532,6 +568,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                     {!isMobile && (learnSuccess ? "Learned" : "Learn")}
                  </button>
 
+                 {/* Save Button (Replaced simple Copy with Save) */}
+                 <button 
+                    onClick={handleSaveContent}
+                    disabled={isGenerating}
+                    className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2 shrink-0"
+                 >
+                    {activeContentId ? 'Update' : 'Save'}
+                 </button>
+
                  {/* Repurpose Button (OSMU) */}
                  <div className="relative shrink-0">
                     <button 
@@ -560,25 +605,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                        </div>
                     )}
                  </div>
-
-                 {/* Copy Button */}
-                 <button
-                    onClick={handleCopy}
-                    disabled={isGenerating}
-                    className={`bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2 shrink-0 ${showCopied ? 'bg-green-600' : ''}`}
-                 >
-                    {showCopied ? (
-                       <>
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
-                          Copied
-                       </>
-                    ) : (
-                       <>
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                          Copy
-                       </>
-                    )}
-                 </button>
               </div>
            </div>
 

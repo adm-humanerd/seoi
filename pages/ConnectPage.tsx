@@ -44,14 +44,16 @@ export const ConnectPage: React.FC = () => {
   const [showTestApiKey, setShowTestApiKey] = useState(false); // Visibility Toggle
   
   // Sandbox: Dynamic Inputs
-  const [selectedEndpoint, setSelectedEndpoint] = useState<'GENERATE' | 'PROFILES' | 'SOURCES'>('GENERATE');
+  const [selectedEndpoint, setSelectedEndpoint] = useState<'GENERATE' | 'PROFILES' | 'SOURCES' | 'HISTORY'>('GENERATE');
   
   // Generate Inputs
   const [testTopic, setTestTopic] = useState('오늘의 AI 트렌드');
   const [testContentType, setTestContentType] = useState<ContentType>(ContentType.BLOG);
   
   // Source Inputs
+  const [sourceInputType, setSourceInputType] = useState<'URL' | 'TEXT'>('URL');
   const [sourceUrl, setSourceUrl] = useState('');
+  const [sourceContent, setSourceContent] = useState('');
   const [sourceCategory, setSourceCategory] = useState<'STYLE' | 'KNOWLEDGE'>('STYLE');
 
   const [apiResponse, setApiResponse] = useState<any>(null);
@@ -130,7 +132,7 @@ export const ConnectPage: React.FC = () => {
     };
 
     if (user && webhook.url === webhookUrlInput) {
-       await triggerContentWebhook(user.id, testPayload);
+       await triggerContentWebhook(user.id, testPayload, 'post.created');
        // Refresh logs
        setTimeout(async () => {
           const logs = await fetchWebhookLogs(user.id);
@@ -211,13 +213,20 @@ export const ConnectPage: React.FC = () => {
          payload = null;
       } else if (selectedEndpoint === 'SOURCES') {
          if (!selectedTestProfileId) { throw new Error("Profile ID is required"); }
-         if (!sourceUrl) { throw new Error("URL is required"); }
+         if (sourceInputType === 'URL' && !sourceUrl) { throw new Error("URL is required"); }
+         if (sourceInputType === 'TEXT' && !sourceContent) { throw new Error("Content is required"); }
+         
          endpoint = `${supabaseUrl}/functions/v1/add-source`;
          payload = {
             profile_id: selectedTestProfileId,
             category: sourceCategory,
-            url: sourceUrl
+            url: sourceInputType === 'URL' ? sourceUrl : undefined,
+            content: sourceInputType === 'TEXT' ? sourceContent : undefined
          };
+      } else if (selectedEndpoint === 'HISTORY') {
+         endpoint = `${supabaseUrl}/functions/v1/get-history`;
+         method = 'GET';
+         payload = null;
       }
 
       const options: RequestInit = {
@@ -233,7 +242,15 @@ export const ConnectPage: React.FC = () => {
       }
 
       const response = await fetch(endpoint, options);
-      const data = await response.json();
+      
+      // Robust error handling for 404/500HTML pages instead of JSON
+      const contentType = response.headers.get("content-type");
+      let data;
+      if (contentType && contentType.indexOf("application/json") !== -1) {
+        data = await response.json();
+      } else {
+        data = { error: "Non-JSON response received", statusText: response.statusText };
+      }
       
       setApiResponse({
         status: response.status,
@@ -360,11 +377,21 @@ export const ConnectPage: React.FC = () => {
                                  }}
                                  className="w-4 h-4 text-brand-sage rounded border-gray-300 focus:ring-brand-sage"
                               />
-                              <span className="text-sm font-medium text-slate-700">post.created <span className="text-slate-400 text-xs">(새 콘텐츠 저장 시)</span></span>
+                              <span className="text-sm font-medium text-slate-700">post.created <span className="text-slate-400 text-xs">(새 콘텐츠 생성 시)</span></span>
                            </label>
-                           <label className="flex items-center gap-2 cursor-pointer opacity-50">
-                              <input type="checkbox" disabled className="w-4 h-4 text-slate-300 rounded border-gray-300" />
-                              <span className="text-sm font-medium text-slate-400">post.updated (Coming soon)</span>
+                           <label className="flex items-center gap-2 cursor-pointer">
+                              <input 
+                                 type="checkbox" 
+                                 checked={webhook.events.includes('post.updated')}
+                                 onChange={() => {
+                                    const newEvents = webhook.events.includes('post.updated')
+                                       ? webhook.events.filter(e => e !== 'post.updated')
+                                       : [...webhook.events, 'post.updated'];
+                                    setWebhook(prev => ({ ...prev, events: newEvents as any }));
+                                 }}
+                                 className="w-4 h-4 text-brand-sage rounded border-gray-300 focus:ring-brand-sage"
+                              />
+                              <span className="text-sm font-medium text-slate-700">post.updated <span className="text-slate-400 text-xs">(콘텐츠 수정/저장 시)</span></span>
                            </label>
                         </div>
                      </div>
@@ -531,6 +558,12 @@ export const ConnectPage: React.FC = () => {
                         >
                            ADD SOURCE
                         </button>
+                        <button 
+                           onClick={() => setSelectedEndpoint('HISTORY')}
+                           className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${selectedEndpoint === 'HISTORY' ? 'bg-brand-sage text-brand-black' : 'text-slate-400 hover:text-white'}`}
+                        >
+                           HISTORY
+                        </button>
                      </div>
                   </div>
 
@@ -553,7 +586,7 @@ export const ConnectPage: React.FC = () => {
                                  {showTestApiKey ? (
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                                  ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                  )}
                               </button>
                            </div>
@@ -610,6 +643,12 @@ export const ConnectPage: React.FC = () => {
                            </div>
                         )}
 
+                        {selectedEndpoint === 'HISTORY' && (
+                           <div className="text-xs text-slate-400 p-2 bg-slate-900/50 rounded border border-slate-700/50">
+                              ℹ️ Fetching recent generated content history.
+                           </div>
+                        )}
+
                         {selectedEndpoint === 'SOURCES' && (
                            <>
                               <div>
@@ -624,16 +663,32 @@ export const ConnectPage: React.FC = () => {
                                     ))}
                                  </select>
                               </div>
+                              
                               <div>
-                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Source URL</label>
-                                 <input 
-                                    type="text" 
-                                    value={sourceUrl}
-                                    onChange={(e) => setSourceUrl(e.target.value)}
-                                    placeholder="https://techblog.com/article..."
-                                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
-                                 />
+                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Input Type</label>
+                                 <div className="flex gap-2 mb-2">
+                                    <button onClick={() => setSourceInputType('URL')} className={`flex-1 py-1.5 text-xs font-bold rounded ${sourceInputType === 'URL' ? 'bg-slate-700 text-white' : 'bg-slate-900 text-slate-500'}`}>URL</button>
+                                    <button onClick={() => setSourceInputType('TEXT')} className={`flex-1 py-1.5 text-xs font-bold rounded ${sourceInputType === 'TEXT' ? 'bg-slate-700 text-white' : 'bg-slate-900 text-slate-500'}`}>Raw Text</button>
+                                 </div>
+                                 
+                                 {sourceInputType === 'URL' ? (
+                                    <input 
+                                       type="text" 
+                                       value={sourceUrl}
+                                       onChange={(e) => setSourceUrl(e.target.value)}
+                                       placeholder="https://techblog.com/article..."
+                                       className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                                    />
+                                 ) : (
+                                    <textarea 
+                                       value={sourceContent}
+                                       onChange={(e) => setSourceContent(e.target.value)}
+                                       placeholder="Paste article content here..."
+                                       className="w-full h-24 px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none resize-none"
+                                    />
+                                 )}
                               </div>
+
                               <div>
                                  <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Category</label>
                                  <div className="flex gap-2">

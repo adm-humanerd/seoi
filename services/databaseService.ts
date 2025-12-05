@@ -516,19 +516,23 @@ const logWebhookAttempt = async (
 };
 
 // Trigger Webhook Logic
-export const triggerContentWebhook = async (userId: string, contentData: GeneratedContent) => {
+export const triggerContentWebhook = async (
+  userId: string, 
+  contentData: any, // Can be GeneratedContent or BlogPost
+  eventType: 'post.created' | 'post.updated' = 'post.created'
+) => {
   try {
     const webhook = await fetchWebhook(userId);
     if (!webhook || !webhook.isActive || !webhook.url) return;
 
-    if (webhook.events.includes('post.created')) {
+    if (webhook.events.includes(eventType)) {
       const payload = {
-        event: 'post.created',
+        event: eventType,
         data: contentData,
         timestamp: Date.now()
       };
 
-      console.log('🚀 Triggering Webhook:', webhook.url);
+      console.log(`🚀 Triggering Webhook [${eventType}]:`, webhook.url);
       
       try {
         // Client-side fetch
@@ -542,7 +546,7 @@ export const triggerContentWebhook = async (userId: string, contentData: Generat
         // no-cors 모드에서는 status가 0으로 옴 -> 성공으로 간주
         const status = response.status === 0 ? 200 : response.status;
         
-        await logWebhookAttempt(userId, webhook.id!, 'post.created', status, payload);
+        await logWebhookAttempt(userId, webhook.id!, eventType, status, payload);
 
         // Update last triggered status in DB
         await performDbOperation('UPDATE', 'webhooks', {
@@ -552,7 +556,7 @@ export const triggerContentWebhook = async (userId: string, contentData: Generat
 
       } catch (networkError: any) {
         console.error('Webhook Network Error:', networkError);
-        await logWebhookAttempt(userId, webhook.id!, 'post.created', 500, payload, networkError.message);
+        await logWebhookAttempt(userId, webhook.id!, eventType, 500, payload, networkError.message);
         
         await performDbOperation('UPDATE', 'webhooks', {
           status: 'failed'

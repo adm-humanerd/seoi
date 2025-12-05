@@ -614,7 +614,7 @@ export const generateBlogMetadata = async (fullContent: string, profile: Digital
 export const generateBlogThumbnail = async (topic: string, summary: string): Promise<string> => {
   const ai = getGenAI();
   
-  // 1. Generate Image Prompt (In English for better quality)
+  // 1. Generate Image Prompt
   const promptResponse = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: `Create a high-quality image generation prompt for a blog post about "${topic}".
@@ -625,18 +625,31 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
   
   const imagePrompt = promptResponse.text || `Minimalist illustration about ${topic}`;
 
-  // 2. Generate Image
+  // 2. Generate Image using Gemini 3 Pro Image (High Quality)
   try {
-    const response = await ai.models.generateImages({
-      model: 'imagen-3.0-generate-002', // Or latest available
-      prompt: imagePrompt,
-      config: { numberOfImages: 1, aspectRatio: "16:9" }
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-pro-image-preview', 
+      contents: {
+        parts: [
+          { text: imagePrompt },
+        ],
+      },
+      config: {
+        imageConfig: {
+            imageSize: "1K" // Force high quality
+        }
+      }
     });
     
-    const base64 = response.generatedImages?.[0]?.image?.imageBytes;
-    if (base64) {
-      return `data:image/png;base64,${base64}`;
+    if (response.candidates && response.candidates[0].content.parts) {
+       for (const part of response.candidates[0].content.parts) {
+          // Check for inline data (base64)
+          if (part.inlineData) {
+             return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+          }
+       }
     }
+    
   } catch (e) {
     console.error("Thumbnail generation failed, fallback to none", e);
   }
