@@ -32,10 +32,12 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // 1. Verify API Key
-    // Note: In databaseService.ts, we used btoa() to create a simple hash for the MVP.
-    // In production, use crypto.subtle.digest('SHA-256', ...)
-    const keyHash = btoa(apiKey);
+    // 1. Verify API Key using SHA-256 Hashing (Security Hardening)
+    const encoder = new TextEncoder();
+    const data = encoder.encode(apiKey);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const keyHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 
     const { data: keyData, error: keyError } = await supabaseAdmin
       .from('api_keys')
