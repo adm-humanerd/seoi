@@ -1,3 +1,4 @@
+
 import * as CryptoJSModule from 'crypto-js';
 
 // Handle potential ESM/UMD interop issues with CDN imports
@@ -45,5 +46,20 @@ export const decryptData = (ciphertext: string): string => {
   } catch (error) {
     // Return original if decryption fails (backward compatibility for unencrypted keys)
     return ciphertext;
+  }
+};
+
+/**
+ * Creates a SHA-256 hash of the API key for secure storage.
+ * This matches the verification logic in Supabase Edge Functions.
+ */
+export const hashApiKey = (key: string): string => {
+  if (!key) return '';
+  try {
+    return CryptoJS.SHA256(key).toString(CryptoJS.enc.Hex);
+  } catch (error) {
+    console.error("Hashing failed", error);
+    // Fallback shouldn't happen, but returning empty prevents storing compromised keys
+    return '';
   }
 };

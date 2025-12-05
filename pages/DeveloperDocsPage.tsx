@@ -5,7 +5,9 @@ import { AppLogo } from '../components/AppLogo.tsx';
 import { supabaseUrl } from '../services/supabaseClient.ts';
 
 export const DeveloperDocsPage: React.FC = () => {
-  const apiEndpoint = `${supabaseUrl}/functions/v1/generate-content`;
+  const generateEndpoint = `${supabaseUrl}/functions/v1/generate-content`;
+  const profilesEndpoint = `${supabaseUrl}/functions/v1/get-profiles`;
+  const sourcesEndpoint = `${supabaseUrl}/functions/v1/add-source`;
 
   return (
     <div className="min-h-screen bg-white text-slate-800 font-sans flex flex-col">
@@ -43,6 +45,7 @@ export const DeveloperDocsPage: React.FC = () => {
                   <ul className="space-y-2 text-sm">
                      <li><a href="#generate" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Generate Content</a></li>
                      <li><a href="#profiles" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">List Profiles</a></li>
+                     <li><a href="#sources" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Add Source (Train)</a></li>
                   </ul>
                </div>
                <div>
@@ -73,10 +76,10 @@ export const DeveloperDocsPage: React.FC = () => {
                <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-4">
                   <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
                      <span>BASH</span>
-                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl -X POST ${apiEndpoint} \\\n  -H "Authorization: Bearer sk-seoi-..." \\\n  -H "Content-Type: application/json"`)}>COPY</button>
+                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl -X POST ${generateEndpoint} \\\n  -H "Authorization: Bearer sk-seoi-..." \\\n  -H "Content-Type: application/json"`)}>COPY</button>
                   </div>
                   <code>
-                     curl -X POST {apiEndpoint} \<br/>
+                     curl -X POST {generateEndpoint} \<br/>
                      &nbsp;&nbsp;-H "Authorization: Bearer sk-seoi-..." \<br/>
                      &nbsp;&nbsp;-H "Content-Type: application/json"
                   </code>
@@ -91,7 +94,7 @@ export const DeveloperDocsPage: React.FC = () => {
 
                <h2 id="generate" className="text-2xl font-bold text-brand-black mb-4">Generate Content</h2>
                <p>Create new content using a specific persona.</p>
-               <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-blue-600 mb-4 break-all">POST {apiEndpoint}</div>
+               <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-blue-600 mb-4 break-all">POST {generateEndpoint}</div>
                
                <h4 className="font-bold text-sm text-slate-700 mt-4 mb-2">Request Body</h4>
                <table className="w-full text-sm text-left border-collapse">
@@ -130,6 +133,101 @@ export const DeveloperDocsPage: React.FC = () => {
   "topic": "The future of AI writing",
   "type": "LINKEDIN"
 }`}</code>
+               </div>
+
+               <hr className="my-10 border-slate-100"/>
+
+               <h2 id="profiles" className="text-2xl font-bold text-brand-black mb-4">List Profiles</h2>
+               <p>Retrieve a list of all your configured Digital Twin personas.</p>
+               <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-green-600 mb-4 break-all">GET {profilesEndpoint}</div>
+
+               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
+                     <span>BASH</span>
+                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl ${profilesEndpoint} -H "Authorization: Bearer sk-seoi-..."`)}>COPY</button>
+                  </div>
+                  <code>
+                     curl {profilesEndpoint} \<br/>
+                     &nbsp;&nbsp;-H "Authorization: Bearer sk-seoi-..."
+                  </code>
+               </div>
+
+               <h4 className="font-bold text-sm text-slate-700 mt-4 mb-2">Response Example</h4>
+               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <code className="whitespace-pre">{`{
+  "profiles": [
+    {
+      "id": "pf_123",
+      "name": "LinkedIn Pro",
+      "tone": ["Professional", "Insightful"],
+      "summary": "Writes with authority and clear structure..."
+    },
+    {
+      "id": "pf_456",
+      "name": "Instagram Casual",
+      "tone": ["Witty", "Emotional"],
+      "summary": "Uses emojis and short sentences..."
+    }
+  ]
+}`}</code>
+               </div>
+
+               <hr className="my-10 border-slate-100"/>
+
+               <h2 id="sources" className="text-2xl font-bold text-brand-black mb-4">Add Source (Train)</h2>
+               <p>
+                  Upload text or URLs to train your Digital Twin. Use this to automate knowledge clipping (e.g., from Notion or Slack).
+               </p>
+               <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-blue-600 mb-4 break-all">POST {sourcesEndpoint}</div>
+
+               <h4 className="font-bold text-sm text-slate-700 mt-4 mb-2">Request Body</h4>
+               <table className="w-full text-sm text-left border-collapse">
+                  <thead>
+                     <tr className="border-b border-slate-200">
+                        <th className="py-2">Field</th>
+                        <th className="py-2">Type</th>
+                        <th className="py-2">Description</th>
+                     </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">profile_id</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3">Target persona ID.</td>
+                     </tr>
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">category</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3"><code>STYLE</code> (to learn tone) or <code>KNOWLEDGE</code> (factual reference).</td>
+                     </tr>
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">url</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3">URL to scrape (Optional if 'content' is provided).</td>
+                     </tr>
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">content</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3">Raw text content (Optional if 'url' is provided).</td>
+                     </tr>
+                  </tbody>
+               </table>
+
+               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
+                     <span>BASH (URL Example)</span>
+                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl -X POST ${sourcesEndpoint} -H "Authorization: Bearer sk-seoi-..." -H "Content-Type: application/json" -d '{"profile_id":"...","category":"STYLE","url":"https://..."}'`)}>COPY</button>
+                  </div>
+                  <code>
+                     curl -X POST {sourcesEndpoint} \<br/>
+                     &nbsp;&nbsp;-H "Authorization: Bearer sk-seoi-..." \<br/>
+                     &nbsp;&nbsp;-H "Content-Type: application/json" \<br/>
+                     &nbsp;&nbsp;-d '&#123;<br/>
+                     &nbsp;&nbsp;&nbsp;&nbsp;"profile_id": "pf_123",<br/>
+                     &nbsp;&nbsp;&nbsp;&nbsp;"category": "STYLE",<br/>
+                     &nbsp;&nbsp;&nbsp;&nbsp;"url": "https://example.com/my-best-article"<br/>
+                     &nbsp;&nbsp;&#125;'
+                  </code>
                </div>
 
                <hr className="my-10 border-slate-100"/>

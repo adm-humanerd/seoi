@@ -1,5 +1,7 @@
+
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry, WebhookConfig, ApiKey, WebhookLog } from '../types.ts';
+import { hashApiKey } from '../utils/secureStorage.ts';
 
 // --- Intelligent Schema Capability Cache ---
 const dbConfig = {
@@ -623,21 +625,20 @@ export const fetchApiKeys = async (userId: string): Promise<ApiKey[]> => {
 };
 
 export const createApiKeyInDB = async (userId: string, label: string, fullKey: string) => {
-  // Note: In a real backend, we'd hash the key here. For this demo, we assume client-side logic sends hash.
-  // We'll simulate hashing by just storing the prefix clearly and 'hashing' the rest.
-  const prefix = fullKey.substring(0, 8); // e.g. sk-seo-i
-  const dummyHash = btoa(fullKey); // Simple base64 for demo purposes (NOT SECURE for production)
+  const prefix = fullKey.substring(0, 8); // e.g. sk-seoi-
+  // USE SHA-256 HASH for security (matching Supabase Edge Function logic)
+  const hashedKey = hashApiKey(fullKey);
 
   const payload = {
     user_id: userId,
     label: label,
     key_prefix: prefix,
-    key_hash: dummyHash,
+    key_hash: hashedKey,
     created_at: Date.now()
   };
 
   await performDbOperation('INSERT', 'api_keys', payload);
-  return { ...payload, id: 'temp-id' }; // Caller usually refreshes list
+  return { ...payload, id: 'temp-id' };
 };
 
 export const deleteApiKeyFromDB = async (userId: string, keyId: string) => {

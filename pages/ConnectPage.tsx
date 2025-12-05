@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { 
@@ -10,9 +11,9 @@ import {
   deleteApiKeyFromDB,
   fetchWebhookLogs,
   triggerContentWebhook,
-  fetchProfiles // Added
+  fetchProfiles 
 } from '../services/databaseService.ts';
-import { WebhookConfig, ApiKey, WebhookLog, DigitalTwinProfile } from '../types.ts';
+import { WebhookConfig, ApiKey, WebhookLog, DigitalTwinProfile, ContentType } from '../types.ts';
 import { supabaseUrl } from '../services/supabaseClient.ts';
 
 export const ConnectPage: React.FC = () => {
@@ -40,7 +41,18 @@ export const ConnectPage: React.FC = () => {
   const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
   const [selectedTestProfileId, setSelectedTestProfileId] = useState<string>('');
   const [testApiKey, setTestApiKey] = useState('');
+  
+  // Sandbox: Dynamic Inputs
+  const [selectedEndpoint, setSelectedEndpoint] = useState<'GENERATE' | 'PROFILES' | 'SOURCES'>('GENERATE');
+  
+  // Generate Inputs
   const [testTopic, setTestTopic] = useState('오늘의 AI 트렌드');
+  const [testContentType, setTestContentType] = useState<ContentType>(ContentType.BLOG);
+  
+  // Source Inputs
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [sourceCategory, setSourceCategory] = useState<'STYLE' | 'KNOWLEDGE'>('STYLE');
+
   const [apiResponse, setApiResponse] = useState<any>(null);
   const [apiLoading, setApiLoading] = useState(false);
 
@@ -54,7 +66,7 @@ export const ConnectPage: React.FC = () => {
           fetchWebhook(user.id),
           fetchApiKeys(user.id),
           fetchWebhookLogs(user.id),
-          fetchProfiles(user.id) // Load profiles
+          fetchProfiles(user.id)
         ]);
 
         if (whData) {
@@ -134,9 +146,7 @@ export const ConnectPage: React.FC = () => {
     if (!label) return;
 
     try {
-      // Generate a fake key for display (in real app, backend does this)
-      // Note: In real production, this generation logic should be server-side to be secure.
-      // Here we simulate it for the MVP as per previous context.
+      // Generate a fake key for display
       const generatedKey = `sk-seoi-${Math.random().toString(36).substring(2, 10)}${Math.random().toString(36).substring(2, 10)}`;
       
       await createApiKeyInDB(user.id, label, generatedKey);
@@ -175,34 +185,52 @@ export const ConnectPage: React.FC = () => {
       notify('warning', "API Key를 입력해주세요.");
       return;
     }
-    if (!selectedTestProfileId) {
-      notify('warning', "테스트할 페르소나를 선택해주세요.");
-      return;
-    }
     if (!user) return;
 
     setApiLoading(true);
     setApiResponse(null);
 
     try {
-      // Construct Endpoint URL
-      const endpoint = `${supabaseUrl}/functions/v1/generate-content`;
-      
-      const payload = {
-        topic: testTopic,
-        type: "BLOG",
-        profile_id: selectedTestProfileId // Now sending selected ID
-      };
+      let endpoint = '';
+      let method = 'POST';
+      let payload: any = {};
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
+      if (selectedEndpoint === 'GENERATE') {
+         if (!selectedTestProfileId) { throw new Error("Profile ID is required"); }
+         endpoint = `${supabaseUrl}/functions/v1/generate-content`;
+         payload = {
+            topic: testTopic,
+            type: testContentType,
+            profile_id: selectedTestProfileId
+         };
+      } else if (selectedEndpoint === 'PROFILES') {
+         endpoint = `${supabaseUrl}/functions/v1/get-profiles`;
+         method = 'GET';
+         payload = null;
+      } else if (selectedEndpoint === 'SOURCES') {
+         if (!selectedTestProfileId) { throw new Error("Profile ID is required"); }
+         if (!sourceUrl) { throw new Error("URL is required"); }
+         endpoint = `${supabaseUrl}/functions/v1/add-source`;
+         payload = {
+            profile_id: selectedTestProfileId,
+            category: sourceCategory,
+            url: sourceUrl
+         };
+      }
+
+      const options: RequestInit = {
+        method: method,
         headers: {
           'Authorization': `Bearer ${testApiKey}`,
           'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
+        }
+      };
 
+      if (payload) {
+         options.body = JSON.stringify(payload);
+      }
+
+      const response = await fetch(endpoint, options);
       const data = await response.json();
       
       setApiResponse({
@@ -219,8 +247,9 @@ export const ConnectPage: React.FC = () => {
 
     } catch (error: any) {
       console.error("API Test Error", error);
+      notify('warning', error.message || "요청 중 오류가 발생했습니다.");
       setApiResponse({
-        error: "Network Error or CORS Issue",
+        error: "Client Side Error",
         details: error.message
       });
     } finally {
@@ -245,6 +274,14 @@ export const ConnectPage: React.FC = () => {
           </h2>
           <p className="text-xs text-slate-500 mt-1">외부 애플리케이션 연동 및 API 관리</p>
         </div>
+        <Link 
+          to="/docs" 
+          target="_blank" 
+          className="text-xs font-bold text-brand-sage hover:text-brand-black flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-lg transition-colors shadow-sm hover:shadow-md"
+        >
+           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+           개발자 문서 보기
+        </Link>
       </div>
 
       <div className="flex border-b border-slate-200">
@@ -314,7 +351,6 @@ export const ConnectPage: React.FC = () => {
                                  type="checkbox" 
                                  checked={webhook.events.includes('post.created')}
                                  onChange={() => {
-                                    // Toggle logic
                                     const newEvents = webhook.events.includes('post.created')
                                        ? webhook.events.filter(e => e !== 'post.created')
                                        : [...webhook.events, 'post.created'];
@@ -473,7 +509,27 @@ export const ConnectPage: React.FC = () => {
                      <h3 className="text-lg font-bold flex items-center gap-2">
                         <span className="text-xl">🧪</span> API Sandbox
                      </h3>
-                     <span className="text-xs font-mono bg-slate-700 px-2 py-1 rounded text-slate-300">POST /v1/generate-content</span>
+                     {/* Endpoint Selector */}
+                     <div className="flex bg-slate-700 rounded-lg p-1 gap-1">
+                        <button 
+                           onClick={() => setSelectedEndpoint('GENERATE')}
+                           className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${selectedEndpoint === 'GENERATE' ? 'bg-brand-sage text-brand-black' : 'text-slate-400 hover:text-white'}`}
+                        >
+                           GENERATE
+                        </button>
+                        <button 
+                           onClick={() => setSelectedEndpoint('PROFILES')}
+                           className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${selectedEndpoint === 'PROFILES' ? 'bg-brand-sage text-brand-black' : 'text-slate-400 hover:text-white'}`}
+                        >
+                           PROFILES
+                        </button>
+                        <button 
+                           onClick={() => setSelectedEndpoint('SOURCES')}
+                           className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${selectedEndpoint === 'SOURCES' ? 'bg-brand-sage text-brand-black' : 'text-slate-400 hover:text-white'}`}
+                        >
+                           ADD SOURCE
+                        </button>
+                     </div>
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-6">
@@ -488,31 +544,102 @@ export const ConnectPage: React.FC = () => {
                               className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm font-mono text-green-400 focus:border-green-500 focus:outline-none"
                            />
                         </div>
-                        <div>
-                           <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Target Profile</label>
-                           <select 
-                              value={selectedTestProfileId}
-                              onChange={(e) => setSelectedTestProfileId(e.target.value)}
-                              className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
-                           >
-                              {profiles.length > 0 ? (
-                                profiles.map(p => (
-                                  <option key={p.id} value={p.id}>{p.name}</option>
-                                ))
-                              ) : (
-                                <option value="">프로필 없음</option>
-                              )}
-                           </select>
-                        </div>
-                        <div>
-                           <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Test Topic</label>
-                           <input 
-                              type="text" 
-                              value={testTopic}
-                              onChange={(e) => setTestTopic(e.target.value)}
-                              className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
-                           />
-                        </div>
+
+                        {/* DYNAMIC FORM BASED ON ENDPOINT */}
+                        {selectedEndpoint === 'GENERATE' && (
+                           <>
+                              <div>
+                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Target Profile</label>
+                                 <select 
+                                    value={selectedTestProfileId}
+                                    onChange={(e) => setSelectedTestProfileId(e.target.value)}
+                                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                                 >
+                                    {profiles.length > 0 ? (
+                                      profiles.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                      ))
+                                    ) : (
+                                      <option value="">프로필 없음</option>
+                                    )}
+                                 </select>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                 <div>
+                                    <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Content Type</label>
+                                    <select 
+                                       value={testContentType}
+                                       onChange={(e) => setTestContentType(e.target.value as ContentType)}
+                                       className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                                    >
+                                       <option value={ContentType.BLOG}>Blog</option>
+                                       <option value={ContentType.INSTAGRAM}>Instagram</option>
+                                       <option value={ContentType.LINKEDIN}>LinkedIn</option>
+                                    </select>
+                                 </div>
+                                 <div>
+                                    <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Topic</label>
+                                    <input 
+                                       type="text" 
+                                       value={testTopic}
+                                       onChange={(e) => setTestTopic(e.target.value)}
+                                       className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                                    />
+                                 </div>
+                              </div>
+                           </>
+                        )}
+
+                        {selectedEndpoint === 'PROFILES' && (
+                           <div className="text-xs text-slate-400 p-2 bg-slate-900/50 rounded border border-slate-700/50">
+                              ℹ️ No additional parameters required. Fetching all profiles for authenticated user.
+                           </div>
+                        )}
+
+                        {selectedEndpoint === 'SOURCES' && (
+                           <>
+                              <div>
+                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Target Profile</label>
+                                 <select 
+                                    value={selectedTestProfileId}
+                                    onChange={(e) => setSelectedTestProfileId(e.target.value)}
+                                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                                 >
+                                    {profiles.map(p => (
+                                       <option key={p.id} value={p.id}>{p.name}</option>
+                                    ))}
+                                 </select>
+                              </div>
+                              <div>
+                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Source URL</label>
+                                 <input 
+                                    type="text" 
+                                    value={sourceUrl}
+                                    onChange={(e) => setSourceUrl(e.target.value)}
+                                    placeholder="https://techblog.com/article..."
+                                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                                 />
+                              </div>
+                              <div>
+                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Category</label>
+                                 <div className="flex gap-2">
+                                    <button 
+                                       onClick={() => setSourceCategory('STYLE')}
+                                       className={`flex-1 py-2 rounded border text-xs font-bold ${sourceCategory === 'STYLE' ? 'bg-brand-sage/20 border-brand-sage text-brand-sage' : 'border-slate-600 text-slate-400'}`}
+                                    >
+                                       STYLE (학습)
+                                    </button>
+                                    <button 
+                                       onClick={() => setSourceCategory('KNOWLEDGE')}
+                                       className={`flex-1 py-2 rounded border text-xs font-bold ${sourceCategory === 'KNOWLEDGE' ? 'bg-blue-900/50 border-blue-500 text-blue-400' : 'border-slate-600 text-slate-400'}`}
+                                    >
+                                       KNOWLEDGE (지식)
+                                    </button>
+                                 </div>
+                              </div>
+                           </>
+                        )}
+
                         <button 
                            onClick={handleRunApiTest}
                            disabled={apiLoading}
@@ -522,7 +649,7 @@ export const ConnectPage: React.FC = () => {
                         </button>
                      </div>
 
-                     <div className="bg-slate-900 rounded-xl p-4 font-mono text-xs overflow-auto border border-slate-700 h-[280px] custom-scrollbar">
+                     <div className="bg-slate-900 rounded-xl p-4 font-mono text-xs overflow-auto border border-slate-700 h-[320px] custom-scrollbar">
                         {apiResponse ? (
                            <pre className={apiResponse.error ? 'text-red-400' : 'text-green-400'}>
                               {JSON.stringify(apiResponse, null, 2)}
