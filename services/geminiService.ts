@@ -641,8 +641,11 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
       }
     });
     
-    if (response.candidates && response.candidates[0].content.parts) {
-       for (const part of response.candidates[0].content.parts) {
+    // SAFE PARSING: Use optional chaining to avoid "Object is possibly undefined" error
+    const parts = response.candidates?.[0]?.content?.parts;
+    
+    if (parts) {
+       for (const part of parts) {
           // Check for inline data (base64)
           if (part.inlineData) {
              return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;

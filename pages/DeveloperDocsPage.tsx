@@ -8,6 +8,7 @@ export const DeveloperDocsPage: React.FC = () => {
   const generateEndpoint = `${supabaseUrl}/functions/v1/generate-content`;
   const profilesEndpoint = `${supabaseUrl}/functions/v1/get-profiles`;
   const sourcesEndpoint = `${supabaseUrl}/functions/v1/add-source`;
+  const historyEndpoint = `${supabaseUrl}/functions/v1/get-history`;
 
   const [activeSection, setActiveSection] = useState<string>('intro');
 
@@ -15,7 +16,7 @@ export const DeveloperDocsPage: React.FC = () => {
     const handleScroll = () => {
       const sections = [
         'intro', 'auth', 'errors', 
-        'generate', 'profiles', 'sources', 
+        'generate', 'profiles', 'sources', 'history',
         'webhooks', 'events'
       ];
       
@@ -100,6 +101,7 @@ export const DeveloperDocsPage: React.FC = () => {
                      <NavLink id="generate" label="Generate Content" />
                      <NavLink id="profiles" label="List Profiles" />
                      <NavLink id="sources" label="Add Source (Train)" />
+                     <NavLink id="history" label="List History" />
                   </ul>
                </div>
                <div>
@@ -321,6 +323,23 @@ export const DeveloperDocsPage: React.FC = () => {
 
                <hr className="my-10 border-slate-100"/>
 
+               <h2 id="history" className="text-2xl font-bold text-brand-black mb-4">List History</h2>
+               <p>Retrieve a list of generated content history.</p>
+               <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-green-600 mb-4 break-all">GET {historyEndpoint}</div>
+
+               <div className="not-prose bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
+                     <span>BASH</span>
+                     <button className="hover:text-white transition-colors" onClick={() => navigator.clipboard.writeText(`curl ${historyEndpoint} -H "Authorization: Bearer sk-seoi-..."`)}>COPY</button>
+                  </div>
+                  <code>
+                     curl {historyEndpoint} \<br/>
+                     &nbsp;&nbsp;-H "Authorization: Bearer sk-seoi-..."
+                  </code>
+               </div>
+
+               <hr className="my-10 border-slate-100"/>
+
                <h2 id="webhooks" className="text-2xl font-bold text-brand-black mb-4">Webhooks</h2>
                <p>
                   You can configure webhooks to receive real-time notifications when content is generated. 
@@ -330,7 +349,7 @@ export const DeveloperDocsPage: React.FC = () => {
                <h4 id="events" className="font-bold text-sm text-slate-700 mt-6 mb-2">Supported Events</h4>
                <ul className="list-disc pl-5 space-y-2 text-sm text-slate-600">
                   <li><code>post.created</code> - Triggered when a new content piece is saved to history.</li>
-                  <li><code>post.updated</code> - Triggered when content is edited (Coming soon).</li>
+                  <li><code>post.updated</code> - Triggered when content is edited or updated.</li>
                </ul>
 
                <div className="not-prose bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
