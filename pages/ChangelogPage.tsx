@@ -147,7 +147,7 @@ export const ChangelogPage: React.FC = () => {
         <div className="mt-20 pt-10 border-t border-slate-100 text-center">
            <p className="text-slate-500 mb-6 text-sm">더 필요한 기능이 있으신가요?</p>
            <a 
-             href="mailto:feedback@seo-i.app" 
+             href="mailto:contact@seo-i.com" 
              className="inline-flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 rounded-full font-bold text-slate-600 hover:border-brand-black hover:text-brand-black transition-all shadow-sm"
            >
              <span>💡 기능 제안하기</span>
