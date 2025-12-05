@@ -14,7 +14,11 @@ import {
   generateBlogMetadata, 
   generateBlogThumbnail 
 } from '../services/geminiService.ts';
-import { addHistoryToDB, triggerContentWebhook } from '../services/databaseService.ts'; // Import Webhook Trigger
+import { 
+  addHistoryToDB, 
+  triggerContentWebhook, 
+  fetchSourceContents 
+} from '../services/databaseService.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { uploadBlogImage, uploadBase64Image } from '../services/blogService.ts';
@@ -239,6 +243,28 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     let completedText = "";
     const generatedSections: Record<string, string> = {};
 
+    // --- LAZY LOAD: Fetch Full Content for Knowledge Sources ---
+    setCurrentProcessingSection("지식 베이스 불러오는 중...");
+    
+    // Identify relevant sources (e.g. matching active profile or all knowledge sources)
+    const relevantSources = sources.filter(s => 
+       s.category === 'KNOWLEDGE' && 
+       s.metadata?.profileId === activeProfileId
+    );
+    
+    const sourceIds = relevantSources.map(s => s.id);
+    let fullSources: SourceMaterial[] = [];
+    
+    if (sourceIds.length > 0) {
+       try {
+          fullSources = await fetchSourceContents(sourceIds);
+       } catch (err) {
+          console.error("Failed to load source contents", err);
+          // Proceed without sources if fail
+       }
+    }
+    // -------------------------------------------------------------
+
     for (let i = 0; i < state.outline.length; i++) {
       const item = state.outline[i];
       setCurrentProcessingSection(item.title);
@@ -249,7 +275,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
           item,
           activeProfile!,
           completedText.slice(-2000), // Context: last 2000 chars
-          sources,
+          fullSources, // Use the fetched FULL sources with content
           i === 0, // isFirstSection flag
           experienceInput.trim() || undefined
         );
