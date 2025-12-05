@@ -86,16 +86,11 @@ function AppContent() {
   // Initialize Data
   useEffect(() => {
     if (user) {
-      Promise.all([
-        fetchProfiles(user.id),
-        fetchSources(user.id),
-        fetchHistory(user.id)
-      ]).then(([pData, sData, hData]) => {
+      // CRITICAL: Fetch Profiles FIRST (Fastest & Most Important)
+      // We decouple the fetches so that a slow Sources/History load doesn't block the UI
+      fetchProfiles(user.id).then(pData => {
         setProfiles(pData);
-        setSources(sData);
-        setHistory(hData);
-        
-        // Auto-select first profile if exists
+        // Auto-select first profile logic
         if (pData.length > 0 && !activeProfileId) {
            const savedId = localStorage.getItem(`last_profile_${user.id}`);
            if (savedId && pData.find(p => p.id === savedId)) {
@@ -104,7 +99,17 @@ function AppContent() {
              setActiveProfileId(pData[0].id!);
            }
         }
-      });
+      }).catch(err => console.error("Profile Fetch Error:", err));
+
+      // Fetch Sources (Heavier)
+      fetchSources(user.id).then(sData => {
+        setSources(sData);
+      }).catch(err => console.error("Sources Fetch Error:", err));
+
+      // Fetch History (Optimized)
+      fetchHistory(user.id).then(hData => {
+        setHistory(hData);
+      }).catch(err => console.error("History Fetch Error:", err));
 
       // Init Paddle
       initPaddleService();
