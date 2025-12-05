@@ -94,6 +94,7 @@ Sitemap: ${baseUrl}/sitemap.xml`;
   <url><loc>${baseUrl}/pricing</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>${baseUrl}/blog</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>${baseUrl}/login</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>${baseUrl}/changelog</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   ${postsXml}
 </urlset>`;
 

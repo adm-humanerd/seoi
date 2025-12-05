@@ -290,8 +290,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     }
   };
 
-  // Reusable Input Form Component
-  const InputForm = () => (
+  // Reusable Input Form Render Function
+  const renderInputForm = () => (
     <div className="space-y-3">
         {/* Category Select */}
         <div className="flex gap-2 mb-2">
@@ -451,7 +451,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           {/* INPUT AREA (Desktop Only - Mobile uses Modal) */}
           {!isMobile && (
             <div id="kb-input-section" className="mb-6 space-y-3">
-               <InputForm />
+               {renderInputForm()}
             </div>
           )}
 
@@ -577,7 +577,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   <h3 className="text-lg font-bold text-brand-black">소스 추가/수정</h3>
                   <button onClick={() => setShowMobileInput(false)} className="p-2 text-slate-400 hover:text-brand-black">✕</button>
                </div>
-               <InputForm />
+               {renderInputForm()}
             </div>
          </div>
       )}

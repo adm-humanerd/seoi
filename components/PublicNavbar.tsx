@@ -17,6 +17,7 @@ export const PublicNavbar: React.FC = () => {
         <Link to="/features" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">기능 소개</Link>
         <Link to="/pricing" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">가격</Link>
         <Link to="/blog" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">블로그</Link>
+        <Link to="/changelog" className="text-sm font-medium text-slate-600 hover:text-brand-black transition-colors">업데이트</Link>
       </div>
 
       <div className="flex items-center gap-4">

@@ -10,6 +10,7 @@ import { LongFormGenerator } from './components/LongFormGenerator.tsx';
 import { OsmuPage } from './components/OsmuPage.tsx';
 import { ConnectPage } from './pages/ConnectPage.tsx';
 import { DeveloperDocsPage } from './pages/DeveloperDocsPage.tsx';
+import { ChangelogPage } from './pages/ChangelogPage.tsx';
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
@@ -373,6 +374,7 @@ function AppContent() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/features" element={<FeaturesPage />} />
       <Route path="/pricing" element={<PublicPricingPage />} />
+      <Route path="/changelog" element={<ChangelogPage />} />
       <Route path="/blog" element={<BlogPage />} />
       <Route path="/blog/:id" element={<BlogPostPage />} />
       <Route path="/blog/edit/:id" element={<BlogEditorPage />} />

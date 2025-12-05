@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -641,10 +640,10 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
       }
     });
     
-    // SAFE PARSING: Use optional chaining to avoid "Object is possibly undefined" error
-    const parts = response.candidates?.[0]?.content?.parts;
-    
-    if (parts) {
+    // SAFE PARSING: Explicit check for candidates array
+    const candidates = response.candidates;
+    if (candidates && candidates.length > 0 && candidates[0].content && candidates[0].content.parts) {
+       const parts = candidates[0].content.parts;
        for (const part of parts) {
           // Check for inline data (base64)
           if (part.inlineData) {

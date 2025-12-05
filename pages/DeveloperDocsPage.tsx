@@ -338,6 +338,28 @@ export const DeveloperDocsPage: React.FC = () => {
                   </code>
                </div>
 
+               <h4 className="font-bold text-sm text-slate-700 mt-4 mb-2">Response Example</h4>
+               <div className="not-prose bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <code className="whitespace-pre">{`{
+  "history": [
+    {
+      "id": "hist_123",
+      "topic": "The future of AI writing",
+      "type": "BLOG",
+      "created_at": 1715423000,
+      "profile_id": "pf_123"
+    },
+    {
+      "id": "hist_456",
+      "topic": "Marketing Trends 2025",
+      "type": "LINKEDIN",
+      "created_at": 1715420000,
+      "profile_id": "pf_456"
+    }
+  ]
+}`}</code>
+               </div>
+
                <hr className="my-10 border-slate-100"/>
 
                <h2 id="webhooks" className="text-2xl font-bold text-brand-black mb-4">Webhooks</h2>
