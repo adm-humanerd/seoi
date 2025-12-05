@@ -13,6 +13,45 @@ export default {
   async fetch(request: Request, env: Env, ctx: any): Promise<Response> {
     const url = new URL(request.url);
 
+    // --- 0. API PROXY HANDLER (Added) ---
+    // Maps /api/v1/* -> Supabase Edge Functions
+    // Example: https://seo-i.com/api/v1/generate-content -> https://[project].supabase.co/functions/v1/generate-content
+    if (url.pathname.startsWith('/api/v1/')) {
+      const sbUrl = env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
+      
+      // Extract the function name (remove /api/v1/)
+      const functionName = url.pathname.replace('/api/v1/', '');
+      
+      // Construct target URL (Supabase Edge Function)
+      const targetUrl = `${sbUrl}/functions/v1/${functionName}${url.search}`;
+
+      // Create proxy request
+      const proxyRequest = new Request(targetUrl, {
+        method: request.method,
+        headers: request.headers, // Forward all headers (Authorization, Content-Type, etc.)
+        body: request.body
+      });
+
+      // Remove 'Host' header to prevent routing issues at Supabase
+      proxyRequest.headers.delete('Host');
+
+      try {
+        const response = await fetch(proxyRequest);
+        
+        // Pass the response back to the client
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers
+        });
+      } catch (e: any) {
+        return new Response(JSON.stringify({ error: 'API Gateway Error', details: e.message }), {
+          status: 502,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+    }
+
     // 1. Robots.txt Handler (Standardized for Search=Yes, AI-Train=No)
     if (url.pathname === '/robots.txt') {
       const baseUrl = 'https://seo-i.app';

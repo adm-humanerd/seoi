@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -14,7 +13,7 @@ import {
   fetchProfiles 
 } from '../services/databaseService.ts';
 import { WebhookConfig, ApiKey, WebhookLog, DigitalTwinProfile, ContentType } from '../types.ts';
-import { supabaseUrl } from '../services/supabaseClient.ts';
+import { apiBaseUrl } from '../services/supabaseClient.ts';
 
 export const ConnectPage: React.FC = () => {
   const { user } = useAuth();
@@ -201,14 +200,14 @@ export const ConnectPage: React.FC = () => {
 
       if (selectedEndpoint === 'GENERATE') {
          if (!selectedTestProfileId) { throw new Error("Profile ID is required"); }
-         endpoint = `${supabaseUrl}/functions/v1/generate-content`;
+         endpoint = `${apiBaseUrl}/v1/generate-content`;
          payload = {
             topic: testTopic,
             type: testContentType,
             profile_id: selectedTestProfileId
          };
       } else if (selectedEndpoint === 'PROFILES') {
-         endpoint = `${supabaseUrl}/functions/v1/get-profiles`;
+         endpoint = `${apiBaseUrl}/v1/get-profiles`;
          method = 'GET';
          payload = null;
       } else if (selectedEndpoint === 'SOURCES') {
@@ -216,7 +215,7 @@ export const ConnectPage: React.FC = () => {
          if (sourceInputType === 'URL' && !sourceUrl) { throw new Error("URL is required"); }
          if (sourceInputType === 'TEXT' && !sourceContent) { throw new Error("Content is required"); }
          
-         endpoint = `${supabaseUrl}/functions/v1/add-source`;
+         endpoint = `${apiBaseUrl}/v1/add-source`;
          payload = {
             profile_id: selectedTestProfileId,
             category: sourceCategory,
@@ -224,7 +223,7 @@ export const ConnectPage: React.FC = () => {
             content: sourceInputType === 'TEXT' ? sourceContent : undefined
          };
       } else if (selectedEndpoint === 'HISTORY') {
-         endpoint = `${supabaseUrl}/functions/v1/get-history`;
+         endpoint = `${apiBaseUrl}/v1/get-history`;
          method = 'GET';
          payload = null;
       }
@@ -249,7 +248,7 @@ export const ConnectPage: React.FC = () => {
       if (contentType && contentType.indexOf("application/json") !== -1) {
         data = await response.json();
       } else {
-        data = { error: "Non-JSON response received", statusText: response.statusText };
+        data = { error: "Non-JSON response received", statusText: response.statusText, hint: "Check proxy config" };
       }
       
       setApiResponse({

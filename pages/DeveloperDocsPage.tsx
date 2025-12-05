@@ -1,14 +1,13 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLogo } from '../components/AppLogo.tsx';
-import { supabaseUrl } from '../services/supabaseClient.ts';
+import { apiBaseUrl } from '../services/supabaseClient.ts';
 
 export const DeveloperDocsPage: React.FC = () => {
-  const generateEndpoint = `${supabaseUrl}/functions/v1/generate-content`;
-  const profilesEndpoint = `${supabaseUrl}/functions/v1/get-profiles`;
-  const sourcesEndpoint = `${supabaseUrl}/functions/v1/add-source`;
-  const historyEndpoint = `${supabaseUrl}/functions/v1/get-history`;
+  const generateEndpoint = `${apiBaseUrl}/v1/generate-content`;
+  const profilesEndpoint = `${apiBaseUrl}/v1/get-profiles`;
+  const sourcesEndpoint = `${apiBaseUrl}/v1/add-source`;
+  const historyEndpoint = `${apiBaseUrl}/v1/get-history`;
 
   const [activeSection, setActiveSection] = useState<string>('intro');
 

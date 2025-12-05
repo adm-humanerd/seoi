@@ -14,4 +14,8 @@ const getEnv = (key: string) => {
 export const supabaseUrl = getEnv('SUPABASE_URL') || 'https://ulrtrahqcfzwmucijdpd.supabase.co';
 export const supabaseAnonKey = getEnv('SUPABASE_ANON_KEY') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVscnRyYWhxY2Z6d211Y2lqZHBkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM5MDU0MDQsImV4cCI6MjA3OTQ4MTQwNH0.i9gm-alC_hQZIlv88TAOCc5XV_phZAbn58MmkUXY3Zo';
 
+// Custom Domain Proxy URL for Edge Functions (Reverse Proxy)
+// Maps https://seo-i.com/api/* -> https://[project].supabase.co/functions/*
+export const apiBaseUrl = 'https://seo-i.com/api';
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
