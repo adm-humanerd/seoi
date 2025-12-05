@@ -73,10 +73,10 @@ export const DeveloperDocsPage: React.FC = () => {
                <p>
                   Authenticate your API requests by including your secret API key in the <code>Authorization</code> header.
                </p>
-               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-4">
+               <div className="bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-4 not-prose">
                   <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
                      <span>BASH</span>
-                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl -X POST ${generateEndpoint} \\\n  -H "Authorization: Bearer sk-seoi-..." \\\n  -H "Content-Type: application/json"`)}>COPY</button>
+                     <button className="hover:text-white transition-colors" onClick={() => navigator.clipboard.writeText(`curl -X POST ${generateEndpoint} \\\n  -H "Authorization: Bearer sk-seoi-..." \\\n  -H "Content-Type: application/json"`)}>COPY</button>
                   </div>
                   <code>
                      curl -X POST {generateEndpoint} \<br/>
@@ -124,7 +124,7 @@ export const DeveloperDocsPage: React.FC = () => {
                   </tbody>
                </table>
 
-               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+               <div className="bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6 not-prose">
                   <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
                      <span>JSON Payload</span>
                   </div>
@@ -141,10 +141,10 @@ export const DeveloperDocsPage: React.FC = () => {
                <p>Retrieve a list of all your configured Digital Twin personas.</p>
                <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-green-600 mb-4 break-all">GET {profilesEndpoint}</div>
 
-               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+               <div className="bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6 not-prose">
                   <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
                      <span>BASH</span>
-                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl ${profilesEndpoint} -H "Authorization: Bearer sk-seoi-..."`)}>COPY</button>
+                     <button className="hover:text-white transition-colors" onClick={() => navigator.clipboard.writeText(`curl ${profilesEndpoint} -H "Authorization: Bearer sk-seoi-..."`)}>COPY</button>
                   </div>
                   <code>
                      curl {profilesEndpoint} \<br/>
@@ -153,7 +153,7 @@ export const DeveloperDocsPage: React.FC = () => {
                </div>
 
                <h4 className="font-bold text-sm text-slate-700 mt-4 mb-2">Response Example</h4>
-               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+               <div className="bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6 not-prose">
                   <code className="whitespace-pre">{`{
   "profiles": [
     {
@@ -213,10 +213,10 @@ export const DeveloperDocsPage: React.FC = () => {
                   </tbody>
                </table>
 
-               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+               <div className="bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6 not-prose">
                   <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
                      <span>BASH (URL Example)</span>
-                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl -X POST ${sourcesEndpoint} -H "Authorization: Bearer sk-seoi-..." -H "Content-Type: application/json" -d '{"profile_id":"...","category":"STYLE","url":"https://..."}'`)}>COPY</button>
+                     <button className="hover:text-white transition-colors" onClick={() => navigator.clipboard.writeText(`curl -X POST ${sourcesEndpoint} -H "Authorization: Bearer sk-seoi-..." -H "Content-Type: application/json" -d '{"profile_id":"...","category":"STYLE","url":"https://..."}'`)}>COPY</button>
                   </div>
                   <code>
                      curl -X POST {sourcesEndpoint} \<br/>
@@ -244,7 +244,7 @@ export const DeveloperDocsPage: React.FC = () => {
                   <li><code>post.updated</code> - Triggered when content is edited (Coming soon).</li>
                </ul>
 
-               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+               <div className="bg-[#282c34] text-gray-50 p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6 not-prose">
                   <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
                      <span>Event Payload Example</span>
                   </div>
