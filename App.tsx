@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
@@ -8,12 +7,14 @@ import { ContentGenerator } from './components/ContentGenerator.tsx';
 import { HistoryPage } from './components/HistoryPage.tsx';
 import { LongFormGenerator } from './components/LongFormGenerator.tsx';
 import { OsmuPage } from './components/OsmuPage.tsx';
+import { ConnectPage } from './pages/ConnectPage.tsx';
+import { DeveloperDocsPage } from './pages/DeveloperDocsPage.tsx';
 import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
   fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB,
   fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB,
-  wipeUserData, learnStyleFromContent
+  wipeUserData, learnStyleFromContent, triggerContentWebhook
 } from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
@@ -28,563 +29,524 @@ import { BlogPostPage } from './pages/BlogPostPage.tsx';
 import { BlogEditorPage } from './pages/BlogEditorPage.tsx';
 import { TermsPage } from './pages/TermsPage.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
-import { ProfileSettings } from './components/ProfileSettings.tsx';
-import { TutorialOverlay } from './components/TutorialOverlay.tsx';
-import { FeedbackModal } from './components/FeedbackModal.tsx';
+import { ContactPage } from './pages/ContactPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AdminPage } from './pages/AdminPage.tsx';
-import { ContactPage } from './pages/ContactPage.tsx';
+import { DashboardHome } from './pages/DashboardHome.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { BottomNav } from './components/BottomNav.tsx';
-import { DashboardHome } from './pages/DashboardHome.tsx';
+import { ProfileSettings } from './components/ProfileSettings.tsx';
+import { TutorialOverlay } from './components/TutorialOverlay.tsx';
+import { FeedbackModal } from './components/FeedbackModal.tsx';
 
-// Fix: Use React.ReactNode for children prop to avoid namespace issues
-const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="h-screen flex items-center justify-center bg-white"><div className="w-8 h-8 border-2 border-brand-sage rounded-full animate-spin"></div></div>;
-  if (!user) return <Navigate to="/login" />;
-  return <>{children}</>;
-};
+// Icons
+const MenuIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>;
 
-// --- MAIN WRAPPER ---
-const Dashboard: React.FC = () => {
-  const { user } = useAuth();
-  const { canGenerate, incrementUsage, upgradeToPlan, subscription, daysRemaining, graceDaysRemaining, markDataAsWiped, canAddProfile } = useSubscription();
+function AppContent() {
+  const { user, loading: authLoading } = useAuth();
+  const { subscription, canGenerate, canAddProfile, incrementUsage } = useSubscription();
   const { notify } = useNotification();
-  const navigate = useNavigate();
-  const location = useLocation();
-
+  
   // Data State
-  const [sources, setSources] = useState<SourceMaterial[]>([]);
   const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const [sources, setSources] = useState<SourceMaterial[]>([]);
   const [history, setHistory] = useState<GeneratedContent[]>([]);
   
   // UI State
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isLoadingData, setIsLoadingData] = useState(true);
-  const [showProfile, setShowProfile] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
-  
-  // Mobile Detection
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  
+  // Operation State
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Responsive Handler
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 1024);
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      if (mobile) setIsSidebarOpen(false);
+      else setIsSidebarOpen(true);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-  
-  // Animation State
-  const [isProfileSwitching, setIsProfileSwitching] = useState(false);
-  
-  // Cross-Component Communication
-  const [generatorInitialTopic, setGeneratorInitialTopic] = useState('');
 
-  // Handle incoming state from other pages (e.g., LongForm OSMU, Dashboard Use This)
+  // Initialize Data
   useEffect(() => {
-    if (location.state && location.state.initialTopic) {
-       setGeneratorInitialTopic(location.state.initialTopic);
-       // Clear state to prevent persistence on reload
-       window.history.replaceState({}, document.title);
-    } else if (location.pathname !== '/app/generate') {
-       // Clear topic when navigating away
-       setGeneratorInitialTopic('');
+    if (user) {
+      Promise.all([
+        fetchProfiles(user.id),
+        fetchSources(user.id),
+        fetchHistory(user.id)
+      ]).then(([pData, sData, hData]) => {
+        setProfiles(pData);
+        setSources(sData);
+        setHistory(hData);
+        
+        // Auto-select first profile if exists
+        if (pData.length > 0 && !activeProfileId) {
+           const savedId = localStorage.getItem(`last_profile_${user.id}`);
+           if (savedId && pData.find(p => p.id === savedId)) {
+             setActiveProfileId(savedId);
+           } else {
+             setActiveProfileId(pData[0].id!);
+           }
+        }
+      });
+
+      // Init Paddle
+      initPaddleService();
+    } else {
+      setProfiles([]);
+      setSources([]);
+      setHistory([]);
     }
-  }, [location]);
+  }, [user]);
 
-  // Legacy Profile Re-analysis Prompt
+  // Persist Active Profile
   useEffect(() => {
-    if (!activeProfileId || !user?.id || profiles.length === 0) return;
+    if (user && activeProfileId) {
+      localStorage.setItem(`last_profile_${user.id}`, activeProfileId);
+    }
+  }, [activeProfileId, user]);
 
-    const profile = profiles.find(p => p.id === activeProfileId);
+  // Handlers
+  const handleAddSource = async (newSource: SourceMaterial) => {
+    if (!user) return;
+    setSources(prev => [newSource, ...prev]);
+    await addSourceToDB(user.id, newSource);
+    notify('success', '소스가 추가되었습니다.');
+  };
+
+  const handleUpdateSource = async (updatedSource: SourceMaterial) => {
+    if (!user) return;
+    setSources(prev => prev.map(s => s.id === updatedSource.id ? updatedSource : s));
+    await updateSourceInDB(user.id, updatedSource);
+    notify('success', '소스가 수정되었습니다.');
+  };
+
+  const handleDeleteSources = async (ids: string[]) => {
+    if (!user) return;
+    setSources(prev => prev.filter(s => !ids.includes(s.id)));
+    await deleteSourcesFromDB(user.id, ids);
+    notify('success', '소스가 삭제되었습니다.');
+  };
+
+  const handleAddProfile = async () => {
+    if (!user) return;
+    if (!canAddProfile) {
+       notify('error', '현재 플랜에서는 더 이상 프로필을 추가할 수 없습니다.');
+       return;
+    }
     
-    if (profile && profile.analyzedAt && !profile.deepAnalysis?.traits) {
-       const storageKey = `seoi_reanalyze_prompt_${user.id}_${profile.id}`;
-       const hasNotified = localStorage.getItem(storageKey);
-
-       if (!hasNotified) {
-          const timer = setTimeout(() => {
-             notify(
-               'info', 
-               `📢 [업데이트] '${profile.name}'의 성향 분석 엔진이 업그레이드되었습니다. 정확한 그래프 확인을 위해 '스타일 DNA'에서 [재분석]을 진행해주세요.`, 
-               10000
-             );
-             localStorage.setItem(storageKey, 'true');
-          }, 1500);
-          return () => clearTimeout(timer);
-       }
+    // Check Plan Limits (Client-side check for immediate feedback)
+    const limit = subscription.maxProfiles;
+    if (profiles.length >= limit) {
+       notify('warning', `현재 플랜의 프로필 생성 한도(${limit}개)에 도달했습니다. 업그레이드가 필요합니다.`);
+       navigate('/pricing');
+       return;
     }
-  }, [activeProfileId, profiles, user?.id, notify]);
 
-  useEffect(() => {
-    initPaddleService();
-  }, []);
+    const name = prompt("새 페르소나의 이름을 입력하세요 (예: 업무용, 블로그용)");
+    if (!name) return;
 
-  // Data Loading
-  useEffect(() => {
-    const loadData = async () => {
-      if (!user?.id) return;
-      setIsLoadingData(true);
-      try {
-        const RETENTION_MS = 21 * 24 * 60 * 60 * 1000;
-        const timeSinceStart = Date.now() - subscription.trialStartDate;
-        if (subscription.status === 'EXPIRED' && timeSinceStart > RETENTION_MS && !subscription.dataWiped) {
-           await wipeUserData(user.id);
-           markDataAsWiped(); 
-        }
+    try {
+      const newProfile = await createProfileInDB(user.id, name);
+      setProfiles(prev => [...prev, newProfile]);
+      setActiveProfileId(newProfile.id!);
+      notify('success', `새 페르소나 '${name}'이(가) 생성되었습니다.`);
+      navigate('/app/sources'); // Guide to add sources
+    } catch (e) {
+      console.error(e);
+      notify('error', '프로필 생성 실패');
+    }
+  };
 
-        const [dbSources, dbProfiles, dbHistory] = await Promise.all([
-           fetchSources(user.id),
-           fetchProfiles(user.id),
-           fetchHistory(user.id)
-        ]);
-
-        setSources(dbSources);
-        setProfiles(dbProfiles);
-        setHistory(dbHistory);
-
-        if (dbProfiles.length > 0) {
-          const lastUsedId = localStorage.getItem(`last_active_profile_${user.id}`);
-          const targetProfile = dbProfiles.find(p => p.id === lastUsedId) || dbProfiles[0];
-          setActiveProfileId(targetProfile.id || null);
-        }
-      } catch (error) {
-        console.error("Data loading failed", error);
-        notify('error', "데이터를 불러오는 중 문제가 발생했습니다.");
-      } finally {
-        setIsLoadingData(false);
+  const handleDeleteProfile = async (id: string) => {
+    if (!user) return;
+    if (!confirm("정말로 이 페르소나를 삭제하시겠습니까? 분석된 데이터가 모두 사라집니다.")) return;
+    
+    try {
+      await deleteProfileFromDB(user.id, id);
+      setProfiles(prev => prev.filter(p => p.id !== id));
+      if (activeProfileId === id) {
+        setActiveProfileId(null);
       }
-    };
-    loadData();
-  }, [user?.id]);
-
-  // Content Management Handlers
-  const handleContentCreated = (newItem: GeneratedContent) => {
-    setHistory(prev => [newItem, ...prev]);
-  };
-
-  const handleUpdateContent = async (item: GeneratedContent) => {
-    if (!user?.id) return;
-    try {
-      await updateHistoryInDB(user.id, item);
-      setHistory(prev => prev.map(h => h.id === item.id ? item : h));
+      notify('success', '페르소나가 삭제되었습니다.');
     } catch (e) {
-      console.error("Update failed", e);
-      notify('error', "저장 실패");
+      console.error(e);
+      notify('error', '삭제 중 오류가 발생했습니다.');
     }
   };
 
-  const handleDeleteContent = async (id: string) => {
-    if (!user?.id) return;
-    try {
-      await deleteHistoryFromDB(user.id, id);
-      setHistory(prev => prev.filter(h => h.id !== id));
-      notify('success', "삭제되었습니다.");
-    } catch (e) {
-      console.error("Delete failed", e);
-      notify('error', "삭제 실패");
+  const handleUpdateProfileName = async (id: string, newName: string) => {
+    if (!user) return;
+    const profile = profiles.find(p => p.id === id);
+    if (profile) {
+      const updated = { ...profile, name: newName };
+      setProfiles(prev => prev.map(p => p.id === id ? updated : p));
+      await saveProfileToDB(user.id, updated);
+      notify('success', '이름이 변경되었습니다.');
     }
   };
 
-  const handleGenerateContent = async (
-    topic: string, 
-    type: ContentType, 
-    specificSourceIds?: string[], 
-    experienceContext?: string
-  ): Promise<boolean> => {
+  const handleAnalyze = async () => {
+    if (!user || !activeProfileId) return;
+    
+    const profileSources = sources.filter(s => s.category === 'STYLE' && s.metadata?.profileId === activeProfileId);
+    
+    if (profileSources.length === 0) {
+      notify('warning', "분석할 '스타일 학습용' 소스가 없습니다. 지식 베이스에서 소스를 추가해주세요.");
+      navigate('/app/sources');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const analysisResult = await analyzeStyle(profileSources, subscription.tier);
+      
+      const currentProfile = profiles.find(p => p.id === activeProfileId);
+      if (currentProfile) {
+        const updatedProfile = { 
+           ...currentProfile, 
+           ...analysisResult,
+           id: activeProfileId // Ensure ID is preserved
+        };
+        
+        setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
+        await saveProfileToDB(user.id, updatedProfile);
+        notify('success', '스타일 DNA 분석이 완료되었습니다!');
+      }
+    } catch (error) {
+      console.error(error);
+      notify('error', '분석 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleGenerateContent = async (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string): Promise<boolean> => {
     if (!user || !activeProfileId) return false;
-    const activeProfile = profiles.find(p => p.id === activeProfileId);
-    if (!activeProfile || !activeProfile.analyzedAt) {
-       notify('warning', "스타일 분석이 필요합니다. 먼저 '스타일 DNA' 메뉴에서 분석을 진행해주세요.", 5000);
-       navigate('/app/style');
-       return false;
-    }
     
     if (!canGenerate) {
-       notify('error', "이용 한도를 초과했습니다. 무제한 생성을 위해 플랜을 업그레이드 해주세요.", 6000);
+       notify('error', '생성 한도에 도달했거나 구독이 만료되었습니다.');
        navigate('/pricing');
        return false;
     }
-    
+
+    const activeProfile = profiles.find(p => p.id === activeProfileId);
+    if (!activeProfile) return false;
+
+    // Use specific sources if provided, otherwise filter by profile
+    const contextSources = specificSourceIds 
+        ? sources.filter(s => specificSourceIds.includes(s.id))
+        : sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfileId);
+
     setIsGenerating(true);
-    const tempId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString(); 
     
-    const tempItem: GeneratedContent = {
+    // Create placeholder ID for streaming
+    const tempId = Date.now().toString();
+    const initialItem: GeneratedContent = {
       id: tempId,
       originalTopic: topic,
       contentType: type,
-      content: "", 
+      content: '', // Start empty
       createdAt: Date.now(),
       profileId: activeProfileId
     };
     
-    setHistory(prev => [tempItem, ...prev]);
+    // Optimistic UI update
+    setHistory(prev => [initialItem, ...prev]);
 
+    let fullContent = "";
     try {
-      let finalContent = "";
       await generateContent(
         activeProfile, 
-        sources.filter(s => s.metadata?.profileId === activeProfileId), 
+        contextSources, 
         topic, 
         type, 
         (chunk) => {
-          finalContent += chunk;
-          setHistory(prev => prev.map(item => item.id === tempId ? { ...item, content: finalContent } : item));
+          fullContent += chunk;
+          setHistory(prev => prev.map(item => 
+            item.id === tempId ? { ...item, content: fullContent } : item
+          ));
         },
-        specificSourceIds, 
-        experienceContext, 
-        false 
+        specificSourceIds,
+        experienceContext
       );
-      await addHistoryToDB(user.id, { ...tempItem, content: finalContent });
-      incrementUsage(); 
+
+      // Final Save to DB
+      // FIX: Use crypto.randomUUID for robust ID
+      const finalId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+      const newItem = { ...initialItem, id: finalId, content: fullContent };
+      
+      // Update local state with final ID
+      setHistory(prev => prev.map(item => item.id === tempId ? newItem : item));
+      
+      // DB Save
+      await addHistoryToDB(user.id, newItem);
+      
+      // *** TRIGGER WEBHOOK ***
+      // Fire-and-forget webhook trigger
+      triggerContentWebhook(user.id, newItem);
+
+      incrementUsage();
+      notify('success', '콘텐츠 생성이 완료되었습니다.');
       return true;
+
     } catch (error) {
       console.error(error);
+      notify('error', '콘텐츠 생성 실패. 다시 시도해주세요.');
+      // Remove failed item
       setHistory(prev => prev.filter(item => item.id !== tempId));
-      notify('error', "콘텐츠 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
       return false;
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleUpdateContent = async (updatedContent: GeneratedContent) => {
+    if (!user) return;
+    setHistory(prev => prev.map(item => item.id === updatedContent.id ? updatedContent : item));
+    await updateHistoryInDB(user.id, updatedContent);
+  };
+
+  const handleDeleteContent = async (id: string) => {
+    if (!user) return;
+    setHistory(prev => prev.filter(item => item.id !== id));
+    await deleteHistoryFromDB(user.id, id);
+    notify('success', '삭제되었습니다.');
   };
 
   const handleLearnStyle = async (content: string, topic: string, profileId: string): Promise<boolean> => {
     if (!user) return false;
     try {
-      const newSource = await learnStyleFromContent(user.id, profileId, content, topic);
-      setSources(prev => [newSource, ...prev]);
-      notify('success', "성공적으로 학습되었습니다! '스타일 DNA' 분석을 다시 수행하면 반영됩니다.", 5000);
-      return true;
+       const newSource = await learnStyleFromContent(user.id, profileId, content, topic);
+       setSources(prev => [newSource, ...prev]);
+       notify('success', '스타일이 학습되었습니다! (지식 베이스에 추가됨)');
+       return true;
     } catch (e) {
-      console.error(e);
-      notify('error', "학습 중 오류가 발생했습니다.");
-      return false;
+       notify('error', '학습 저장 실패');
+       return false;
     }
   };
 
-  const handleProfileChange = (id: string) => {
-    setIsProfileSwitching(true);
-    setActiveProfileId(id);
-    if (user?.id) localStorage.setItem(`last_active_profile_${user.id}`, id);
-    setTimeout(() => setIsProfileSwitching(false), 300);
-  };
-
-  const handleAddProfile = async () => {
-    if (!user?.id) return;
-    if (profiles.length >= subscription.maxProfiles) {
-       if (subscription.tier === 'PERSONAL') {
-          if (confirm(`🎯 Digital Twin 생성 제한\n\nPersonal 플랜은 1개의 Digital Twin만 생성 가능합니다.\nPro로 업그레이드 하시겠습니까?`)) {
-             navigate('/pricing');
-          }
-       } else {
-          notify('warning', `현재 플랜의 프로필 한도(${subscription.maxProfiles}개)에 도달했습니다.`);
-       }
-       return;
-    }
-
-    if (!canAddProfile) {
-       notify('warning', "프로필 생성 한도에 도달했습니다. 상위 플랜으로 업그레이드 하세요.");
-       return;
-    }
-
-    const name = prompt("새로운 페르소나 이름 (예: 업무용, 개인 SNS용)");
-    if (name) {
-      try {
-        const newProfile = await createProfileInDB(user.id, name);
-        setProfiles([...profiles, newProfile]);
-        handleProfileChange(newProfile.id || '');
-        notify('success', `새로운 프로필 '${name}'이 생성되었습니다.`);
-        navigate('/app/style');
-      } catch (e) {
-        console.error(e);
-        notify('error', "프로필 생성에 실패했습니다.");
-      }
-    }
-  };
-
-  const handleUpdateProfileName = async (id: string, name: string) => {
-    if (!user?.id) return;
-    const profile = profiles.find(p => p.id === id);
-    if (!profile) return;
-    const updated = { ...profile, name };
-    try {
-      await saveProfileToDB(user.id, updated);
-      setProfiles(prev => prev.map(p => p.id === id ? updated : p));
-    } catch (e) {
-      console.error(e);
-      notify('error', "이름 수정 실패");
-    }
-  };
-
-  const handleDeleteProfile = async (id: string) => {
-    if (!user?.id) return;
-    if (confirm("정말로 이 프로필을 삭제하시겠습니까?")) return;
-    try {
-      await deleteProfileFromDB(user.id, id);
-      const newProfiles = profiles.filter(p => p.id !== id);
-      setProfiles(newProfiles);
-      if (activeProfileId === id) {
-        const nextProfileId = newProfiles.length > 0 ? newProfiles[0].id || null : null;
-        if (nextProfileId) {
-           handleProfileChange(nextProfileId);
-        } else {
-           setActiveProfileId(null);
-        }
-      }
-      notify('success', "프로필이 삭제되었습니다.");
-    } catch (e) {
-      console.error(e);
-      notify('error', "삭제 실패");
-    }
-  };
-
-  const handleAddSource = async (source: SourceMaterial) => {
-    if (!user?.id) return;
-    try {
-      await addSourceToDB(user.id, source);
-      setSources(prev => [source, ...prev]);
-      notify('success', "소스가 추가되었습니다.");
-    } catch (e) {
-      console.error(e);
-      notify('error', "소스 추가 실패");
-    }
-  };
-
-  const handleUpdateSource = async (source: SourceMaterial) => {
-    if (!user?.id) return;
-    try {
-      await updateSourceInDB(user.id, source);
-      setSources(prev => prev.map(s => s.id === source.id ? source : s));
-      notify('success', "소스가 업데이트되었습니다.");
-    } catch (e) {
-      console.error(e);
-      notify('error', "소스 업데이트 실패");
-    }
-  };
-
-  const handleDeleteSources = async (ids: string[]) => {
-    if (!user?.id) return;
-    try {
-      await deleteSourcesFromDB(user.id, ids);
-      setSources(prev => prev.filter(s => !ids.includes(s.id)));
-      notify('success', "소스가 삭제되었습니다.");
-    } catch (e) {
-      console.error(e);
-      notify('error', "소스 삭제 실패");
-    }
-  };
-
-  const handleAnalyzeStyle = async () => {
-    if (!user || !activeProfileId) return;
-    const profile = profiles.find(p => p.id === activeProfileId);
-    if (!profile) return;
-
-    const profileSources = sources.filter(s => s.metadata?.profileId === activeProfileId);
-    if (profileSources.length === 0) {
-       notify('warning', "이 프로필에 할당된 소스가 없습니다. 먼저 소스를 추가해주세요.", 5000);
-       navigate('/app/sources');
-       return;
-    }
-
-    setIsGenerating(true); 
-    try {
-      const result = await analyzeStyle(profileSources, subscription.tier);
-      const updatedProfile = { ...profile, ...result };
-      await saveProfileToDB(user.id, updatedProfile);
-      
-      setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
-      notify('success', "스타일 분석이 완료되었습니다!");
-    } catch (error: any) {
-      console.error(error);
-      notify('error', `분석 실패: ${error.message}`);
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const navLinks = [
-    { id: 'nav-dashboard', path: '/app', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>, label: '대시보드' },
-    { id: 'nav-generate', path: '/app/generate', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>, label: '에디터' },
-    { id: 'nav-sources', path: '/app/sources', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>, label: '지식 베이스' },
-    { id: 'nav-style', path: '/app/style', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12h5"/><path d="M17 12h5"/><path d="M9 12h6"/></svg>, label: '스타일 DNA' },
-    { id: 'nav-history', path: '/app/history', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>, label: '히스토리' },
-    { id: 'nav-longform', path: '/app/longform', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>, label: '긴 글 작가' },
-  ];
-
-  if (isLoadingData) {
+  if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-brand-light">
         <div className="flex flex-col items-center gap-4">
-           <div className="w-12 h-12 border-4 border-slate-100 border-t-brand-sage rounded-full animate-spin"></div>
-           <p className="text-slate-400 text-sm font-medium animate-pulse">SEO-i 로딩 중...</p>
+           <div className="w-12 h-12 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+           <p className="text-brand-black font-bold animate-pulse">SEO-i Loading...</p>
         </div>
       </div>
     );
   }
 
-  const activeProfile = profiles.find(p => p.id === activeProfileId) || null;
-
   return (
-    <div className="flex h-screen bg-white text-brand-black overflow-hidden selection:bg-brand-sage/30">
+    <Routes>
+      {/* PUBLIC ROUTES */}
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/features" element={<FeaturesPage />} />
+      <Route path="/pricing" element={<PublicPricingPage />} />
+      <Route path="/blog" element={<BlogPage />} />
+      <Route path="/blog/:id" element={<BlogPostPage />} />
+      <Route path="/blog/edit/:id" element={<BlogEditorPage />} />
+      <Route path="/blog/new" element={<BlogEditorPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/upgrade-success" element={<UpgradeSuccessPage />} />
       
-      {/* Sidebar Component (Desktop Only) */}
-      {!isMobile && (
-        <Sidebar 
-          user={user}
-          subscription={subscription}
-          profiles={profiles}
-          activeProfileId={activeProfileId}
-          onProfileChange={handleProfileChange}
-          onAddProfile={handleAddProfile}
-          onDeleteProfile={handleDeleteProfile}
-          onShowProfile={() => setShowProfile(true)}
-          onShowTutorial={() => setShowTutorial(true)}
-          onShowFeedback={() => setShowFeedback(true)}
-          onNavigateAdmin={() => navigate('/admin')}
-          navLinks={navLinks}
-        />
-      )}
+      {/* Docs (Independent Layout) */}
+      <Route path="/docs" element={<DeveloperDocsPage />} />
 
-      {/* --- MAIN CONTENT AREA --- */}
-      <main className={`flex-1 min-w-0 bg-[#F8F9FA] relative transition-all duration-300 ${isProfileSwitching ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'} ${isMobile ? 'pb-20' : ''}`}>
-         {/* Use key to force re-mount on profile change for clean state */}
-         <div className="h-full w-full" key={activeProfileId}>
-           <Routes>
-              <Route path="/" element={
-                 <DashboardHome 
-                    activeProfile={activeProfile}
-                    recentSources={sources}
-                    recentHistory={history}
-                    onProfileChange={handleProfileChange}
-                    onAddProfile={handleAddProfile}
-                    isMobile={isMobile}
-                    profiles={profiles}
-                 />
-              } />
-              <Route path="sources" element={
-                 <div className={`h-full ${isMobile ? 'p-4' : 'p-6'}`}>
-                    <KnowledgeBase 
-                       sources={sources} 
-                       profiles={profiles}
-                       activeProfileId={activeProfileId}
-                       onAddSource={handleAddSource} 
-                       onUpdateSource={handleUpdateSource} 
-                       onDeleteSources={handleDeleteSources} 
-                       isMobile={isMobile}
-                    />
-                 </div>
-              } />
-              <Route path="style" element={
-                 <div className={`h-full ${isMobile ? 'p-4' : 'p-6'}`}>
-                    <StyleAnalysis 
-                       profiles={profiles} 
-                       activeProfileId={activeProfileId}
-                       onSelectProfile={handleProfileChange}
+      {/* PROTECTED ROUTES (APP) */}
+      <Route path="/app/*" element={
+        user ? (
+          <div className="flex h-screen bg-brand-light overflow-hidden">
+            {/* Sidebar (Desktop) */}
+            <div className={`fixed inset-y-0 left-0 z-30 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:relative lg:translate-x-0 transition-transform duration-300 ease-in-out`}>
+              <Sidebar 
+                user={user}
+                subscription={subscription}
+                profiles={profiles}
+                activeProfileId={activeProfileId}
+                onProfileChange={setActiveProfileId}
+                onAddProfile={handleAddProfile}
+                onDeleteProfile={handleDeleteProfile}
+                onShowProfile={() => setIsProfileModalOpen(true)}
+                onShowTutorial={() => setIsTutorialOpen(true)}
+                onShowFeedback={() => setIsFeedbackOpen(true)}
+                onNavigateAdmin={() => navigate('/app/admin')}
+                navLinks={[
+                  { id: 'nav-home', path: '/app', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>, label: '홈' },
+                  { id: 'nav-sources', path: '/app/sources', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>, label: '지식 베이스' },
+                  { id: 'nav-style', path: '/app/style', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.2 7.8l-7.7 7.7a3.4 3.4 0 01-4.9-4.9l7.7-7.7a5.4 5.4 0 017.7 7.7l-7.7 7.7a7.4 7.4 0 01-10.5-10.5L12 3"/></svg>, label: '스타일 DNA' },
+                  { id: 'nav-generate', path: '/app/generate', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>, label: '에디터' },
+                  { id: 'nav-longform', path: '/app/longform', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>, label: '긴 글 작가' },
+                  { id: 'nav-history', path: '/app/history', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>, label: '히스토리' },
+                ]}
+              />
+            </div>
+
+            {/* Mobile Overlay */}
+            {isMobile && isSidebarOpen && (
+              <div 
+                className="fixed inset-0 bg-brand-black/50 z-20"
+                onClick={() => setIsSidebarOpen(false)}
+              ></div>
+            )}
+
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col w-full h-full relative">
+              {/* Mobile Header */}
+              {isMobile && (
+                <header className="h-14 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center px-4 justify-between shrink-0 z-10 sticky top-0">
+                   <button onClick={() => setIsSidebarOpen(true)} className="p-2 -ml-2 text-slate-500">
+                      <MenuIcon />
+                   </button>
+                   <span className="font-bold text-lg text-brand-black">SEO-i</span>
+                   <div className="w-8"></div> 
+                </header>
+              )}
+
+              <main className="flex-1 overflow-hidden relative">
+                <Routes>
+                  <Route path="/" element={
+                    <DashboardHome 
+                       activeProfile={profiles.find(p => p.id === activeProfileId) || null}
+                       recentSources={sources}
+                       recentHistory={history}
+                       onProfileChange={setActiveProfileId}
                        onAddProfile={handleAddProfile}
-                       onUpdateProfileName={handleUpdateProfileName}
-                       onDeleteProfile={handleDeleteProfile}
-                       isAnalyzing={isGenerating} 
-                       onAnalyze={handleAnalyzeStyle}
-                       hasSources={sources.some(s => s.metadata?.profileId === activeProfileId)}
-                       canAddProfile={canAddProfile}
-                    />
-                 </div>
-              } />
-              <Route path="generate" element={
-                 <div className={`h-full ${isMobile ? 'p-0' : 'p-6'}`}>
-                    <ContentGenerator 
-                       profile={activeProfile} 
-                       profiles={profiles}
-                       sources={sources}
-                       onGenerate={handleGenerateContent} 
-                       isGenerating={isGenerating} 
-                       history={history}
-                       onUpdateContent={handleUpdateContent}
-                       onDeleteContent={handleDeleteContent}
-                       initialTopic={generatorInitialTopic}
-                       onLearnStyle={handleLearnStyle}
                        isMobile={isMobile}
+                       profiles={profiles}
                     />
-                 </div>
-              } />
-              <Route path="history" element={
-                 <div className={`h-full ${isMobile ? 'p-4' : 'p-6'}`}>
+                  } />
+                  <Route path="sources" element={
+                    <KnowledgeBase 
+                      sources={sources} 
+                      profiles={profiles}
+                      onAddSource={handleAddSource} 
+                      onUpdateSource={handleUpdateSource}
+                      onDeleteSources={handleDeleteSources}
+                      activeProfileId={activeProfileId}
+                      isMobile={isMobile}
+                    />
+                  } />
+                  <Route path="style" element={
+                    <StyleAnalysis 
+                      profiles={profiles} 
+                      activeProfileId={activeProfileId} 
+                      onSelectProfile={setActiveProfileId}
+                      onAddProfile={handleAddProfile}
+                      onUpdateProfileName={handleUpdateProfileName}
+                      onDeleteProfile={handleDeleteProfile}
+                      isAnalyzing={isAnalyzing}
+                      onAnalyze={handleAnalyze}
+                      hasSources={sources.some(s => s.category === 'STYLE' && s.metadata?.profileId === activeProfileId)}
+                      isOutdated={false}
+                      canAddProfile={canAddProfile}
+                    />
+                  } />
+                  <Route path="generate" element={
+                    <ContentGenerator 
+                      profile={profiles.find(p => p.id === activeProfileId) || null} 
+                      profiles={profiles}
+                      sources={sources}
+                      onGenerate={handleGenerateContent} 
+                      isGenerating={isGenerating} 
+                      history={history}
+                      onUpdateContent={handleUpdateContent}
+                      onDeleteContent={handleDeleteContent}
+                      onLearnStyle={handleLearnStyle}
+                      isMobile={isMobile}
+                    />
+                  } />
+                  <Route path="longform" element={
+                    <LongFormGenerator
+                      profiles={profiles}
+                      sources={sources}
+                      activeProfileId={activeProfileId}
+                      onContentCreated={(item) => setHistory(prev => [item, ...prev])}
+                    />
+                  } />
+                  <Route path="osmu" element={
+                    <OsmuPage 
+                      activeProfile={profiles.find(p => p.id === activeProfileId) || null}
+                      sources={sources}
+                      onGenerate={handleGenerateContent}
+                      isGenerating={isGenerating}
+                      onContentCreated={(item) => setHistory(prev => [item, ...prev])}
+                    />
+                  } />
+                  <Route path="history" element={
                     <HistoryPage 
-                       history={history} 
-                       profiles={profiles}
-                       activeProfileId={activeProfileId}
-                       onUpdateContent={handleUpdateContent}
-                       onDeleteContent={handleDeleteContent}
-                       onLearnStyle={handleLearnStyle}
+                      history={history} 
+                      profiles={profiles}
+                      activeProfileId={activeProfileId}
+                      onUpdateContent={handleUpdateContent} 
+                      onDeleteContent={handleDeleteContent}
+                      onLearnStyle={handleLearnStyle}
                     />
-                 </div>
-              } />
-              <Route path="longform" element={
-                 <div className="h-full p-6">
-                    <LongFormGenerator 
-                       profiles={profiles}
-                       sources={sources}
-                       activeProfileId={activeProfileId}
-                       onContentCreated={handleContentCreated}
-                    />
-                 </div>
-              } />
-              <Route path="osmu" element={
-                 <div className="h-full p-6">
-                    <OsmuPage
-                       activeProfile={activeProfile}
-                       sources={sources}
-                       onGenerate={handleGenerateContent}
-                       isGenerating={isGenerating}
-                       onContentCreated={handleContentCreated}
-                    />
-                 </div>
-              } />
-           </Routes>
-         </div>
-      </main>
+                  } />
+                  <Route path="connect" element={<ConnectPage />} />
+                  <Route path="admin" element={<AdminPage />} />
+                  <Route path="*" element={<Navigate to="/app" />} />
+                </Routes>
+              </main>
 
-      {/* Mobile Bottom Navigation */}
-      {isMobile && (
-        <BottomNav onShowProfile={() => setShowProfile(true)} />
-      )}
+              {/* Mobile Bottom Nav */}
+              {isMobile && (
+                 <BottomNav onShowProfile={() => setIsProfileModalOpen(true)} />
+              )}
+            </div>
 
-      {/* Overlays */}
-      <ProfileSettings isOpen={showProfile} onClose={() => setShowProfile(false)} />
-      <TutorialOverlay isOpen={showTutorial} onClose={() => setShowTutorial(false)} />
-      <FeedbackModal isOpen={showFeedback} onClose={() => setShowFeedback(false)} />
-    </div>
+            {/* Modals */}
+            <ProfileSettings 
+              isOpen={isProfileModalOpen} 
+              onClose={() => setIsProfileModalOpen(false)} 
+            />
+            
+            <TutorialOverlay
+               isOpen={isTutorialOpen}
+               onClose={() => setIsTutorialOpen(false)}
+            />
+
+            <FeedbackModal
+               isOpen={isFeedbackOpen}
+               onClose={() => setIsFeedbackOpen(false)}
+            />
+          </div>
+        ) : (
+          <Navigate to="/login" />
+        )
+      } />
+
+      {/* 404 Handler */}
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
-};
+}
 
+// Main App Component with Providers
 export default function App() {
   return (
     <Router>
       <AuthProvider>
         <SubscriptionProvider>
           <NotificationProvider>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/features" element={<FeaturesPage />} />
-              <Route path="/pricing" element={<PublicPricingPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/blog" element={<BlogPage />} />
-              <Route path="/blog/:id" element={<BlogPostPage />} />
-              <Route path="/blog/new" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-              <Route path="/blog/edit/:id" element={<ProtectedRoute><BlogEditorPage /></ProtectedRoute>} />
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/app/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-              <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
-              <Route path="/upgrade-success" element={<ProtectedRoute><UpgradeSuccessPage /></ProtectedRoute>} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+            <AppContent />
           </NotificationProvider>
         </SubscriptionProvider>
       </AuthProvider>

@@ -1,11 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import { addHistoryToDB } from '../services/databaseService.ts';
+import { addHistoryToDB, triggerContentWebhook } from '../services/databaseService.ts'; // Import Webhook Trigger
 import { generateContent } from '../services/geminiService.ts';
 
 // Tiptap Imports
@@ -234,6 +233,9 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             };
             await addHistoryToDB(user.id, historyItem);
             incrementUsage();
+            
+            // Trigger Webhook
+            triggerContentWebhook(user.id, historyItem);
             
             if (onContentCreated) onContentCreated(historyItem);
         }

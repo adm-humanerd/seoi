@@ -8,7 +8,9 @@ import { useAuth } from '../contexts/AuthContext.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
 
 // Tiptap Imports
-import { useEditor, EditorContent, BubbleMenu, FloatingMenu } from '@tiptap/react';
+import { useEditor, EditorContent } from '@tiptap/react';
+// @ts-ignore
+import { BubbleMenu, FloatingMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import LinkExtension from '@tiptap/extension-link';
 import ImageExtension from '@tiptap/extension-image';

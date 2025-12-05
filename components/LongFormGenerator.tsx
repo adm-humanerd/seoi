@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -15,7 +14,7 @@ import {
   generateBlogMetadata, 
   generateBlogThumbnail 
 } from '../services/geminiService.ts';
-import { addHistoryToDB } from '../services/databaseService.ts';
+import { addHistoryToDB, triggerContentWebhook } from '../services/databaseService.ts'; // Import Webhook Trigger
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { uploadBlogImage, uploadBase64Image } from '../services/blogService.ts';
@@ -329,6 +328,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     };
     
     await addHistoryToDB(user.id, historyItem);
+    
+    // *** TRIGGER WEBHOOK ***
+    triggerContentWebhook(user.id, historyItem);
+
     incrementUsage();
     
     // Notify Parent (App.tsx)

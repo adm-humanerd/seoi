@@ -1,0 +1,544 @@
+
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext.tsx';
+import { useNotification } from '../contexts/NotificationContext.tsx';
+import { 
+  fetchWebhook, 
+  saveWebhook, 
+  fetchApiKeys, 
+  createApiKeyInDB, 
+  deleteApiKeyFromDB,
+  fetchWebhookLogs,
+  triggerContentWebhook,
+  fetchProfiles // Added
+} from '../services/databaseService.ts';
+import { WebhookConfig, ApiKey, WebhookLog, DigitalTwinProfile } from '../types.ts';
+import { supabaseUrl } from '../services/supabaseClient.ts';
+
+export const ConnectPage: React.FC = () => {
+  const { user } = useAuth();
+  const { notify } = useNotification();
+  
+  const [activeTab, setActiveTab] = useState<'WEBHOOK' | 'API'>('WEBHOOK');
+  const [loading, setLoading] = useState(true);
+
+  // Webhook State
+  const [webhook, setWebhook] = useState<WebhookConfig>({
+    url: '',
+    isActive: false,
+    events: [],
+    status: 'healthy'
+  });
+  const [webhookUrlInput, setWebhookUrlInput] = useState('');
+  const [webhookLogs, setWebhookLogs] = useState<WebhookLog[]>([]);
+
+  // API Key State
+  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
+  const [newKey, setNewKey] = useState<string | null>(null);
+
+  // API Sandbox State
+  const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
+  const [selectedTestProfileId, setSelectedTestProfileId] = useState<string>('');
+  const [testApiKey, setTestApiKey] = useState('');
+  const [testTopic, setTestTopic] = useState('오늘의 AI 트렌드');
+  const [apiResponse, setApiResponse] = useState<any>(null);
+  const [apiLoading, setApiLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    
+    const loadData = async () => {
+      setLoading(true);
+      try {
+        const [whData, keysData, logsData, profilesData] = await Promise.all([
+          fetchWebhook(user.id),
+          fetchApiKeys(user.id),
+          fetchWebhookLogs(user.id),
+          fetchProfiles(user.id) // Load profiles
+        ]);
+
+        if (whData) {
+          setWebhook(whData);
+          setWebhookUrlInput(whData.url);
+        }
+        setApiKeys(keysData);
+        setWebhookLogs(logsData);
+        setProfiles(profilesData);
+        
+        if (profilesData.length > 0) {
+           setSelectedTestProfileId(profilesData[0].id!);
+        }
+      } catch (error) {
+        console.error("Failed to load connect data", error);
+        notify('error', "데이터를 불러오는데 실패했습니다.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, [user, notify]);
+
+  const handleSaveWebhook = async () => {
+    if (!user) return;
+    try {
+      const updatedConfig: WebhookConfig = {
+        ...webhook,
+        url: webhookUrlInput,
+        // If turning on, ensure URL is present
+        isActive: webhook.isActive
+      };
+      
+      await saveWebhook(user.id, updatedConfig);
+      setWebhook(updatedConfig);
+      notify('success', "Webhook 설정이 저장되었습니다.");
+    } catch (error) {
+      console.error(error);
+      notify('error', "저장 실패");
+    }
+  };
+
+  const handleTestWebhook = async () => {
+    if (!webhookUrlInput) {
+      notify('warning', "URL을 입력해주세요.");
+      return;
+    }
+    
+    notify('info', "테스트 이벤트를 전송합니다...");
+    
+    // 임시 테스트 데이터 생성
+    const testPayload: any = {
+      id: "test_" + Date.now(),
+      originalTopic: "Webhook Test Event",
+      contentType: "TEST",
+      content: "This is a test message from SEO-i console.",
+      createdAt: Date.now(),
+      profileId: "test_profile"
+    };
+
+    if (user && webhook.url === webhookUrlInput) {
+       await triggerContentWebhook(user.id, testPayload);
+       // Refresh logs
+       setTimeout(async () => {
+          const logs = await fetchWebhookLogs(user.id);
+          setWebhookLogs(logs);
+       }, 1000);
+    } else {
+       notify('warning', "설정을 먼저 저장해주세요.");
+    }
+  };
+
+  const handleGenerateKey = async () => {
+    if (!user) return;
+    const label = prompt("API Key 이름 (예: Zapier 연동용)");
+    if (!label) return;
+
+    try {
+      // Generate a fake key for display (in real app, backend does this)
+      // Note: In real production, this generation logic should be server-side to be secure.
+      // Here we simulate it for the MVP as per previous context.
+      const generatedKey = `sk-seoi-${Math.random().toString(36).substring(2, 10)}${Math.random().toString(36).substring(2, 10)}`;
+      
+      await createApiKeyInDB(user.id, label, generatedKey);
+      setNewKey(generatedKey);
+      
+      // Auto-fill test input for convenience
+      setTestApiKey(generatedKey);
+      
+      // Refresh list
+      const keys = await fetchApiKeys(user.id);
+      setApiKeys(keys);
+      
+      notify('success', "API Key가 생성되었습니다.");
+    } catch (e) {
+      console.error(e);
+      notify('error', "키 생성 실패");
+    }
+  };
+
+  const handleDeleteKey = async (id: string) => {
+    if (!user) return;
+    if (!confirm("정말로 이 API Key를 삭제하시겠습니까? 연결된 앱이 작동하지 않을 수 있습니다.")) return;
+
+    try {
+      await deleteApiKeyFromDB(user.id, id);
+      setApiKeys(prev => prev.filter(k => k.id !== id));
+      notify('success', "삭제되었습니다.");
+    } catch (e) {
+      console.error(e);
+      notify('error', "삭제 실패");
+    }
+  };
+
+  const handleRunApiTest = async () => {
+    if (!testApiKey) {
+      notify('warning', "API Key를 입력해주세요.");
+      return;
+    }
+    if (!selectedTestProfileId) {
+      notify('warning', "테스트할 페르소나를 선택해주세요.");
+      return;
+    }
+    if (!user) return;
+
+    setApiLoading(true);
+    setApiResponse(null);
+
+    try {
+      // Construct Endpoint URL
+      const endpoint = `${supabaseUrl}/functions/v1/generate-content`;
+      
+      const payload = {
+        topic: testTopic,
+        type: "BLOG",
+        profile_id: selectedTestProfileId // Now sending selected ID
+      };
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${testApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+      
+      setApiResponse({
+        status: response.status,
+        statusText: response.statusText,
+        body: data
+      });
+
+      if (response.ok) {
+        notify('success', "API 호출 성공!");
+      } else {
+        notify('error', `API 호출 실패: ${response.status}`);
+      }
+
+    } catch (error: any) {
+      console.error("API Test Error", error);
+      setApiResponse({
+        error: "Network Error or CORS Issue",
+        details: error.message
+      });
+    } finally {
+      setApiLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-sage"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="px-6 py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+        <div>
+          <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
+            <span className="text-2xl">🔌</span> Connect Console
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">외부 애플리케이션 연동 및 API 관리</p>
+        </div>
+      </div>
+
+      <div className="flex border-b border-slate-200">
+        <button 
+          onClick={() => setActiveTab('WEBHOOK')}
+          className={`px-6 py-3 text-sm font-bold transition-colors border-b-2 ${activeTab === 'WEBHOOK' ? 'border-brand-sage text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+        >
+          Webhooks
+        </button>
+        <button 
+          onClick={() => setActiveTab('API')}
+          className={`px-6 py-3 text-sm font-bold transition-colors border-b-2 ${activeTab === 'API' ? 'border-brand-sage text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+        >
+          API Keys
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50">
+        <div className="max-w-4xl mx-auto">
+          {activeTab === 'WEBHOOK' ? (
+            <div className="grid md:grid-cols-2 gap-8 animate-[fadeIn_0.3s_ease-out]">
+               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="flex justify-between items-start mb-6">
+                     <div>
+                        <h3 className="text-lg font-bold text-brand-black">Webhook Endpoint</h3>
+                        <p className="text-sm text-slate-500">콘텐츠 생성 이벤트 발생 시 알림을 받습니다.</p>
+                     </div>
+                     <div className="flex items-center gap-2">
+                        <span className={`text-xs font-bold px-2 py-1 rounded uppercase ${webhook.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                           {webhook.isActive ? 'Active' : 'Disabled'}
+                        </span>
+                        <button 
+                           onClick={() => setWebhook(prev => ({ ...prev, isActive: !prev.isActive }))}
+                           className={`w-10 h-5 rounded-full relative transition-colors ${webhook.isActive ? 'bg-green-50' : 'bg-slate-300'}`}
+                        >
+                           <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-transform ${webhook.isActive ? 'translate-x-5' : ''}`}></div>
+                        </button>
+                     </div>
+                  </div>
+
+                  <div className="space-y-4">
+                     <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Payload URL</label>
+                        <div className="flex gap-2">
+                           <input 
+                              type="text" 
+                              value={webhookUrlInput}
+                              onChange={(e) => setWebhookUrlInput(e.target.value)}
+                              placeholder="https://hooks.zapier.com/hooks/catch/..."
+                              className="flex-1 px-4 py-2 border border-slate-200 rounded-lg text-sm font-mono text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-black"
+                           />
+                           <button 
+                              onClick={handleTestWebhook}
+                              disabled={!webhookUrlInput}
+                              className="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-50 disabled:opacity-50"
+                           >
+                              Test
+                           </button>
+                        </div>
+                     </div>
+
+                     <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Trigger Events</label>
+                        <div className="space-y-2">
+                           <label className="flex items-center gap-2 cursor-pointer">
+                              <input 
+                                 type="checkbox" 
+                                 checked={webhook.events.includes('post.created')}
+                                 onChange={() => {
+                                    // Toggle logic
+                                    const newEvents = webhook.events.includes('post.created')
+                                       ? webhook.events.filter(e => e !== 'post.created')
+                                       : [...webhook.events, 'post.created'];
+                                    setWebhook(prev => ({ ...prev, events: newEvents as any }));
+                                 }}
+                                 className="w-4 h-4 text-brand-sage rounded border-gray-300 focus:ring-brand-sage"
+                              />
+                              <span className="text-sm font-medium text-slate-700">post.created <span className="text-slate-400 text-xs">(새 콘텐츠 저장 시)</span></span>
+                           </label>
+                           <label className="flex items-center gap-2 cursor-pointer opacity-50">
+                              <input type="checkbox" disabled className="w-4 h-4 text-slate-300 rounded border-gray-300" />
+                              <span className="text-sm font-medium text-slate-400">post.updated (Coming soon)</span>
+                           </label>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div className="mt-8 pt-6 border-t border-slate-100 flex justify-end">
+                     <button 
+                        onClick={handleSaveWebhook}
+                        className="px-6 py-2.5 bg-brand-black text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition-colors shadow-lg"
+                     >
+                        설정 저장
+                     </button>
+                  </div>
+               </div>
+
+               {/* Log Preview */}
+               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="flex justify-between items-center mb-4">
+                     <h3 className="text-sm font-bold text-brand-black">Recent Deliveries</h3>
+                     <button 
+                        onClick={async () => {
+                           if(user) {
+                              const logs = await fetchWebhookLogs(user.id);
+                              setWebhookLogs(logs);
+                           }
+                        }}
+                        className="text-xs text-slate-400 hover:text-brand-sage flex items-center gap-1"
+                     >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                        Refresh
+                     </button>
+                  </div>
+                  
+                  {webhookLogs.length === 0 ? (
+                     <div className="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        최근 전송 기록이 없습니다.
+                     </div>
+                  ) : (
+                     <div className="space-y-2">
+                        {webhookLogs.map(log => (
+                           <div key={log.id} className="flex items-center justify-between p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors text-xs">
+                              <div className="flex items-center gap-3">
+                                 <div className={`w-2 h-2 rounded-full ${log.status >= 200 && log.status < 300 ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                                 <span className="font-mono font-bold text-slate-600">{log.status === 0 ? '200 (OK)' : log.status}</span>
+                                 <span className="text-slate-500">{log.event}</span>
+                              </div>
+                              <span className="text-slate-400">{new Date(log.created_at).toLocaleTimeString()}</span>
+                           </div>
+                        ))}
+                     </div>
+                  )}
+               </div>
+            </div>
+          ) : (
+            <div className="space-y-6 animate-[fadeIn_0.3s_ease-out]">
+               <div className="flex justify-between items-center mb-2">
+                  <div>
+                     <h3 className="text-lg font-bold text-brand-black">API Keys</h3>
+                     <p className="text-sm text-slate-500">외부 애플리케이션에서 SEO-i를 호출할 때 사용하는 비밀키입니다.</p>
+                  </div>
+                  <button 
+                     onClick={handleGenerateKey}
+                     className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md flex items-center gap-2"
+                  >
+                     <span>+ Create New Key</span>
+                  </button>
+               </div>
+
+               {/* New Key Modal/Alert */}
+               {newKey && (
+                  <div className="bg-green-50 border border-green-200 p-6 rounded-xl mb-6 animate-[slideIn_0.2s_ease-out]">
+                     <div className="flex items-start gap-3">
+                        <div className="text-green-600 text-xl">⚠️</div>
+                        <div className="flex-1">
+                           <h4 className="font-bold text-green-800 mb-1">Secret Key 생성됨</h4>
+                           <p className="text-xs text-green-700 mb-3">이 키는 다시 볼 수 없습니다. 안전한 곳에 복사해두세요.</p>
+                           <div className="flex gap-2">
+                              <code className="flex-1 bg-white border border-green-200 px-3 py-2 rounded text-sm font-mono text-slate-600 break-all">
+                                 {newKey}
+                              </code>
+                              <button 
+                                 onClick={() => { navigator.clipboard.writeText(newKey); notify('success', '복사되었습니다.'); }}
+                                 className="px-3 py-2 bg-white border border-green-200 rounded text-xs font-bold text-green-700 hover:bg-green-100"
+                              >
+                                 Copy
+                              </button>
+                           </div>
+                           <button onClick={() => setNewKey(null)} className="mt-3 text-xs font-bold text-green-600 underline">닫기</button>
+                        </div>
+                     </div>
+                  </div>
+               )}
+
+               {/* Key List */}
+               <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                  <table className="w-full text-left text-sm">
+                     <thead className="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                           <th className="px-6 py-3 font-bold text-slate-500 uppercase text-xs">Name</th>
+                           <th className="px-6 py-3 font-bold text-slate-500 uppercase text-xs">Token Key</th>
+                           <th className="px-6 py-3 font-bold text-slate-500 uppercase text-xs">Created</th>
+                           <th className="px-6 py-3 font-bold text-slate-500 uppercase text-xs">Last Used</th>
+                           <th className="px-6 py-3 text-right"></th>
+                        </tr>
+                     </thead>
+                     <tbody className="divide-y divide-slate-100">
+                        {apiKeys.length === 0 ? (
+                           <tr>
+                              <td colSpan={5} className="px-6 py-8 text-center text-slate-400 text-xs">
+                                 생성된 API Key가 없습니다.
+                              </td>
+                           </tr>
+                        ) : (
+                           apiKeys.map(key => (
+                              <tr key={key.id} className="group hover:bg-slate-50 transition-colors">
+                                 <td className="px-6 py-4 font-bold text-slate-700">{key.label}</td>
+                                 <td className="px-6 py-4 font-mono text-slate-500 text-xs">
+                                    {key.keyPrefix}...****
+                                 </td>
+                                 <td className="px-6 py-4 text-slate-500 text-xs">
+                                    {new Date(key.createdAt).toLocaleDateString()}
+                                 </td>
+                                 <td className="px-6 py-4 text-slate-500 text-xs">
+                                    {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : '-'}
+                                 </td>
+                                 <td className="px-6 py-4 text-right">
+                                    <button 
+                                       onClick={() => handleDeleteKey(key.id)}
+                                       className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                                    >
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    </button>
+                                 </td>
+                              </tr>
+                           ))
+                        )}
+                     </tbody>
+                  </table>
+               </div>
+
+               {/* API Sandbox (Playground) */}
+               <div className="bg-slate-800 text-white rounded-2xl p-6 border border-slate-700 shadow-xl">
+                  <div className="flex justify-between items-center mb-6">
+                     <h3 className="text-lg font-bold flex items-center gap-2">
+                        <span className="text-xl">🧪</span> API Sandbox
+                     </h3>
+                     <span className="text-xs font-mono bg-slate-700 px-2 py-1 rounded text-slate-300">POST /v1/generate-content</span>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-6">
+                     <div className="space-y-4">
+                        <div>
+                           <label className="block text-xs font-bold text-slate-400 uppercase mb-2">API Key (Bearer Token)</label>
+                           <input 
+                              type="text" 
+                              value={testApiKey}
+                              onChange={(e) => setTestApiKey(e.target.value)}
+                              placeholder="sk-seoi-..."
+                              className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm font-mono text-green-400 focus:border-green-500 focus:outline-none"
+                           />
+                        </div>
+                        <div>
+                           <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Target Profile</label>
+                           <select 
+                              value={selectedTestProfileId}
+                              onChange={(e) => setSelectedTestProfileId(e.target.value)}
+                              className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                           >
+                              {profiles.length > 0 ? (
+                                profiles.map(p => (
+                                  <option key={p.id} value={p.id}>{p.name}</option>
+                                ))
+                              ) : (
+                                <option value="">프로필 없음</option>
+                              )}
+                           </select>
+                        </div>
+                        <div>
+                           <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Test Topic</label>
+                           <input 
+                              type="text" 
+                              value={testTopic}
+                              onChange={(e) => setTestTopic(e.target.value)}
+                              className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm text-white focus:border-brand-sage focus:outline-none"
+                           />
+                        </div>
+                        <button 
+                           onClick={handleRunApiTest}
+                           disabled={apiLoading}
+                           className="w-full py-3 bg-brand-sage text-brand-black font-bold rounded-lg hover:bg-white transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
+                        >
+                           {apiLoading ? <span className="animate-spin w-4 h-4 border-2 border-brand-black border-t-transparent rounded-full"></span> : "Send Request"}
+                        </button>
+                     </div>
+
+                     <div className="bg-slate-900 rounded-xl p-4 font-mono text-xs overflow-auto border border-slate-700 h-[280px] custom-scrollbar">
+                        {apiResponse ? (
+                           <pre className={apiResponse.error ? 'text-red-400' : 'text-green-400'}>
+                              {JSON.stringify(apiResponse, null, 2)}
+                           </pre>
+                        ) : (
+                           <div className="h-full flex items-center justify-center text-slate-600">
+                              Response will appear here...
+                           </div>
+                        )}
+                     </div>
+                  </div>
+               </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

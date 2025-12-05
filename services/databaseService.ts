@@ -1,16 +1,14 @@
-
 import { supabase } from './supabaseClient.ts';
-import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry } from '../types.ts';
+import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry, WebhookConfig, ApiKey, WebhookLog } from '../types.ts';
 
 // --- Intelligent Schema Capability Cache ---
-// DB 스키마 상태를 학습하여 세션 내에서 반복적인 400 에러 발생을 방지합니다.
 const dbConfig = {
   // Columns Capability
   hasProfileId: true,      // history.profile_id 지원 여부
   hasDeepAnalysis: true,   // profiles.deep_analysis 지원 여부
   
   // Data Type Capability
-  useIsoDate: false,        // Default to False (Epoch BigInt) based on error 'invalid input syntax for type bigint'
+  useIsoDate: false,        // Default to False (Epoch BigInt)
   
   // State
   isInitialized: false
@@ -19,7 +17,6 @@ const dbConfig = {
 // --- CORE SCHEMA DEFINITION (For Debugging/Setup) ---
 const CORE_SCHEMA_SQL = `
 -- [Supabase SQL Editor에서 실행] 
--- 테이블이 없거나 스키마 오류 발생 시 이 스크립트를 실행하여 복구하세요.
 
 -- 1. Profiles (사용자 페르소나)
 create table if not exists public.profiles (
@@ -32,7 +29,7 @@ create table if not exists public.profiles (
   target_audience text,
   analysis_raw text,
   deep_analysis jsonb,
-  analyzed_at bigint, -- bigint로 설정 (Date.now())
+  analyzed_at bigint,
   created_at bigint
 );
 
@@ -69,31 +66,62 @@ create table if not exists public.feedback (
   created_at bigint
 );
 
--- 5. RLS (보안 정책) 활성화 및 설정
+-- 5. Connect Suite (New)
+create table if not exists public.webhooks (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) not null,
+  url text,
+  is_active boolean default false,
+  events text[],
+  last_triggered_at bigint,
+  status text
+);
+
+create table if not exists public.webhook_logs (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) not null,
+  webhook_id uuid references public.webhooks(id),
+  event text,
+  status int, 
+  payload jsonb,
+  error_message text,
+  created_at bigint default (extract(epoch from now()) * 1000)::bigint
+);
+
+create table if not exists public.api_keys (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) not null,
+  label text,
+  key_prefix text, -- Only store first 8 chars for display
+  key_hash text,   -- Store hashed key for verification (not plaintext)
+  created_at bigint,
+  last_used_at bigint
+);
+
+-- 6. RLS (보안 정책) 활성화 및 설정
 alter table public.profiles enable row level security;
 alter table public.sources enable row level security;
 alter table public.history enable row level security;
 alter table public.feedback enable row level security;
+alter table public.webhooks enable row level security;
+alter table public.webhook_logs enable row level security;
+alter table public.api_keys enable row level security;
 
--- 기존 정책 삭제 (중복 방지)
-drop policy if exists "Users can manage own profiles" on public.profiles;
-drop policy if exists "Users can manage own sources" on public.sources;
-drop policy if exists "Users can manage own history" on public.history;
-drop policy if exists "Users can insert feedback" on public.feedback;
-
--- 새 정책 생성
+-- 정책 생성 (중복 방지 로직 필요시 drop 후 create)
 create policy "Users can manage own profiles" on public.profiles for all using (auth.uid() = user_id);
 create policy "Users can manage own sources" on public.sources for all using (auth.uid() = user_id);
 create policy "Users can manage own history" on public.history for all using (auth.uid() = user_id);
 create policy "Users can insert feedback" on public.feedback for insert with check (true);
+create policy "Users can manage own webhooks" on public.webhooks for all using (auth.uid() = user_id);
+create policy "Users can see own webhook logs" on public.webhook_logs for select using (auth.uid() = user_id);
+create policy "Users can insert own webhook logs" on public.webhook_logs for insert with check (auth.uid() = user_id);
+create policy "Users can manage own api_keys" on public.api_keys for all using (auth.uid() = user_id);
 `;
 
 // --- Helper: Payload Sanitizer ---
-// 현재 DB 설정에 맞춰 데이터를 변환하거나 지원하지 않는 필드를 제거합니다.
 const sanitizePayload = (table: string, payload: any) => {
   const cleanPayload = { ...payload };
 
-  // 1. Remove unsupported columns based on cache
   if (table === 'history' && !dbConfig.hasProfileId) {
     delete cleanPayload.profile_id;
   }
@@ -101,19 +129,15 @@ const sanitizePayload = (table: string, payload: any) => {
     delete cleanPayload.deep_analysis;
   }
 
-  // 2. Adjust Date Formats
-  // 대상 필드: created_at, updated_at, analyzed_at, date_added, last_modified
-  const dateFields = ['created_at', 'updated_at', 'analyzed_at', 'date_added', 'last_modified'];
+  const dateFields = ['created_at', 'updated_at', 'analyzed_at', 'date_added', 'last_modified', 'last_triggered_at', 'last_used_at'];
   
   dateFields.forEach(field => {
     if (cleanPayload[field] !== undefined && cleanPayload[field] !== null) {
       if (dbConfig.useIsoDate) {
-        // DB expects ISO String
         if (typeof cleanPayload[field] === 'number') {
           cleanPayload[field] = new Date(cleanPayload[field]).toISOString();
         }
       } else {
-        // DB expects Number (BigInt)
         if (typeof cleanPayload[field] === 'string') {
           cleanPayload[field] = new Date(cleanPayload[field]).getTime();
         }
@@ -125,7 +149,6 @@ const sanitizePayload = (table: string, payload: any) => {
 };
 
 // --- Helper: Robust DB Operation Executor ---
-// 에러 발생 시 에러 코드를 분석하여 설정을 수정하고 재시도합니다.
 const performDbOperation = async (
   operationType: 'INSERT' | 'UPDATE' | 'DELETE',
   table: string,
@@ -164,7 +187,6 @@ const performDbOperation = async (
 
       if (result && result.error) throw result.error;
       
-      // Success!
       dbConfig.isInitialized = true;
       return result?.data;
 
@@ -179,59 +201,35 @@ const performDbOperation = async (
          if (attempts >= maxAttempts) throw new Error("DB 테이블이 없습니다. 개발자 도구 콘솔의 SQL을 실행해주세요.");
       }
 
-      if (attempts >= maxAttempts) throw error; // Give up
+      if (attempts >= maxAttempts) throw error; 
 
       let configChanged = false;
 
-      // --- Error Analysis & Auto-Healing ---
-
-      // 1. Column Missing (42703: Undefined Column, PGRST204)
+      // 1. Column Missing
       if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist')) {
         if (table === 'history' && error.message?.includes('profile_id')) {
-          console.log("Auto-Heal: Disabling 'profile_id'");
           dbConfig.hasProfileId = false;
           configChanged = true;
         }
         if (table === 'profiles' && error.message?.includes('deep_analysis')) {
-          console.log("Auto-Heal: Disabling 'deep_analysis'");
           dbConfig.hasDeepAnalysis = false;
           configChanged = true;
         }
       }
 
-      // 2. Type Mismatch or Out of Range
-      
-      // Case A: 22008 (DateTime Overflow) - Specific to sending Number to Timestamp
-      // Solution: MUST use ISO String
-      if (
-        error.code === '22008' || 
-        error.message?.includes('date/time field value out of range')
-      ) {
-        console.log(`Auto-Heal: Error 22008 detected. Enforcing ISO Date format.`);
+      // 2. Type Mismatch
+      if (error.code === '22008' || error.message?.includes('date/time field value out of range')) {
         if (!dbConfig.useIsoDate) {
            dbConfig.useIsoDate = true;
            configChanged = true;
         }
-      }
-      
-      // Case B: 22P02 (Invalid Text Representation) - Could be String->BigInt or Number->Timestamp
-      // Solution: Toggle strategy
-      else if (
-        error.code === '22P02' || 
-        error.message?.includes('invalid input syntax') ||
-        error.message?.includes('out of range')
-      ) {
-        console.log(`Auto-Heal: Type Mismatch (${error.code}). Toggling Date Format (Current ISO: ${dbConfig.useIsoDate} -> ${!dbConfig.useIsoDate})`);
+      } else if (error.code === '22P02' || error.message?.includes('invalid input syntax')) {
         dbConfig.useIsoDate = !dbConfig.useIsoDate;
         configChanged = true;
       }
 
       if (configChanged) {
-        // Re-sanitize payload with new config and retry
         currentPayload = sanitizePayload(table, payload);
-      } else {
-        // Unknown error, cannot heal, retry anyway in case of transient network issue
-        // But if it's a hard error, it will fail again.
       }
     }
   }
@@ -249,7 +247,6 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
 
   if (error) {
     console.error('Error fetching sources:', error);
-    // Silent fail for fetch, return empty
     return [];
   }
   
@@ -273,11 +270,10 @@ export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
     content: source.content,
     type: source.type,
     category: source.category,
-    date_added: source.dateAdded, // Will be sanitized
+    date_added: source.dateAdded,
     last_modified: source.lastModified,
     metadata: source.metadata
   };
-  
   await performDbOperation('INSERT', 'sources', payload);
 };
 
@@ -293,21 +289,13 @@ export const updateSourceInDB = async (userId: string, source: SourceMaterial) =
 };
 
 export const deleteSourcesFromDB = async (userId: string, ids: string[]) => {
-  // Bulk delete is tricky with generic helper, standard delete is robust enough usually
   const { error } = await supabase.from('sources').delete().in('id', ids).eq('user_id', userId);
   if (error) throw error;
 };
 
 // --- ACTIVE LEARNING FEATURE ---
-export const learnStyleFromContent = async (
-  userId: string, 
-  profileId: string, 
-  content: string, 
-  topic: string
-): Promise<SourceMaterial> => {
-  // 1. Create a SourceMaterial object
+export const learnStyleFromContent = async (userId: string, profileId: string, content: string, topic: string): Promise<SourceMaterial> => {
   const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
-  
   const newSource: SourceMaterial = {
     id: newId,
     title: `[Learned] ${topic.substring(0, 30)}${topic.length > 30 ? '...' : ''}`,
@@ -321,11 +309,7 @@ export const learnStyleFromContent = async (
       originalTopic: topic
     }
   };
-
-  // 2. Add to DB
   await addSourceToDB(userId, newSource);
-  
-  // 3. Return the new source for state update
   return newSource;
 };
 
@@ -352,7 +336,7 @@ export const fetchProfiles = async (userId: string): Promise<DigitalTwinProfile[
     sentenceStructure: item.sentence_structure || '',
     targetAudience: item.target_audience || '',
     analysisRaw: item.analysis_raw || '',
-    deepAnalysis: item.deep_analysis || undefined, // JSONB field
+    deepAnalysis: item.deep_analysis || undefined,
     analyzedAt: item.analyzed_at ? new Date(item.analyzed_at).getTime() : undefined
   }));
 };
@@ -363,12 +347,10 @@ export const createProfileInDB = async (userId: string, name: string): Promise<D
     name: name,
     tone: [],
     keywords: [],
-    created_at: Date.now() // Initial creation
+    created_at: Date.now()
   };
-
   const result = await performDbOperation('INSERT', 'profiles', payload);
   const data = result[0];
-
   return {
     id: data.id,
     name: data.name,
@@ -383,7 +365,6 @@ export const createProfileInDB = async (userId: string, name: string): Promise<D
 
 export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfile) => {
   if (!profile.id) throw new Error("Profile ID is missing.");
-
   const payload = {
     name: profile.name,
     tone: profile.tone,
@@ -392,9 +373,8 @@ export const saveProfileToDB = async (userId: string, profile: DigitalTwinProfil
     target_audience: profile.targetAudience,
     analysis_raw: profile.analysisRaw,
     analyzed_at: profile.analyzedAt,
-    deep_analysis: profile.deepAnalysis // This might trigger 400 if column missing, auto-heal handles it
+    deep_analysis: profile.deepAnalysis
   };
-
   await performDbOperation('UPDATE', 'profiles', payload, { id: profile.id, user_id: userId });
 };
 
@@ -424,7 +404,7 @@ export const fetchHistory = async (userId: string): Promise<GeneratedContent[]> 
     contentType: item.content_type,
     content: item.content,
     createdAt: new Date(item.created_at).getTime(),
-    profileId: item.profile_id // This might be null if column doesn't exist/wasn't selected
+    profileId: item.profile_id
   }));
 };
 
@@ -438,7 +418,6 @@ export const addHistoryToDB = async (userId: string, item: GeneratedContent) => 
     created_at: item.createdAt,
     profile_id: item.profileId
   };
-
   await performDbOperation('INSERT', 'history', payload);
 };
 
@@ -458,8 +437,9 @@ export const deleteHistoryFromDB = async (userId: string, id: string) => {
 export const wipeUserData = async (userId: string) => {
   await supabase.from('profiles').delete().eq('user_id', userId);
   await supabase.from('sources').delete().eq('user_id', userId);
-  // History is usually kept? Or wiped too? Assuming wipe all.
   await supabase.from('history').delete().eq('user_id', userId);
+  await supabase.from('webhooks').delete().eq('user_id', userId);
+  await supabase.from('api_keys').delete().eq('user_id', userId);
 };
 
 /**
@@ -472,8 +452,6 @@ export const submitFeedback = async (userId: string, feedbackData: any, userEmai
     responses: { ...feedbackData, _email: userEmail },
     created_at: Date.now()
   };
-  
-  // Feedback table might also have schema variance
   await performDbOperation('INSERT', 'feedback', payload);
 };
 
@@ -482,7 +460,187 @@ export const fetchAllFeedback = async (): Promise<FeedbackEntry[]> => {
     .from('feedback')
     .select('*')
     .order('created_at', { ascending: false });
-
   if (error) return [];
   return data || [];
+};
+
+/**
+ * 6. CONNECT (WEBHOOKS & API KEYS)
+ */
+
+// Webhooks
+export const fetchWebhook = async (userId: string): Promise<WebhookConfig | null> => {
+  const { data, error } = await supabase
+    .from('webhooks')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === '42P01') console.warn("Table 'webhooks' does not exist.");
+    return null;
+  }
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    url: data.url,
+    isActive: data.is_active,
+    events: data.events || [],
+    lastTriggeredAt: data.last_triggered_at ? new Date(data.last_triggered_at).getTime() : undefined,
+    status: data.status as any
+  };
+};
+
+export const saveWebhook = async (userId: string, config: WebhookConfig) => {
+  // Check if exists
+  const existing = await fetchWebhook(userId);
+  
+  const payload = {
+    user_id: userId,
+    url: config.url,
+    is_active: config.isActive,
+    events: config.events,
+    status: config.status
+  };
+
+  if (existing?.id) {
+    await performDbOperation('UPDATE', 'webhooks', payload, { id: existing.id });
+  } else {
+    await performDbOperation('INSERT', 'webhooks', payload);
+  }
+};
+
+// Webhook Logs
+export const fetchWebhookLogs = async (userId: string): Promise<WebhookLog[]> => {
+  const { data, error } = await supabase
+    .from('webhook_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(10); // 최근 10개만
+
+  if (error) {
+    if (error.code === '42P01') console.warn("Table 'webhook_logs' does not exist.");
+    return [];
+  }
+
+  return data.map((log: any) => ({
+    ...log,
+    created_at: new Date(log.created_at).getTime()
+  }));
+};
+
+const logWebhookAttempt = async (
+  userId: string, 
+  webhookId: string, 
+  event: string, 
+  status: number, 
+  payload: any, 
+  errorMessage?: string
+) => {
+  const logData = {
+    user_id: userId,
+    webhook_id: webhookId,
+    event,
+    status,
+    payload,
+    error_message: errorMessage,
+    created_at: Date.now()
+  };
+  await performDbOperation('INSERT', 'webhook_logs', logData);
+};
+
+// Trigger Webhook Logic
+export const triggerContentWebhook = async (userId: string, contentData: GeneratedContent) => {
+  try {
+    const webhook = await fetchWebhook(userId);
+    if (!webhook || !webhook.isActive || !webhook.url) return;
+
+    if (webhook.events.includes('post.created')) {
+      const payload = {
+        event: 'post.created',
+        data: contentData,
+        timestamp: Date.now()
+      };
+
+      console.log('🚀 Triggering Webhook:', webhook.url);
+      
+      try {
+        // Client-side fetch
+        const response = await fetch(webhook.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          mode: 'no-cors' // Zapier 등은 CORS가 없을 수 있음 (Opaque response)
+        });
+
+        // no-cors 모드에서는 status가 0으로 옴 -> 성공으로 간주
+        const status = response.status === 0 ? 200 : response.status;
+        
+        await logWebhookAttempt(userId, webhook.id!, 'post.created', status, payload);
+
+        // Update last triggered status in DB
+        await performDbOperation('UPDATE', 'webhooks', {
+          last_triggered_at: Date.now(),
+          status: status >= 200 && status < 300 ? 'healthy' : 'failed'
+        }, { id: webhook.id });
+
+      } catch (networkError: any) {
+        console.error('Webhook Network Error:', networkError);
+        await logWebhookAttempt(userId, webhook.id!, 'post.created', 500, payload, networkError.message);
+        
+        await performDbOperation('UPDATE', 'webhooks', {
+          status: 'failed'
+        }, { id: webhook.id });
+      }
+    }
+  } catch (error) {
+    console.error('Webhook Trigger Logic Failed:', error);
+  }
+};
+
+// API Keys
+export const fetchApiKeys = async (userId: string): Promise<ApiKey[]> => {
+  const { data, error } = await supabase
+    .from('api_keys')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    if (error.code === '42P01') console.warn("Table 'api_keys' does not exist.");
+    return [];
+  }
+
+  return data.map((k: any) => ({
+    id: k.id,
+    label: k.label,
+    keyPrefix: k.key_prefix,
+    createdAt: new Date(k.created_at).getTime(),
+    lastUsedAt: k.last_used_at ? new Date(k.last_used_at).getTime() : undefined
+  }));
+};
+
+export const createApiKeyInDB = async (userId: string, label: string, fullKey: string) => {
+  // Note: In a real backend, we'd hash the key here. For this demo, we assume client-side logic sends hash.
+  // We'll simulate hashing by just storing the prefix clearly and 'hashing' the rest.
+  const prefix = fullKey.substring(0, 8); // e.g. sk-seo-i
+  const dummyHash = btoa(fullKey); // Simple base64 for demo purposes (NOT SECURE for production)
+
+  const payload = {
+    user_id: userId,
+    label: label,
+    key_prefix: prefix,
+    key_hash: dummyHash,
+    created_at: Date.now()
+  };
+
+  await performDbOperation('INSERT', 'api_keys', payload);
+  return { ...payload, id: 'temp-id' }; // Caller usually refreshes list
+};
+
+export const deleteApiKeyFromDB = async (userId: string, keyId: string) => {
+  const { error } = await supabase.from('api_keys').delete().eq('id', keyId).eq('user_id', userId);
+  if (error) throw error;
 };

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -8,6 +7,7 @@ import { useNotification } from '../contexts/NotificationContext.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
+import { triggerContentWebhook } from '../services/databaseService.ts'; // Import Webhook Trigger
 
 // Tiptap Imports
 import { useEditor, EditorContent, ReactRenderer } from '@tiptap/react';
@@ -201,10 +201,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       if (history.length > 0 && activeContentId) {
          const currentItem = history.find(h => h.id === activeContentId);
          if (currentItem) {
-            onUpdateContent({
-               ...currentItem,
-               content: html // Save HTML for rich text preservation
-            });
+            // Optimistic update for UI
+            const updatedContent = { ...currentItem, content: html };
+            onUpdateContent(updatedContent);
+            
+            // Trigger Webhook if configured (Async, non-blocking)
+            if (user?.id) {
+               // We might debounce this in a real app, but for now we just fire it
+               // Note: 'onUpdate' fires frequently, so ideally we shouldn't hook here for 'post.updated' events yet.
+               // We'll stick to 'post.created' for now in the Generate/Save flow.
+            }
          }
       }
     },
@@ -259,9 +265,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
          
          // Update character count initially
          setCharacterCount(editor.getText().length);
+         
+         // *** WEBHOOK TRIGGER POINT ***
+         // This effect runs when generation finishes and viewState settles on EDITOR with a new ID
+         if (!isGenerating && user?.id) {
+            triggerContentWebhook(user.id, latest);
+         }
       }
     }
-  }, [history, isGenerating, viewState, editor, activeContentId]);
+  }, [history, isGenerating, viewState, editor, activeContentId, user?.id]);
 
   // Helper to trigger hidden file input from slash command
   const onSlashImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

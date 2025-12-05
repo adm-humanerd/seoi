@@ -1,4 +1,5 @@
 
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DigitalTwinProfile, UserSubscription } from '../types.ts';
@@ -141,6 +142,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                </Link>
             ))}
+            
+            {/* Connect Menu Item */}
+            <Link 
+               key="connect"
+               id="nav-connect"
+               ref={setupTooltip('Connect')}
+               to="/app/connect"
+               className={`flex items-center justify-center lg:justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === '/app/connect' ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
+            >
+               <div className="w-8 h-8 flex items-center justify-center shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+               </div>
+               <span className="text-sm font-bold hidden lg:block">
+                  Connect
+               </span>
+            </Link>
          </nav>
       </div>
 

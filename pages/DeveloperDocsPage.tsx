@@ -1,0 +1,169 @@
+
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { AppLogo } from '../components/AppLogo.tsx';
+import { supabaseUrl } from '../services/supabaseClient.ts';
+
+export const DeveloperDocsPage: React.FC = () => {
+  const apiEndpoint = `${supabaseUrl}/functions/v1/generate-content`;
+
+  return (
+    <div className="min-h-screen bg-white text-slate-800 font-sans flex flex-col">
+      {/* Docs Header */}
+      <header className="border-b border-slate-200 sticky top-0 bg-white/90 backdrop-blur-md z-50">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link to="/" className="hover:opacity-80">
+               <AppLogo className="h-6 w-auto" />
+            </Link>
+            <div className="h-4 w-px bg-slate-200"></div>
+            <span className="font-bold text-slate-500 text-sm tracking-wide">DEVELOPER DOCS</span>
+          </div>
+          <div className="flex items-center gap-4">
+             <Link to="/app/connect" className="text-sm font-bold text-brand-black hover:text-brand-sage">Console</Link>
+             <a href="mailto:dev-support@seo-i.app" className="text-sm font-medium text-slate-500 hover:text-slate-800">Support</a>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1 max-w-7xl mx-auto w-full">
+         {/* Sidebar Nav */}
+         <aside className="w-64 py-10 hidden md:block border-r border-slate-100 pr-6 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+            <div className="space-y-8">
+               <div>
+                  <h4 className="font-bold text-xs text-slate-400 uppercase tracking-widest mb-3">Getting Started</h4>
+                  <ul className="space-y-2 text-sm">
+                     <li><a href="#intro" className="block text-slate-800 font-bold border-l-2 border-brand-sage pl-3">Introduction</a></li>
+                     <li><a href="#auth" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Authentication</a></li>
+                     <li><a href="#errors" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Errors</a></li>
+                  </ul>
+               </div>
+               <div>
+                  <h4 className="font-bold text-xs text-slate-400 uppercase tracking-widest mb-3">Resources</h4>
+                  <ul className="space-y-2 text-sm">
+                     <li><a href="#generate" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Generate Content</a></li>
+                     <li><a href="#profiles" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">List Profiles</a></li>
+                  </ul>
+               </div>
+               <div>
+                  <h4 className="font-bold text-xs text-slate-400 uppercase tracking-widest mb-3">Webhooks</h4>
+                  <ul className="space-y-2 text-sm">
+                     <li><a href="#webhooks" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Overview</a></li>
+                     <li><a href="#events" className="block text-slate-500 hover:text-brand-black pl-3.5 border-l-2 border-transparent">Events</a></li>
+                  </ul>
+               </div>
+            </div>
+         </aside>
+
+         {/* Main Content */}
+         <main className="flex-1 py-10 px-6 md:px-12 max-w-4xl">
+            <div className="prose prose-slate max-w-none">
+               <h1 id="intro" className="text-4xl font-extrabold text-brand-black mb-6">Introduction</h1>
+               <p className="lead text-xl text-slate-600">
+                  SEO-i API allows you to programmatically generate content using your trained Digital Twin personas. 
+                  Build automated workflows, integrate with your CMS, or create custom bots.
+               </p>
+               
+               <hr className="my-10 border-slate-100"/>
+
+               <h2 id="auth" className="text-2xl font-bold text-brand-black mb-4">Authentication</h2>
+               <p>
+                  Authenticate your API requests by including your secret API key in the <code>Authorization</code> header.
+               </p>
+               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-4">
+                  <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
+                     <span>BASH</span>
+                     <button className="hover:text-white" onClick={() => navigator.clipboard.writeText(`curl -X POST ${apiEndpoint} \\\n  -H "Authorization: Bearer sk-seoi-..." \\\n  -H "Content-Type: application/json"`)}>COPY</button>
+                  </div>
+                  <code>
+                     curl -X POST {apiEndpoint} \<br/>
+                     &nbsp;&nbsp;-H "Authorization: Bearer sk-seoi-..." \<br/>
+                     &nbsp;&nbsp;-H "Content-Type: application/json"
+                  </code>
+               </div>
+               <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 my-6">
+                  <p className="text-sm text-yellow-800 m-0">
+                     <strong>Warning:</strong> Your API keys carry many privileges, so be sure to keep them secure! Do not share your secret API keys in publicly accessible areas such as GitHub, client-side code, and so forth.
+                  </p>
+               </div>
+
+               <hr className="my-10 border-slate-100"/>
+
+               <h2 id="generate" className="text-2xl font-bold text-brand-black mb-4">Generate Content</h2>
+               <p>Create new content using a specific persona.</p>
+               <div className="bg-slate-100 px-3 py-1 rounded inline-block font-mono text-sm font-bold text-blue-600 mb-4 break-all">POST {apiEndpoint}</div>
+               
+               <h4 className="font-bold text-sm text-slate-700 mt-4 mb-2">Request Body</h4>
+               <table className="w-full text-sm text-left border-collapse">
+                  <thead>
+                     <tr className="border-b border-slate-200">
+                        <th className="py-2">Field</th>
+                        <th className="py-2">Type</th>
+                        <th className="py-2">Description</th>
+                     </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">profile_id</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3">The ID of the persona to use.</td>
+                     </tr>
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">topic</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3">The main subject or title of the content.</td>
+                     </tr>
+                     <tr>
+                        <td className="py-3 font-mono text-slate-600">type</td>
+                        <td className="py-3 text-slate-500">string</td>
+                        <td className="py-3">Enum: <code>BLOG</code>, <code>INSTAGRAM</code>, <code>LINKEDIN</code>...</td>
+                     </tr>
+                  </tbody>
+               </table>
+
+               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
+                     <span>JSON Payload</span>
+                  </div>
+                  <code className="whitespace-pre">{`{
+  "profile_id": "pf_123456789",
+  "topic": "The future of AI writing",
+  "type": "LINKEDIN"
+}`}</code>
+               </div>
+
+               <hr className="my-10 border-slate-100"/>
+
+               <h2 id="webhooks" className="text-2xl font-bold text-brand-black mb-4">Webhooks</h2>
+               <p>
+                  You can configure webhooks to receive real-time notifications when content is generated. 
+                  Go to <Link to="/app/connect" className="text-brand-sage underline">Connect Console</Link> to configure your URL.
+               </p>
+               
+               <h4 id="events" className="font-bold text-sm text-slate-700 mt-6 mb-2">Supported Events</h4>
+               <ul className="list-disc pl-5 space-y-2 text-sm text-slate-600">
+                  <li><code>post.created</code> - Triggered when a new content piece is saved to history.</li>
+                  <li><code>post.updated</code> - Triggered when content is edited (Coming soon).</li>
+               </ul>
+
+               <div className="bg-[#282c34] text-white p-4 rounded-lg font-mono text-sm overflow-x-auto shadow-lg my-6">
+                  <div className="flex justify-between items-center text-xs text-slate-400 mb-2 border-b border-white/10 pb-2">
+                     <span>Event Payload Example</span>
+                  </div>
+                  <code className="whitespace-pre">{`{
+  "event": "post.created",
+  "data": {
+    "id": "hist_987654321",
+    "topic": "The future of AI writing",
+    "content": "Here is the generated text...",
+    "created_at": 1715423000
+  }
+}`}</code>
+               </div>
+
+            </div>
+         </main>
+      </div>
+    </div>
+  );
+};
