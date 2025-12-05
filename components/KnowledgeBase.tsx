@@ -83,10 +83,17 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     return result;
   }, [sources, searchQuery, activeProfileId]);
 
-  // Calculate Storage Usage (Approximate if content missing)
+  // Calculate Storage Usage
   const storageUsage = useMemo(() => {
-    // Note: If content is missing (lazy loaded), size will be 0.
-    return sources.reduce((acc, source) => acc + (source.content ? new Blob([source.content]).size : 0), 0);
+    return sources.reduce((acc, source) => {
+        // 1. Prefer Metadata Size (Future Proof Optimization)
+        if (source.metadata?.size && typeof source.metadata.size === 'number') {
+            return acc + source.metadata.size;
+        }
+        // 2. Fallback to Content Calc (Legacy & Compatibility)
+        // If content is loaded (which it is now), calculate from Blob size
+        return acc + (source.content ? new Blob([source.content]).size : 0);
+    }, 0);
   }, [sources]);
 
   const storageLimit = subscription.storageLimit || 100 * 1024 * 1024;
@@ -115,6 +122,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setIsLoadingContent(true);
     try {
        let fullContent = source.content;
+       // Safety fetch if content happens to be empty (rare now with reverted optimization)
        if (!fullContent) {
           const fetched = await fetchSourceItem(source.id);
           if (fetched) fullContent = fetched.content;
@@ -175,6 +183,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           content: textInput,
           category: category,
           lastModified: Date.now(),
+          // Metadata size will be updated by the service
         });
       }
       setEditingId(null);
@@ -189,7 +198,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
         type: 'text',
         category: category,
         dateAdded: Date.now(),
-        metadata: { profileId: activeProfileId } 
+        metadata: { profileId: activeProfileId, size: contentSize } 
       });
     }
     setTextInput('');
@@ -237,8 +246,9 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       await Promise.all(chunk.map(async (file) => {
         try {
           const { title, content } = await processUploadedFile(file);
+          const contentSize = new Blob([content]).size;
           
-          if (!checkStorageLimit(new Blob([content]).size)) {
+          if (!checkStorageLimit(contentSize)) {
              throw new Error("STORAGE_LIMIT_EXCEEDED");
           }
 
@@ -250,7 +260,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             type: 'file',
             category: category,
             dateAdded: Date.now(),
-            metadata: { profileId: activeProfileId }
+            metadata: { profileId: activeProfileId, size: contentSize }
           });
         } catch (error: any) {
              if (error.message === "STORAGE_LIMIT_EXCEEDED") {

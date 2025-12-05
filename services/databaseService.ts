@@ -131,13 +131,14 @@ const performDbOperation = async (
 };
 
 /**
- * 1. SOURCES (Optimized)
+ * 1. SOURCES
  */
 export const fetchSources = async (userId: string): Promise<SourceMaterial[]> => {
-  // OPTIMIZATION: Exclude 'content' column for list view
+  // NOTE: We include 'content' to ensure storage calculation works correctly.
+  // In the future, we can optimize this by relying on metadata.size and removing content.
   const { data, error } = await supabase
     .from('sources')
-    .select('id, title, type, category, date_added, last_modified, metadata')
+    .select('id, title, type, category, date_added, last_modified, metadata, content')
     .eq('user_id', userId)
     .order('date_added', { ascending: false });
 
@@ -149,7 +150,7 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
   return data.map((item: any) => ({
     id: item.id,
     title: item.title,
-    content: "", // Content not loaded in list view
+    content: item.content || "", 
     type: item.type,
     category: item.category,
     dateAdded: new Date(item.date_added).getTime(),
@@ -206,6 +207,10 @@ export const fetchSourceContents = async (ids: string[]): Promise<SourceMaterial
 };
 
 export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
+  // Store content size in metadata for future optimizations
+  const contentSize = new Blob([source.content]).size;
+  const metadata = { ...source.metadata, size: contentSize };
+
   const payload = {
     id: source.id,
     user_id: userId,
@@ -215,18 +220,22 @@ export const addSourceToDB = async (userId: string, source: SourceMaterial) => {
     category: source.category,
     date_added: source.dateAdded,
     last_modified: source.lastModified,
-    metadata: source.metadata
+    metadata: metadata
   };
   await performDbOperation('INSERT', 'sources', payload);
 };
 
 export const updateSourceInDB = async (userId: string, source: SourceMaterial) => {
+  // Update size in metadata
+  const contentSize = new Blob([source.content]).size;
+  const metadata = { ...source.metadata, size: contentSize };
+
   const payload = {
     title: source.title,
     content: source.content,
     category: source.category,
     last_modified: Date.now(),
-    metadata: source.metadata
+    metadata: metadata
   };
   await performDbOperation('UPDATE', 'sources', payload, { id: source.id, user_id: userId });
 };
@@ -239,6 +248,8 @@ export const deleteSourcesFromDB = async (userId: string, ids: string[]) => {
 // --- ACTIVE LEARNING FEATURE ---
 export const learnStyleFromContent = async (userId: string, profileId: string, content: string, topic: string): Promise<SourceMaterial> => {
   const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+  const contentSize = new Blob([content]).size;
+  
   const newSource: SourceMaterial = {
     id: newId,
     title: `[Learned] ${topic.substring(0, 30)}${topic.length > 30 ? '...' : ''}`,
@@ -249,7 +260,8 @@ export const learnStyleFromContent = async (userId: string, profileId: string, c
     metadata: {
       profileId: profileId,
       isLearned: true,
-      originalTopic: topic
+      originalTopic: topic,
+      size: contentSize
     }
   };
   await addSourceToDB(userId, newSource);
