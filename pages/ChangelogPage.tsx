@@ -21,7 +21,7 @@ interface Release {
 const RELEASES: Release[] = [
   {
     version: '1.3.0',
-    date: '2024-03-21',
+    date: '2025-12-06',
     title: 'Enterprise & Developer Experience',
     description: '기업 고객을 위한 엔터프라이즈 플랜과 개발자를 위한 API 콘솔이 도입되었습니다.',
     changes: [
@@ -34,7 +34,7 @@ const RELEASES: Release[] = [
   },
   {
     version: '1.2.0',
-    date: '2024-03-10',
+    date: '2025-11-20',
     title: 'Long-Form & OSMU Studio',
     description: '긴 호흡의 글쓰기와 멀티 채널 확장을 위한 강력한 도구가 추가되었습니다.',
     changes: [
@@ -46,7 +46,7 @@ const RELEASES: Release[] = [
   },
   {
     version: '1.1.0',
-    date: '2024-02-25',
+    date: '2025-11-05',
     title: 'Visual Update & UX Improvements',
     description: '사용자 경험을 개선하고 시각적 요소를 강화했습니다.',
     changes: [
@@ -58,7 +58,7 @@ const RELEASES: Release[] = [
   },
   {
     version: '1.0.0',
-    date: '2024-01-15',
+    date: '2025-10-15',
     title: 'SEO-i Official Launch',
     description: '당신의 문체를 학습하는 AI, SEO-i 서비스가 정식 런칭되었습니다.',
     changes: [
