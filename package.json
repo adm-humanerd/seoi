@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "start": "npx serve -s dist -l 8080",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -31,6 +32,7 @@
     "react-helmet-async": "^2.0.4",
     "react-markdown": "^9.0.1",
     "react-router-dom": "^6.28.0",
+    "serve": "^14.2.1",
     "tippy.js": "^6.3.7"
   },
   "devDependencies": {
