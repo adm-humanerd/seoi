@@ -41,6 +41,7 @@ export const ConnectPage: React.FC = () => {
   const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
   const [selectedTestProfileId, setSelectedTestProfileId] = useState<string>('');
   const [testApiKey, setTestApiKey] = useState('');
+  const [showTestApiKey, setShowTestApiKey] = useState(false); // Visibility Toggle
   
   // Sandbox: Dynamic Inputs
   const [selectedEndpoint, setSelectedEndpoint] = useState<'GENERATE' | 'PROFILES' | 'SOURCES'>('GENERATE');
@@ -154,6 +155,7 @@ export const ConnectPage: React.FC = () => {
       
       // Auto-fill test input for convenience
       setTestApiKey(generatedKey);
+      setShowTestApiKey(true); // Show it initially so user knows it's there
       
       // Refresh list
       const keys = await fetchApiKeys(user.id);
@@ -536,13 +538,25 @@ export const ConnectPage: React.FC = () => {
                      <div className="space-y-4">
                         <div>
                            <label className="block text-xs font-bold text-slate-400 uppercase mb-2">API Key (Bearer Token)</label>
-                           <input 
-                              type="text" 
-                              value={testApiKey}
-                              onChange={(e) => setTestApiKey(e.target.value)}
-                              placeholder="sk-seoi-..."
-                              className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm font-mono text-green-400 focus:border-green-500 focus:outline-none"
-                           />
+                           <div className="relative">
+                              <input 
+                                 type={showTestApiKey ? "text" : "password"}
+                                 value={testApiKey}
+                                 onChange={(e) => setTestApiKey(e.target.value)}
+                                 placeholder="sk-seoi-..."
+                                 className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm font-mono text-green-400 focus:border-green-500 focus:outline-none pr-10"
+                              />
+                              <button 
+                                 onClick={() => setShowTestApiKey(!showTestApiKey)}
+                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                              >
+                                 {showTestApiKey ? (
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                 ) : (
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                 )}
+                              </button>
+                           </div>
                         </div>
 
                         {/* DYNAMIC FORM BASED ON ENDPOINT */}
