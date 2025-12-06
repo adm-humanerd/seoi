@@ -160,8 +160,62 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
     category: item.category,
     dateAdded: new Date(item.date_added).getTime(),
     lastModified: item.last_modified ? new Date(item.last_modified).getTime() : undefined,
-    metadata: item.metadata
+    metadata: item.metadata || {}
   }));
+};
+
+// --- SYNC MISSING SIZES (Background Migration) ---
+export const syncMissingSizes = async (userId: string, sources: SourceMaterial[]): Promise<SourceMaterial[] | null> => {
+  // 1. Identify sources missing 'size' in metadata
+  const missingSources = sources.filter(s => 
+    !s.metadata || 
+    s.metadata.size === undefined || 
+    s.metadata.size === null
+  );
+
+  if (missingSources.length === 0) return null;
+
+  console.log(`[Sync] Found ${missingSources.length} sources with missing size info. Syncing...`);
+
+  // 2. Fetch content AND metadata for these sources
+  // CRITICAL FIX: Must select 'metadata' to preserve existing fields like 'profileId'
+  const ids = missingSources.map(s => s.id);
+  const { data, error } = await supabase
+    .from('sources')
+    .select('id, content, metadata')
+    .in('id', ids);
+
+  if (error || !data) {
+    console.error('[Sync] Failed to fetch content for sizing', error);
+    return null;
+  }
+
+  // 3. Calculate sizes and update DB
+  const updates = data.map(async (item: any) => {
+    const size = new Blob([item.content || ""]).size;
+    const source = sources.find(s => s.id === item.id);
+    
+    if (source) {
+      // Merge with existing metadata from DB to be safe
+      const currentMetadata = item.metadata || {};
+      const newMetadata = { ...currentMetadata, size: size };
+      
+      // Update DB
+      await supabase
+        .from('sources')
+        .update({ metadata: newMetadata })
+        .eq('id', item.id);
+      
+      // Update Local Object Reference
+      source.metadata = newMetadata;
+    }
+  });
+
+  await Promise.all(updates);
+  console.log(`[Sync] Updated sizes for ${updates.length} items.`);
+  
+  // Return shallow copy to trigger React re-render
+  return [...sources];
 };
 
 // New: Fetch single source with content

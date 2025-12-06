@@ -183,7 +183,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           content: textInput,
           category: category,
           lastModified: Date.now(),
-          // Metadata size will be updated by the service
+          // Updated: Explicitly set new size in metadata for immediate UI update
+          metadata: { ...originalSource.metadata, size: contentSize }
         });
       }
       setEditingId(null);

@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types.ts';
@@ -18,7 +17,7 @@ import {
   fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB,
   fetchHistory, addHistoryToDB, updateHistoryInDB, deleteHistoryFromDB,
   wipeUserData, learnStyleFromContent, triggerContentWebhook,
-  fetchSourceContents
+  fetchSourceContents, syncMissingSizes
 } from './services/databaseService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
@@ -132,9 +131,22 @@ function AppContent() {
         .catch(err => console.error("Profile Fetch Error:", err))
         .finally(() => setIsProfilesLoading(false));
 
-      // Fetch Sources (Heavier)
-      fetchSources(user.id).then(sData => {
+      // Fetch Sources (Heavier) & Sync Sizes
+      fetchSources(user.id).then(async (sData) => {
         setSources(sData);
+        
+        // --- BACKGROUND SYNC FOR MISSING SIZES ---
+        // This runs silently after initial load to fix old data
+        try {
+           const updatedSources = await syncMissingSizes(user.id, sData);
+           if (updatedSources) {
+              setSources(updatedSources);
+              // Optional: notify('info', '저장 공간 정보가 동기화되었습니다.');
+           }
+        } catch (syncErr) {
+           console.warn("Size sync skipped:", syncErr);
+        }
+        // ------------------------------------------
       }).catch(err => console.error("Sources Fetch Error:", err));
 
       // Fetch History (Optimized)
