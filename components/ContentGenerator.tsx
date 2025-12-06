@@ -786,10 +786,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    {!showExperienceInput && (
                       <button 
                          onClick={() => setShowExperienceInput(true)}
-                         className="text-slate-400 hover:text-brand-sage transition-colors p-2 rounded-full hover:bg-slate-50"
-                         title="Add Story Anchor"
+                         className="group flex items-center gap-2 px-3 py-2 rounded-full text-xs font-bold text-slate-400 hover:text-brand-sage hover:bg-slate-50 transition-all"
                       >
-                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                         <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-brand-sage/20 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                         </div>
+                         <span>에피소드(Story Anchor) 추가</span>
                       </button>
                    )}
                 </div>

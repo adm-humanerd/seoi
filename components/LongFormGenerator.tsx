@@ -458,7 +458,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                         onClick={() => setShowExperienceInput(true)}
                         className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1 border border-slate-200 px-4 py-2 rounded-full bg-white/50 backdrop-blur-sm"
                      >
-                        <span>🎤</span> 내 경험/에피소드 섞기 (Story Anchor)
+                        <span>✨</span> 내 경험/에피소드 섞기 (Story Anchor)
                      </button>
                   ) : (
                      <div className="w-full animate-[fadeIn_0.3s_ease-out]">
