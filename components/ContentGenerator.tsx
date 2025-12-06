@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -103,13 +102,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   
   // Editor State
   const [activeContentId, setActiveContentId] = useState<string | null>(null);
-  const [characterCount, setCharacterCount] = useState(0); // New state for character count
+  const [characterCount, setCharacterCount] = useState(0); 
   
   // Active Learning State
-  const [initialGeneration, setInitialGeneration] = useState<string>(''); // Snapshot of AI output
+  const [initialGeneration, setInitialGeneration] = useState<string>(''); 
   const [showLearningProposal, setShowLearningProposal] = useState(false);
   const [isLearning, setIsLearning] = useState(false);
-  const [learnSuccess, setLearnSuccess] = useState(false); // Success feedback state
+  const [learnSuccess, setLearnSuccess] = useState(false); 
   const [isUploading, setIsUploading] = useState(false);
   
   // UI Interaction States
@@ -250,7 +249,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
          
          // Update character count initially
          setCharacterCount(editor.getText().length);
-         // NOTE: Webhook trigger is handled by parent (onGenerate -> addHistoryToDB)
       }
     }
   }, [history, isGenerating, viewState, editor, activeContentId]);
@@ -325,23 +323,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           profileId: profile?.id
        };
        
-       // 1. Update Parent/Local State
-       // Note: onGenerate usually handles this, but manual save needs to check
-       // We use onUpdateContent logic implicitly by asking parent to reload or append?
-       // Actually ContentGeneratorProps doesn't have `onAddContent`. 
-       // We'll use the history update mechanism or rely on App refresh if needed, 
-       // but ideally we should push to history state locally.
-       // Since `onUpdateContent` only updates existing, we might need to manually trigger DB and let parent fetch/sync?
-       // However, `onGenerate` in App.tsx adds to history. 
-       // If this is a manual "New Post" flow without generation:
        await addHistoryToDB(user.id, newItem);
        await triggerContentWebhook(user.id, newItem, 'post.created');
        setActiveContentId(newId);
        notify('success', '새 글이 저장되었습니다.');
-       
-       // Force a reload or update history state if parent provides a way. 
-       // Currently `history` prop is managed by parent. 
-       // For now, simple notification and setting ID is enough for this session.
     }
   };
 
@@ -780,7 +765,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
              </div>
 
              {/* Main Textarea */}
-             <div className="p-2">
+             <div className="p-2 relative">
                 <textarea
                    id="gen-topic-input"
                    ref={textareaRef}
@@ -790,7 +775,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    onBlur={() => !topic && setIsFocused(false)}
                    onKeyDown={handleKeyDown}
                    placeholder="주제를 입력하세요..."
-                   className="w-full bg-transparent border-none outline-none text-xl md:text-2xl font-bold text-brand-black placeholder:text-slate-200 resize-none overflow-hidden p-4 min-h-[120px] leading-relaxed"
+                   className="w-full bg-transparent border-none outline-none text-xl md:text-2xl font-bold text-brand-black placeholder:text-slate-200 resize-none overflow-hidden p-4 min-h-[120px] leading-relaxed pb-12"
                    rows={1}
                 />
              </div>
@@ -826,14 +811,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <span className="text-[10px] font-bold text-brand-sage uppercase tracking-wider">Story Anchor</span>
                    <button onClick={() => { setShowExperienceInput(false); setExperienceInput(''); }} className="text-slate-400 hover:text-slate-600">✕</button>
                 </div>
-                <textarea 
-                   value={experienceInput}
-                   onChange={(e) => setExperienceInput(e.target.value)}
-                   className="w-full bg-transparent text-sm font-medium text-slate-700 outline-none resize-none placeholder:text-slate-400"
-                   placeholder="어제 있었던 일, 특정 에피소드 등 글의 시작점이 될 경험을 적어주세요. (AI가 이 내용으로 서론을 대체합니다)"
-                   rows={2}
-                   autoFocus
-                />
+                <div className="relative">
+                   <textarea 
+                      value={experienceInput}
+                      onChange={(e) => setExperienceInput(e.target.value)}
+                      className="w-full bg-transparent text-sm font-medium text-slate-700 outline-none resize-none placeholder:text-slate-400 pr-8"
+                      placeholder="어제 있었던 일, 특정 에피소드 등 글의 시작점이 될 경험을 적어주세요. (AI가 이 내용으로 서론을 대체합니다)"
+                      rows={2}
+                      autoFocus
+                   />
+                </div>
              </div>
           )}
 
