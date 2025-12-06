@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -450,13 +451,29 @@ export const generateContent = async (
     }
   }
 
+  // --- ADAPTIVE THINKING LOGIC ---
+  // Deep Thinking (2048 tokens) for long-form/complex logic
+  // Fast Mode (0 tokens) for short-form/instant vibes to improve speed
+  let thinkingBudget = 0;
+  if ([
+    ContentType.BLOG,
+    ContentType.LINKEDIN,
+    ContentType.EMAIL,
+    ContentType.PRESS_RELEASE,
+    ContentType.YOUTUBE_SCRIPT,
+    ContentType.PODCAST_SCRIPT
+  ].includes(type)) {
+    thinkingBudget = 2048;
+  }
+
   const response = await ai.models.generateContentStream({
     model: 'gemini-3-pro-preview',
     contents: prompt,
     config: {
       systemInstruction: systemInstruction,
-      temperature: 0.85, // High creativity for human-like variance in GENERATION (not Analysis)
+      temperature: 0.7, // Reduced for Thinking mode to rely on reasoning
       topK: 40,
+      thinkingConfig: thinkingBudget > 0 ? { thinkingBudget } : undefined
     }
   });
 
@@ -516,7 +533,8 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
           },
           required: ["id", "title", "description"]
         }
-      }
+      },
+      thinkingConfig: { thinkingBudget: 1024 }
     }
   });
 
@@ -571,7 +589,10 @@ export const generateBlogSection = async (
 
   const response = await ai.models.generateContent({
     model: 'gemini-3-pro-preview',
-    contents: prompt
+    contents: prompt,
+    config: {
+        thinkingConfig: { thinkingBudget: 2048 }
+    }
   });
 
   return response.text || "";

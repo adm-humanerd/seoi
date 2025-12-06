@@ -1,7 +1,8 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
-import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType } from './types.ts';
+import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types.ts';
 import { KnowledgeBase } from './components/KnowledgeBase.tsx';
 import { StyleAnalysis } from './components/StyleAnalysis.tsx';
 import { ContentGenerator } from './components/ContentGenerator.tsx';
@@ -62,6 +63,7 @@ function AppContent() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [activeSurveyType, setActiveSurveyType] = useState<SurveyType>('GENERAL');
   
   // Operation State
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -81,6 +83,32 @@ function AppContent() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // FEEDBACK TRIGGER LOGIC
+  useEffect(() => {
+    if (!user) return;
+
+    // Check Usage Thresholds
+    // 1. EARLY: Usage >= 5
+    if (subscription.usageCount >= 5) {
+       const doneEarly = localStorage.getItem(`feedback_done_${user.id}_EARLY`);
+       if (!doneEarly) {
+          setActiveSurveyType('EARLY');
+          setIsFeedbackOpen(true);
+          return;
+       }
+    }
+
+    // 2. POWER: Usage >= 20
+    if (subscription.usageCount >= 20) {
+       const donePower = localStorage.getItem(`feedback_done_${user.id}_POWER`);
+       if (!donePower) {
+          setActiveSurveyType('POWER');
+          setIsFeedbackOpen(true);
+          return;
+       }
+    }
+  }, [subscription.usageCount, user]);
 
   // Initialize Data
   useEffect(() => {
@@ -287,8 +315,14 @@ function AppContent() {
          // Fetch all knowledge sources for this profile
          const candidateSources = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfileId);
          if (candidateSources.length > 0) {
-             const ids = candidateSources.map(s => s.id);
+             // OPTIMIZATION: Limit to top 10 most recent sources to prevent overload
+             const limitedCandidates = candidateSources.slice(0, 10); 
+             const ids = limitedCandidates.map(s => s.id);
              contextSources = await fetchSourceContents(ids);
+             
+             if (candidateSources.length > 10) {
+                notify('info', `최근 소스 10개만 참조하여 생성합니다. (전체 ${candidateSources.length}개)`);
+             }
          }
       }
 
@@ -415,6 +449,7 @@ function AppContent() {
                   if (isMobile) setIsSidebarOpen(false);
                 }}
                 onShowFeedback={() => {
+                  setActiveSurveyType('GENERAL'); // Manual trigger
                   setIsFeedbackOpen(true);
                   if (isMobile) setIsSidebarOpen(false);
                 }}
@@ -556,6 +591,7 @@ function AppContent() {
             <FeedbackModal
                isOpen={isFeedbackOpen}
                onClose={() => setIsFeedbackOpen(false)}
+               surveyType={activeSurveyType}
             />
           </div>
         ) : (

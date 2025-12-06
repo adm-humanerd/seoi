@@ -1,12 +1,14 @@
 
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { submitFeedback } from '../services/databaseService.ts';
+import { SurveyType } from '../types.ts';
 
 interface FeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
+  surveyType?: SurveyType;
 }
 
 type QuestionType = 'CHOICE' | 'TEXT' | 'SCALE';
@@ -20,103 +22,95 @@ interface Question {
   placeholder?: string;
 }
 
-const QUESTIONS: Question[] = [
-  // Step 1: Acquisition
-  {
-    id: 'persona',
-    step: 1,
-    type: 'CHOICE',
-    title: '현재 어떤 목적으로 글을 쓰시나요?',
-    options: ['CEO / 창업가', '마케터 (브랜드/콘텐츠)', '크리에이터 / 인플루언서', '직장인 (보고서/이메일)', '학생 / 취준생', '기타']
-  },
-  {
-    id: 'discovery',
-    step: 2,
-    type: 'CHOICE',
-    title: 'SEO-i를 어떻게 처음 알게 되셨나요?',
-    options: ['검색 (구글/네이버)', 'SNS (인스타그램/링크드인)', '지인 추천', '커뮤니티 / 뉴스레터', '기타']
-  },
-  {
-    id: 'pain_point',
-    step: 3,
-    type: 'CHOICE',
-    title: '기존 글쓰기에서 가장 힘들었던 점은 무엇인가요?',
-    options: ['아이디어 고갈 (소재 없음)', '첫 문장 시작 (백지 공포증)', '톤앤매너(말투) 유지 실패', '시간 부족', '플랫폼별 포맷 변환(OSMU)']
-  },
-  
-  // Step 2: Activation
-  {
-    id: 'first_impression',
-    step: 4,
-    type: 'CHOICE',
-    title: '첫 스타일 분석 결과를 보고 든 생각은?',
-    options: ['🤩 와, 내 특징을 정확히 잡았네!', '🤔 음, 얼추 맞긴 한데 좀 평범한데?', '😓 이게 나라고? 전혀 아닌데...', '아직 분석해보지 않음']
-  },
-  {
-    id: 'style_match',
-    step: 5,
-    type: 'CHOICE',
-    title: '생성된 글의 \'말투(Tone)\'는 얼마나 자연스러운가요?',
-    options: ['90% 이상 (수정 불필요)', '70% (약간의 수정 필요)', '50% (반반, 꽤 고쳐야 함)', '30% 미만 (너무 기계적임)']
-  },
+// --- QUESTION SETS ---
 
-  // Step 3: Usage & Quality
-  {
-    id: 'content_logic',
-    step: 6,
-    type: 'CHOICE',
-    title: '글의 \'내용 전개(논리)\'는 어떤가요?',
-    options: ['탄탄함 (그대로 써도 됨)', '무난함 (흐름은 나쁘지 않음)', '깊이가 얕음 (수박 겉핥기)', '팩트가 틀림', '너무 장황함']
-  },
-  {
-    id: 'efficiency',
-    step: 7,
-    type: 'CHOICE',
-    title: 'SEO-i 사용 후, 글쓰기 시간이 얼마나 단축됐나요?',
-    options: ['확실히 단축됨 (50% 이상)', '조금 빨라짐 (20~30%)', '비슷함', '오히려 더 걸림 (수정하느라)']
-  },
-  {
-    id: 'friction',
-    step: 8,
-    type: 'CHOICE',
-    title: '앱 사용 중 가장 불편했던 기능은?',
-    options: ['소스(PDF/URL) 업로드 및 관리', '에디터 사용성 (수정/저장)', '생성 속도가 느림', '메뉴 찾기가 어려움', '모바일 화면이 불편함', '불편함 없음']
-  },
+// 1. GENERAL (Default / Manual Trigger)
+const GENERAL_QUESTIONS: Question[] = [
+  { id: 'persona', step: 1, type: 'CHOICE', title: '현재 어떤 목적으로 글을 쓰시나요?', options: ['CEO / 창업가', '마케터', '크리에이터', '직장인', '기타'] },
+  { id: 'style_match', step: 2, type: 'CHOICE', title: '생성된 글의 \'말투(Tone)\' 만족도는?', options: ['90% 이상 (완벽)', '70% (수정 필요)', '50% 미만 (부자연스러움)'] },
+  { id: 'feature_request', step: 3, type: 'TEXT', title: '필요한 기능이 있다면 알려주세요.', placeholder: '예: 자동 포스팅, 이미지 생성...' },
+  { id: 'nps', step: 4, type: 'SCALE', title: 'SEO-i를 추천할 의향이 있으신가요?', options: [] }
+];
 
-  // Step 4: Value & Retention
-  {
-    id: 'retention',
-    step: 9,
-    type: 'CHOICE',
-    title: '만약 SEO-i 서비스가 내일 사라진다면?',
-    options: ['매우 아쉬울 것 같다 😭', '조금 아쉽다 🙁', '별로 상관없다 😐']
+// 2. EARLY USER (Usage > 5) - Focus: Onboarding & First Impression
+const EARLY_QUESTIONS: Question[] = [
+  { 
+    id: 'first_impression', 
+    step: 1, 
+    type: 'CHOICE', 
+    title: '지금까지 5개의 글을 생성해보셨네요! 첫인상은 어땠나요?', 
+    options: ['🤩 생각보다 훨씬 똑똑하다!', '😮 신기하지만 아직 낯설다.', '🤔 기대했던 것과는 좀 다르다.', '😓 사용하기 어렵다.']
   },
-  {
-    id: 'value_price',
-    step: 10,
-    type: 'CHOICE',
-    title: '현재 제공되는 기능 대비 가격(Pro 3.9만)은 어떤가요?',
-    options: ['혜자 (매우 저렴함)', '적당함', '비쌈 (기능 대비 비쌈)', '잘 모르겠음']
+  { 
+    id: 'discovery', 
+    step: 2, 
+    type: 'CHOICE', 
+    title: 'SEO-i를 어떤 경로로 알게 되셨나요?', 
+    options: ['검색/블로그', 'SNS (인스타/트위터)', '지인 추천', '뉴스레터/커뮤니티', '기타']
   },
-  {
-    id: 'feature_request',
-    step: 11,
-    type: 'TEXT',
-    title: '개발팀이 딱 하나만 더 만들어준다면? (소원 수리)',
-    placeholder: '예: 크롬 확장앱, 자동 포스팅 기능, 이미지 생성 강화 등...'
+  { 
+    id: 'friction', 
+    step: 3, 
+    type: 'CHOICE', 
+    title: '사용하면서 가장 헷갈리거나 불편했던 점은?', 
+    options: ['지식 소스(PDF/URL) 올리는 법', '원하는 말투로 안 나옴', '메뉴 찾기가 어려움', '딱히 없음 (쉬웠음)']
   },
-
-  // Step 5: Referral
-  {
-    id: 'nps',
-    step: 12,
-    type: 'SCALE',
-    title: '주변 동료에게 SEO-i를 추천할 의향이 있으신가요?',
-    options: [] // 0-10 scale handled in render
+  { 
+    id: 'pain_point', 
+    step: 4, 
+    type: 'CHOICE', 
+    title: 'SEO-i로 가장 해결하고 싶은 문제는?', 
+    options: ['글쓰기 시간 단축', '매번 다른 주제 찾기', '일관된 톤앤매너 유지', '플랫폼별 포맷 변환']
   }
 ];
 
-export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
+// 3. POWER USER (Usage > 20) - Focus: Retention, Value, Pricing
+const POWER_QUESTIONS: Question[] = [
+  { 
+    id: 'efficiency', 
+    step: 1, 
+    type: 'CHOICE', 
+    title: '벌써 20개 넘게 작성하셨군요! 글쓰기 시간이 얼마나 단축됐나요?', 
+    options: ['획기적으로 단축됨 (50% 이상)', '어느 정도 빨라짐 (30%)', '비슷함 (퀄리티업 목적)', '오히려 더 걸림 (수정하느라)']
+  },
+  { 
+    id: 'retention', 
+    step: 2, 
+    type: 'CHOICE', 
+    title: '만약 내일 SEO-i 서비스를 못 쓰게 된다면?', 
+    options: ['매우 아쉬울 것 같다 😭 (대체재 없음)', '조금 아쉽다 🙁 (불편해짐)', '상관없다 😐 (다른 툴 쓰면 됨)']
+  },
+  { 
+    id: 'content_logic', 
+    step: 3, 
+    type: 'CHOICE', 
+    title: '생성된 글의 \'논리적 흐름\'은 어떤가요?', 
+    options: ['매우 자연스러움', '대체로 무난함', '가끔 문맥이 끊김', '깊이가 얕음 (수박 겉핥기)']
+  },
+  { 
+    id: 'value_price', 
+    step: 4, 
+    type: 'CHOICE', 
+    title: '현재 제공하는 가치 대비 가격(Pro 3.9만)은 적절한가요?', 
+    options: ['매우 저렴함 (혜자)', '적당함', '약간 비쌈', '너무 비쌈']
+  },
+  { 
+    id: 'feature_request_deep', 
+    step: 5, 
+    type: 'TEXT', 
+    title: '전문적인 글쓰기를 위해 꼭 필요한 기능이 있다면?', 
+    placeholder: '구체적으로 적어주시면 개발 우선순위에 반영됩니다.' 
+  },
+  { 
+    id: 'nps', 
+    step: 6, 
+    type: 'SCALE', 
+    title: '동료나 친구에게 SEO-i를 추천할 의향이 있으신가요?', 
+    options: [] 
+  }
+];
+
+export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, surveyType = 'GENERAL' }) => {
   const { user } = useAuth();
   const [showIntro, setShowIntro] = useState(true);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -125,10 +119,22 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
   const [isCompleted, setIsCompleted] = useState(false);
   const [textInput, setTextInput] = useState('');
 
-  // Load progress from localStorage on open
+  // Select Questions based on Survey Type
+  const questions = useMemo(() => {
+    switch (surveyType) {
+      case 'EARLY': return EARLY_QUESTIONS;
+      case 'POWER': return POWER_QUESTIONS;
+      default: return GENERAL_QUESTIONS;
+    }
+  }, [surveyType]);
+
+  // Unique storage key for each survey type to allow multiple surveys over time
+  const storageKey = `feedback_draft_${user?.id}_${surveyType}`;
+
+  // Load progress
   useEffect(() => {
     if (isOpen) {
-      const savedDraft = localStorage.getItem(`feedback_draft_${user?.id}`);
+      const savedDraft = localStorage.getItem(storageKey);
       if (savedDraft) {
         try {
           const parsed = JSON.parse(savedDraft);
@@ -136,18 +142,15 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           
           setAnswers(parsed.answers || {});
           
-          // If we have saved answers, skip intro and go to last step
           if (hasAnswers && !parsed.completed) {
             setShowIntro(false);
             const nextStep = Object.keys(parsed.answers || {}).length;
-            setCurrentStepIndex(Math.min(nextStep, QUESTIONS.length - 1));
+            setCurrentStepIndex(Math.min(nextStep, questions.length - 1));
           } else {
-            // Fresh start
             setShowIntro(true);
             setCurrentStepIndex(0);
           }
         } catch (e) {
-          console.error("Failed to load feedback draft", e);
           setShowIntro(true);
         }
       } else {
@@ -156,46 +159,43 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         setAnswers({});
       }
     } else {
-      // Reset when closed
       setIsCompleted(false);
       setIsSubmitting(false);
     }
-  }, [isOpen, user?.id]);
+  }, [isOpen, user?.id, surveyType, questions.length, storageKey]);
 
-  // Save progress to localStorage whenever answers change
+  // Save progress
   useEffect(() => {
     if (user?.id && Object.keys(answers).length > 0) {
-      localStorage.setItem(`feedback_draft_${user.id}`, JSON.stringify({
+      localStorage.setItem(storageKey, JSON.stringify({
         answers,
         completed: isCompleted,
         updatedAt: Date.now()
       }));
     }
-  }, [answers, isCompleted, user?.id]);
+  }, [answers, isCompleted, user?.id, storageKey]);
 
   const handleStart = () => {
     setShowIntro(false);
   };
 
   const handleAnswer = async (value: any) => {
-    const currentQ = QUESTIONS[currentStepIndex];
+    const currentQ = questions[currentStepIndex];
     const newAnswers = { ...answers, [currentQ.id]: value };
     setAnswers(newAnswers);
 
-    // If it's the last step, submit
-    if (currentStepIndex === QUESTIONS.length - 1) {
+    if (currentStepIndex === questions.length - 1) {
       await finalizeSubmission(newAnswers);
     } else {
-      // Auto-advance
       setTimeout(() => {
         setCurrentStepIndex(prev => prev + 1);
-        setTextInput(''); // Clear text input for next text question if any
-      }, 250); // Small delay for visual feedback
+        setTextInput('');
+      }, 250);
     }
   };
 
   const handleTextSubmit = () => {
-    if (!textInput.trim()) return; // Optional: Allow skip? Let's force basic input or just a space
+    if (!textInput.trim()) return;
     handleAnswer(textInput);
   };
 
@@ -203,25 +203,39 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     setIsSubmitting(true);
     try {
       if (user) {
-        await submitFeedback(user.id, finalAnswers, user.email);
+        // Include survey_type in payload for analytics
+        const finalPayload = { ...finalAnswers, _survey_type: surveyType };
+        await submitFeedback(user.id, finalPayload, user.email);
+        
+        // Mark as PERMANENTLY completed for this user & type
+        localStorage.setItem(`feedback_done_${user.id}_${surveyType}`, 'true');
       }
       setIsCompleted(true);
-      localStorage.removeItem(`feedback_draft_${user?.id}`); // Clear draft
+      localStorage.removeItem(storageKey); // Clear draft
       setTimeout(() => {
         onClose();
-        setIsCompleted(false); // Reset for next time
+        setIsCompleted(false);
         setCurrentStepIndex(0);
         setAnswers({});
         setShowIntro(true);
       }, 2500);
     } catch (e) {
       console.error("Feedback submit failed", e);
-      alert("제출 중 오류가 발생했습니다. 다시 시도해주세요.");
+      alert("제출 중 오류가 발생했습니다.");
       setIsSubmitting(false);
     }
   };
 
   if (!isOpen) return null;
+
+  // Intro Content based on Type
+  const introTitle = surveyType === 'EARLY' ? "첫 5회 달성 축하드려요! 🎉" 
+                   : surveyType === 'POWER' ? "상위 1% 헤비 유저시군요! 🏆"
+                   : "SEO-i를 더 좋게 만들어주세요";
+                   
+  const introDesc = surveyType === 'EARLY' ? "벌써 5개의 글을 만드셨네요.\n잠깐, 첫인상이 어땠는지 30초만 들어볼 수 있을까요?"
+                  : surveyType === 'POWER' ? "SEO-i를 가장 잘 활용하는 분의 의견이 필요합니다.\n더 전문적인 기능을 위해 1분만 빌려주세요."
+                  : "사용자님의 솔직한 경험담이 필요합니다.\n약 1분 정도 소요되는 짧은 설문입니다.";
 
   // 1. INTRO SCREEN
   if (showIntro && !isCompleted) {
@@ -230,21 +244,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
         <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-[slideIn_0.3s_ease-out] p-8 text-center">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">
-              👋
+              {surveyType === 'POWER' ? '👑' : '👋'}
             </div>
-            <h2 className="text-2xl font-extrabold text-brand-black mb-3">
-              SEO-i를 더 좋게 만들어주세요
+            <h2 className="text-2xl font-extrabold text-brand-black mb-3 whitespace-pre-wrap">
+              {introTitle}
             </h2>
-            <p className="text-slate-500 mb-8 leading-relaxed">
-              사용자님의 솔직한 경험담이 필요합니다.<br/>
-              약 1분 정도 소요되는 짧은 설문입니다.
+            <p className="text-slate-500 mb-8 leading-relaxed whitespace-pre-wrap text-sm">
+              {introDesc}
             </p>
             <div className="space-y-3">
               <button 
                 onClick={handleStart}
                 className="w-full py-3.5 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5"
               >
-                설문 시작하기 (1분 소요)
+                설문 시작하기
               </button>
               <button 
                 onClick={onClose}
@@ -258,9 +271,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     );
   }
 
-  // 2. MAIN SURVEY & COMPLETION
-  const currentQ = QUESTIONS[currentStepIndex];
-  const progress = ((currentStepIndex + 1) / QUESTIONS.length) * 100;
+  // 2. MAIN SURVEY
+  const currentQ = questions[currentStepIndex];
+  const progress = ((currentStepIndex + 1) / questions.length) * 100;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -280,11 +293,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           </div>
         ) : (
           <>
-            {/* Header with Progress */}
+            {/* Header */}
             <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex justify-between items-center relative overflow-hidden">
                <div className="absolute bottom-0 left-0 h-1 bg-brand-sage transition-all duration-300 ease-out" style={{ width: `${progress}%` }}></div>
                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                 Question {currentStepIndex + 1} / {QUESTIONS.length}
+                 Question {currentStepIndex + 1} / {questions.length}
                </span>
                <button onClick={onClose} className="text-slate-400 hover:text-brand-black">
                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

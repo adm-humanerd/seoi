@@ -141,10 +141,14 @@ export interface BlogPost {
   author_id?: string;
 }
 
+// Feedback Types
+export type SurveyType = 'GENERAL' | 'EARLY' | 'POWER';
+
 export interface FeedbackEntry {
   id: string;
   user_id: string;
   user_email?: string;
+  survey_type?: SurveyType;
   responses: {
     persona?: string;
     discovery?: string;

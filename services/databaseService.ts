@@ -92,6 +92,11 @@ const performDbOperation = async (
       attempts++;
       console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
 
+      // Exponential Backoff: Wait before retrying (1s, 2s, 4s)
+      if (attempts < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempts - 1)));
+      }
+
       if (error.code === '42P01') {
          // Table missing handled by caller usually or just log
       }
@@ -134,11 +139,11 @@ const performDbOperation = async (
  * 1. SOURCES
  */
 export const fetchSources = async (userId: string): Promise<SourceMaterial[]> => {
-  // NOTE: We include 'content' to ensure storage calculation works correctly.
-  // In the future, we can optimize this by relying on metadata.size and removing content.
+  // NOTE: Content removed for Egress Optimization. 
+  // We rely on 'metadata.size' for storage calc and lazy loading for content display.
   const { data, error } = await supabase
     .from('sources')
-    .select('id, title, type, category, date_added, last_modified, metadata, content')
+    .select('id, title, type, category, date_added, last_modified, metadata')
     .eq('user_id', userId)
     .order('date_added', { ascending: false });
 
@@ -150,7 +155,7 @@ export const fetchSources = async (userId: string): Promise<SourceMaterial[]> =>
   return data.map((item: any) => ({
     id: item.id,
     title: item.title,
-    content: item.content || "", 
+    content: "", // Content is lazy loaded
     type: item.type,
     category: item.category,
     dateAdded: new Date(item.date_added).getTime(),
