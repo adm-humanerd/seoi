@@ -62,7 +62,7 @@ const STEPS: TutorialStep[] = [
   {
     targetId: 'style-analyze-btn',
     title: '4. DNA 추출 (필수)',
-    content: '가장 중요한 단계입니다! 이 "분석 시작" 버튼을 눌러야만 AI가 데이터를 학습하고 당신의 페르소나를 생성합니다. (분석이 끝나면 버튼이 "재분석"으로 바뀝니다.)',
+    content: '가장 중요한 단계입니다! 이 "분석 시작" 버튼을 눌러야만 AI가 데이터를 학습하고 당신의 페르소나를 생성합니다. (새로운 파일을 업로드 했다면 반드시 "재분석"을 실행해주세요.)',
     position: 'left',
     path: '/app/style',
     actionType: 'next'
