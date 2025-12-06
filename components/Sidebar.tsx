@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DigitalTwinProfile, UserSubscription } from '../types.ts';
 import { AppLogo } from './AppLogo.tsx';
@@ -15,11 +15,12 @@ interface SidebarProps {
   onProfileChange: (id: string) => void;
   onAddProfile: () => void;
   onDeleteProfile: (id: string) => void; 
+  onUpdateProfileName: (id: string, name: string) => void; // Added prop
   onShowProfile: () => void;
   onShowTutorial: () => void;
   onShowFeedback: () => void;
   onNavigateAdmin: () => void;
-  onClose?: () => void; // New prop for closing sidebar
+  onClose?: () => void;
   navLinks: { id: string; path: string; icon: React.ReactNode; label: string }[];
 }
 
@@ -31,6 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onProfileChange,
   onAddProfile,
   onDeleteProfile,
+  onUpdateProfileName,
   onShowProfile,
   onShowTutorial,
   onShowFeedback,
@@ -39,6 +41,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   navLinks
 }) => {
   const location = useLocation();
+  
+  // Inline Editing State
+  const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const editInputRef = useRef<HTMLInputElement>(null);
 
   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
     e.stopPropagation(); 
@@ -57,10 +64,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
         placement: 'right',
         arrow: true,
         theme: 'light',
-        delay: [500, 0], // Show delay for better UX
+        delay: [500, 0],
       });
     }
   };
+
+  // Start Editing
+  const startEditing = (e: React.MouseEvent, profile: DigitalTwinProfile) => {
+    e.stopPropagation();
+    setEditingProfileId(profile.id!);
+    setEditName(profile.name || '');
+  };
+
+  // Save Name
+  const saveName = (e?: React.MouseEvent | React.KeyboardEvent) => {
+    if (e) e.stopPropagation();
+    
+    if (editingProfileId && editName.trim()) {
+      onUpdateProfileName(editingProfileId, editName.trim());
+    }
+    setEditingProfileId(null);
+  };
+
+  const cancelEditing = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingProfileId(null);
+  };
+
+  // Focus input on edit start
+  useEffect(() => {
+    if (editingProfileId && editInputRef.current) {
+      editInputRef.current.focus();
+    }
+  }, [editingProfileId]);
 
   return (
     <aside className="w-64 bg-slate-50 border-r border-slate-200 flex flex-col justify-between shrink-0 transition-all duration-300 z-20 h-full">
@@ -73,36 +109,77 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
          {/* Persona Switcher */}
          <div id="sidebar-persona-selector" className="mb-2">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">
-               Persona
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 flex justify-between items-center">
+               <span>Persona</span>
+               <span className="text-[9px] bg-slate-200 text-slate-500 px-1.5 rounded">{profiles.length}</span>
             </div>
             
             <div className="space-y-1">
                {profiles.map(profile => (
                   <div key={profile.id} className="relative group/profile">
-                     <button
-                        ref={setupTooltip(profile.name || 'Unknown')}
-                        onClick={() => { onProfileChange(profile.id!); handleNavClick(); }}
-                        className={`w-full flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
-                     >
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
-                           {(profile.name || '?').charAt(0)}
+                     {editingProfileId === profile.id ? (
+                        // Edit Mode
+                        <div className="w-full flex items-center justify-start gap-2 p-1.5 rounded-xl bg-white shadow-sm ring-1 ring-brand-sage animate-[fadeIn_0.1s_ease-out]">
+                           <input
+                              ref={editInputRef}
+                              type="text"
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              onKeyDown={(e) => {
+                                 if (e.key === 'Enter') saveName(e);
+                                 if (e.key === 'Escape') setEditingProfileId(null);
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                              className="w-full text-sm font-bold text-brand-black bg-transparent outline-none min-w-0"
+                           />
+                           <button onClick={saveName} className="p-1 text-green-600 hover:bg-green-50 rounded">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                           </button>
+                           <button onClick={cancelEditing} className="p-1 text-slate-400 hover:bg-slate-100 rounded">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                           </button>
                         </div>
-                        <span className={`text-sm font-medium truncate ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
-                           {profile.name || 'Unknown'}
-                        </span>
-                        {activeProfileId === profile.id && (
-                           <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto"></div>
-                        )}
-                     </button>
+                     ) : (
+                        // View Mode
+                        <button
+                           ref={setupTooltip(profile.name || 'Unknown')}
+                           onClick={() => { onProfileChange(profile.id!); handleNavClick(); }}
+                           className={`w-full flex items-center justify-start gap-3 p-2 rounded-xl transition-all group/item ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
+                        >
+                           <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
+                              {(profile.name || '?').charAt(0)}
+                           </div>
+                           <div className="flex-1 text-left min-w-0 flex items-center gap-2">
+                              <span className={`text-sm font-medium truncate ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
+                                 {profile.name || 'Unknown'}
+                              </span>
+                              {/* Edit Icon (Desktop Only) */}
+                              {activeProfileId === profile.id && (
+                                 <div 
+                                    onClick={(e) => startEditing(e, profile)}
+                                    className="hidden md:flex p-1 text-slate-300 hover:text-brand-sage hover:bg-slate-100 rounded opacity-0 group-hover/item:opacity-100 transition-all"
+                                    title="이름 변경"
+                                 >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                 </div>
+                              )}
+                           </div>
+                           
+                           {activeProfileId === profile.id && (
+                              <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto flex-shrink-0"></div>
+                           )}
+                        </button>
+                     )}
                      
-                     <button
-                        onClick={(e) => handleDeleteClick(e, profile.id!)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover/profile:opacity-100"
-                        title="Delete Persona"
-                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                     </button>
+                     {!editingProfileId && (
+                        <button
+                           onClick={(e) => handleDeleteClick(e, profile.id!)}
+                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover/profile:opacity-100 z-10"
+                           title="Delete Persona"
+                        >
+                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                     )}
                   </div>
                ))}
                

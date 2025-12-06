@@ -16,6 +16,7 @@ interface KnowledgeBaseProps {
   viewMode?: 'widget' | 'full'; 
   activeProfileId?: string | null; 
   isMobile?: boolean;
+  showGuidance?: boolean; // New prop for dynamic onboarding
 }
 
 type InputTab = 'FILE' | 'TEXT';
@@ -28,7 +29,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   onDeleteSources, 
   viewMode = 'full',
   activeProfileId = null,
-  isMobile = false
+  isMobile = false,
+  showGuidance = false
 }) => {
   const { notify } = useNotification();
   const { subscription } = useSubscription();
@@ -67,31 +69,36 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     return map;
   }, [profiles]);
 
-  const filteredSources = useMemo(() => {
+  // Filter sources based on selected Category Tab AND Search
+  const displaySources = useMemo(() => {
     let result = sources.filter(source => {
-      // 1. Profile Filter (Strict Separation)
+      // 1. Profile Filter
       if (activeProfileId) {
           if (source.metadata?.profileId !== activeProfileId) return false;
       }
-      // 2. Search Filter (Optimized: Title Only)
+      // 2. Category Filter (Important for Grid View)
+      if (!isWidget && source.category !== category) return false;
+
+      // 3. Search Filter
       const matchesSearch = !searchQuery || 
         source.title.toLowerCase().includes(searchQuery.toLowerCase());
 
       return matchesSearch;
     });
 
+    if (isWidget && !searchQuery) {
+        return result.slice(0, 3);
+    }
+
     return result;
-  }, [sources, searchQuery, activeProfileId]);
+  }, [sources, searchQuery, activeProfileId, category, isWidget]);
 
   // Calculate Storage Usage
   const storageUsage = useMemo(() => {
     return sources.reduce((acc, source) => {
-        // 1. Prefer Metadata Size (Future Proof Optimization)
         if (source.metadata?.size && typeof source.metadata.size === 'number') {
             return acc + source.metadata.size;
         }
-        // 2. Fallback to Content Calc (Legacy & Compatibility)
-        // If content is loaded (which it is now), calculate from Blob size
         return acc + (source.content ? new Blob([source.content]).size : 0);
     }, 0);
   }, [sources]);
@@ -99,10 +106,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   const storageLimit = subscription.storageLimit || 100 * 1024 * 1024;
   const usagePercentage = Math.min(100, (storageUsage / storageLimit) * 100);
   const isStorageFull = storageUsage >= storageLimit;
-
-  // Widget Logic: Limit to 3 items
-  const displaySources = (isWidget && !searchQuery) ? filteredSources.slice(0, 3) : filteredSources;
-  const remainingCount = filteredSources.length - displaySources.length;
 
   const clearError = () => {
     setErrorMessage(null);
@@ -113,7 +116,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setTitleInput('');
     setTextInput('');
     clearError();
-    setCategory('STYLE');
     setActiveTab('FILE');
     if (isMobile) setShowMobileInput(false);
   };
@@ -122,7 +124,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     setIsLoadingContent(true);
     try {
        let fullContent = source.content;
-       // Safety fetch if content happens to be empty (rare now with reverted optimization)
        if (!fullContent) {
           const fetched = await fetchSourceItem(source.id);
           if (fetched) fullContent = fetched.content;
@@ -130,7 +131,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
        setEditingId(source.id);
        setTitleInput(source.title);
        setTextInput(fullContent);
-       setCategory(source.category);
+       setCategory(source.category); // Switch tab to editing item's category
        setActiveTab('TEXT');
        clearError();
        if (isMobile) setShowMobileInput(true);
@@ -183,7 +184,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           content: textInput,
           category: category,
           lastModified: Date.now(),
-          // Metadata size will be updated by the service
         });
       }
       setEditingId(null);
@@ -302,28 +302,22 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
   // Reusable Input Form Render Function
   const renderInputForm = () => (
-    <div className="space-y-3">
-        {/* Category Select */}
-        <div className="flex gap-2 mb-2">
-             <button onClick={() => setCategory('STYLE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage ring-1 ring-brand-sage' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
-                <span>🎭</span> 스타일 학습용
-             </button>
-             <button onClick={() => setCategory('KNOWLEDGE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'KNOWLEDGE' ? 'bg-blue-50 text-blue-600 ring-1 ring-blue-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
-                <span>🧠</span> 지식 참조용
-             </button>
-        </div>
-
+    <div className={`space-y-4 ${showGuidance ? 'relative' : ''}`}>
+        {showGuidance && (
+           <div className="absolute -inset-2 rounded-xl border-2 border-brand-sage animate-ping opacity-20 pointer-events-none"></div>
+        )}
+        
         {/* Input Tabs */}
-        <div className="border-b border-slate-200 flex mb-3">
+        <div className="flex bg-slate-50 p-1 rounded-lg">
           <button 
             onClick={() => setActiveTab('FILE')}
-            className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'FILE' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+            className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeTab === 'FILE' ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
           >
             파일 업로드
           </button>
           <button 
             onClick={() => setActiveTab('TEXT')}
-            className={`px-4 py-2 text-xs font-bold transition-all border-b-2 ${activeTab === 'TEXT' ? 'border-brand-black text-brand-black' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+            className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeTab === 'TEXT' ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
           >
             텍스트 입력
           </button>
@@ -336,23 +330,24 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 <div className="w-6 h-6 border-2 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
              </div>
           )}
+          
           {/* 1. File Upload */}
           {activeTab === 'FILE' && (
             <div 
-              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center ${isDragging ? 'bg-brand-sage/10 border-brand-sage' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
+              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center ${isDragging ? 'bg-brand-sage/5 border-brand-sage' : 'border-slate-200 hover:border-brand-sage/50 hover:bg-slate-50'}`}
               onClick={() => !isStorageFull && fileInputRef.current?.click()}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
                 <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull} />
-                <div className="flex flex-col items-center justify-center gap-2 pointer-events-none">
-                  <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-black group-hover:border-slate-300 transition-colors shadow-sm">
+                <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
+                  <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-sage group-hover:border-brand-sage/30 transition-colors shadow-sm">
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   </div>
                   <div className="text-center">
-                    <p className="text-xs font-bold text-slate-700">{isStorageFull ? '저장 용량 가득 참' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}</p>
-                    <p className="text-[10px] text-slate-500 mt-1">PDF, Word, PPT, JSON, 이미지 (최대 10MB)</p>
+                    <p className="text-sm font-bold text-slate-700 group-hover:text-brand-black transition-colors">{isStorageFull ? '저장 용량 가득 참' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}</p>
+                    <p className="text-[10px] text-slate-400 mt-1">PDF, Word, PPT, JSON, 이미지 (Max 10MB)</p>
                   </div>
                 </div>
             </div>
@@ -360,28 +355,28 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
           {/* 2. Text Input */}
           {activeTab === 'TEXT' && (
-             <div className="space-y-2 animate-[fadeIn_0.2s_ease-out]">
+             <div className="space-y-3 animate-[fadeIn_0.2s_ease-out]">
                 <input 
                   type="text" 
-                  placeholder="제목을 입력하세요" 
+                  placeholder="제목 (예: 내 블로그 글 모음)" 
                   value={titleInput} 
                   onChange={(e) => setTitleInput(e.target.value)} 
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:border-brand-black transition-colors" 
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-brand-black focus:ring-1 focus:ring-brand-black transition-colors" 
                   disabled={isStorageFull && !editingId}
                 />
                 <textarea 
                   placeholder="내용을 붙여넣거나 직접 작성하세요..." 
                   value={textInput} 
                   onChange={(e) => setTextInput(e.target.value)} 
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs h-32 resize-none outline-none focus:border-brand-black transition-colors" 
+                  className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm font-medium h-32 resize-none outline-none focus:border-brand-black focus:ring-1 focus:ring-brand-black transition-colors custom-scrollbar" 
                   disabled={isStorageFull && !editingId}
                 />
                 <div className="flex justify-end gap-2">
-                   {editingId && <button onClick={handleCancelEdit} className="px-3 py-1.5 text-xs text-slate-500 font-bold hover:text-brand-black">취소</button>}
+                   {editingId && <button onClick={handleCancelEdit} className="px-4 py-2 text-xs text-slate-500 font-bold hover:text-brand-black">취소</button>}
                    <button 
                       onClick={handleSaveText} 
                       disabled={isStorageFull && !editingId}
-                      className="px-4 py-1.5 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                      className="px-5 py-2 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
                    >
                       {editingId ? '수정 완료' : '저장하기'}
                    </button>
@@ -458,69 +453,80 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             </div>
           )}
 
+          {/* Main Visual Tabs (Not in Widget) */}
+          {!isWidget && (
+             <div className="flex gap-4 mb-6">
+                <button 
+                   onClick={() => { setCategory('STYLE'); handleCancelEdit(); }}
+                   className={`flex-1 py-4 px-6 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 group ${category === 'STYLE' ? 'border-brand-sage bg-brand-sage/5' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+                >
+                   <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors ${category === 'STYLE' ? 'bg-brand-sage text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}`}>🎭</div>
+                   <div className="text-center">
+                      <div className={`text-sm font-bold ${category === 'STYLE' ? 'text-brand-sage' : 'text-slate-600'}`}>스타일 학습용 (Style)</div>
+                      <div className="text-[10px] text-slate-400 mt-1">내 말투와 어조를 분석할 데이터</div>
+                   </div>
+                </button>
+                <button 
+                   onClick={() => { setCategory('KNOWLEDGE'); handleCancelEdit(); }}
+                   className={`flex-1 py-4 px-6 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 group ${category === 'KNOWLEDGE' ? 'border-blue-500 bg-blue-50/50' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+                >
+                   <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors ${category === 'KNOWLEDGE' ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}`}>🧠</div>
+                   <div className="text-center">
+                      <div className={`text-sm font-bold ${category === 'KNOWLEDGE' ? 'text-blue-600' : 'text-slate-600'}`}>지식 참조용 (Knowledge)</div>
+                      <div className="text-[10px] text-slate-400 mt-1">글의 소재나 근거로 사용할 데이터</div>
+                   </div>
+                </button>
+             </div>
+          )}
+
           {/* INPUT AREA (Desktop Only - Mobile uses Modal) */}
           {!isMobile && (
-            <div id="kb-input-section" className="mb-6 space-y-3">
+            <div id="kb-input-section" className="mb-8">
                {renderInputForm()}
             </div>
           )}
 
           {/* SEARCH & LIST */}
           <div className="flex-1 flex flex-col min-h-0">
-             <div className="mb-3 px-1 relative">
+             <div className="mb-4 px-1 relative">
                 <input 
                   type="text" 
                   placeholder="소스 검색..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:bg-white focus:ring-1 focus:ring-brand-black transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-brand-black transition-all"
                 />
-                <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
              </div>
 
-             <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar md:pb-0">
+             <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar md:pb-0 relative">
                 {isLoadingContent && editingId && (
-                   <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center">
-                      <div className="w-6 h-6 border-2 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                   <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-20 flex items-center justify-center rounded-xl">
+                      <div className="w-8 h-8 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
                    </div>
                 )}
+                
                 {displaySources.length > 0 ? (
-                  <ul className="space-y-2">
+                  <div className={`grid gap-3 pb-2 ${isWidget ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
                       {displaySources.map((source) => (
-                        <li key={source.id} className={`bg-white border border-slate-100 rounded-xl p-3 hover:border-slate-300 hover:shadow-sm transition-all group ${editingId === source.id ? 'ring-2 ring-brand-black border-transparent' : ''}`}>
+                        <div 
+                           key={source.id} 
+                           className={`
+                              relative p-4 rounded-xl border-2 transition-all group flex flex-col gap-3 min-h-[120px] bg-white
+                              ${editingId === source.id ? 'border-brand-black shadow-md' : 'border-slate-100 hover:border-slate-300 hover:shadow-sm'}
+                              ${source.category === 'STYLE' && !editingId ? 'hover:border-brand-sage/50' : ''}
+                              ${source.category === 'KNOWLEDGE' && !editingId ? 'hover:border-blue-300' : ''}
+                           `}
+                        >
+                            {/* Card Header */}
                             <div className="flex justify-between items-start">
-                              <div className="flex items-start gap-3 min-w-0">
-                                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold ${
-                                     source.category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'
-                                  }`}>
-                                    {source.type === 'file' && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}
-                                    {source.type === 'url' && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>}
-                                    {source.type === 'text' && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>}
-                                  </div>
-                                  
-                                  <div className="min-w-0 flex-1">
-                                    <h4 
-                                      className="text-xs font-bold text-slate-700 truncate cursor-pointer hover:text-brand-black mb-0.5"
-                                      onClick={() => handleEditClick(source)}
-                                    >
-                                      {source.title}
-                                    </h4>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                       <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide ${source.category === 'STYLE' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-600'}`}>
-                                          {source.category === 'STYLE' ? 'Style' : 'Knowledge'}
-                                       </span>
-                                       {/* Only show profile badge if NOT filtered by active profile (to reduce redundancy) */}
-                                       {source.metadata?.profileId && !activeProfileId && (
-                                          <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
-                                             <span className="w-1 h-1 rounded-full bg-slate-400"></span>
-                                             {profileNameMap[source.metadata.profileId] || 'Unknown'}
-                                          </span>
-                                       )}
-                                    </div>
-                                  </div>
-                              </div>
-                              
-                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                               <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${source.category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'}`}>
+                                  {source.type === 'file' && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}
+                                  {source.type === 'url' && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>}
+                                  {source.type === 'text' && <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>}
+                               </div>
+                               
+                               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <button 
                                     onClick={() => handleEditClick(source)}
                                     className="p-1.5 text-slate-400 hover:text-brand-black hover:bg-slate-100 rounded-md transition-colors"
@@ -533,35 +539,51 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                                   >
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                                   </button>
-                              </div>
+                               </div>
                             </div>
-                        </li>
+
+                            {/* Card Body */}
+                            <div className="flex-1">
+                               <h4 
+                                 className="text-sm font-bold text-slate-700 line-clamp-2 leading-snug cursor-pointer hover:text-brand-black mb-1"
+                                 onClick={() => handleEditClick(source)}
+                               >
+                                 {source.title}
+                               </h4>
+                               <div className="text-[10px] text-slate-400">
+                                  {new Date(source.dateAdded).toLocaleDateString()}
+                               </div>
+                            </div>
+
+                            {/* Card Footer: Badges */}
+                            <div className="flex items-center gap-2 pt-2 border-t border-slate-50">
+                               <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide ${source.category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'}`}>
+                                  {source.category === 'STYLE' ? 'Style' : 'Know.'}
+                               </span>
+                               {source.metadata?.profileId && !activeProfileId && (
+                                  <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
+                                     <span className="w-1 h-1 rounded-full bg-slate-400"></span>
+                                     {profileNameMap[source.metadata.profileId] || 'Unknown'}
+                                  </span>
+                               )}
+                            </div>
+                        </div>
                       ))}
-                  </ul>
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-3">
-                      <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                      </div>
-                      <p className="text-xs font-medium">
-                         {activeProfileId 
-                            ? `"${profileNameMap[activeProfileId] || '이 페르소나'}"에 등록된 소스가 없습니다.` 
-                            : '등록된 소스가 없습니다.'}
-                      </p>
                   </div>
-                )}
-                
-                {isWidget && remainingCount > 0 && (
-                    <div className="mt-3 text-center">
-                        <Link to="/app/sources" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-50 border border-slate-100 text-xs font-bold text-slate-500 hover:text-brand-sage hover:border-brand-sage/30 hover:bg-brand-sage/5 transition-all group">
-                            <div className="flex -space-x-1">
-                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-sage transition-colors"></div>
-                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-sage transition-colors opacity-70"></div>
-                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-sage transition-colors opacity-40"></div>
-                            </div>
-                            <span>+{remainingCount}개 더보기</span>
-                        </Link>
-                    </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-4">
+                      <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                      </div>
+                      <div className="text-center">
+                         <p className="text-sm font-bold text-slate-600 mb-1">
+                            {category === 'STYLE' ? '스타일 소스가 없습니다.' : '지식 소스가 없습니다.'}
+                         </p>
+                         <p className="text-xs text-slate-400">
+                            {category === 'STYLE' ? '나의 문체를 학습시킬 글을 추가해보세요.' : '글감으로 사용할 자료를 추가해보세요.'}
+                         </p>
+                      </div>
+                  </div>
                 )}
              </div>
           </div>
@@ -572,7 +594,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       {isMobile && !showMobileInput && (
          <button 
             onClick={() => setShowMobileInput(true)}
-            className="fixed bottom-6 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform"
+            className={`fixed bottom-6 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform ${showGuidance ? 'animate-bounce' : ''}`}
          >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
          </button>
@@ -583,10 +605,28 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center p-4">
             <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowMobileInput(false)}></div>
             <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out] mb-0 sm:mb-0">
-               <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-bold text-brand-black">소스 추가/수정</h3>
+               <div className="flex justify-between items-center mb-6">
+                  <h3 className="text-lg font-bold text-brand-black flex items-center gap-2">
+                     {editingId ? '소스 수정' : '소스 추가'}
+                     <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'}`}>
+                        {category}
+                     </span>
+                  </h3>
                   <button onClick={() => setShowMobileInput(false)} className="p-2 text-slate-400 hover:text-brand-black">✕</button>
                </div>
+               
+               {/* Category Switcher in Modal */}
+               {!editingId && (
+                  <div className="flex gap-2 mb-4">
+                     <button onClick={() => setCategory('STYLE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage ring-1 ring-brand-sage' : 'bg-slate-50 text-slate-500'}`}>
+                        <span>🎭</span> 스타일
+                     </button>
+                     <button onClick={() => setCategory('KNOWLEDGE')} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${category === 'KNOWLEDGE' ? 'bg-blue-50 text-blue-600 ring-1 ring-blue-200' : 'bg-slate-50 text-slate-500'}`}>
+                        <span>🧠</span> 지식
+                     </button>
+                  </div>
+               )}
+
                {renderInputForm()}
             </div>
          </div>

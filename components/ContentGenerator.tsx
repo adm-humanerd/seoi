@@ -25,8 +25,8 @@ import tippy from 'tippy.js';
 interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
   profiles?: DigitalTwinProfile[];
-  sources?: SourceMaterial[]; // Added to receive sources
-  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string, isAceMode?: boolean, onProgress?: (step: string) => void) => Promise<boolean>; // Updated signature
+  sources?: SourceMaterial[];
+  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string, isAceMode?: boolean, onProgress?: (step: string) => void) => Promise<boolean>;
   isGenerating: boolean;
   history: GeneratedContent[];
   onUpdateContent: (content: GeneratedContent) => void;
@@ -35,6 +35,7 @@ interface ContentGeneratorProps {
   initialTopic?: string; 
   onLearnStyle: (content: string, topic: string, profileId: string) => Promise<boolean>;
   isMobile?: boolean;
+  showGuidance?: boolean; // Added Prop
 }
 
 const ICONS = {
@@ -61,7 +62,6 @@ const CONTENT_TYPES = [
   { id: ContentType.EMAIL, label: 'Email', icon: ICONS.MAIL },
 ];
 
-// Helper: Simple text similarity check
 const calculateSimilarity = (text1: string, text2: string) => {
   const set1 = new Set(text1.toLowerCase().split(/\s+/));
   const set2 = new Set(text2.toLowerCase().split(/\s+/));
@@ -80,7 +80,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   initialTopic = '',
   onLearnStyle,
   sources = [],
-  isMobile = false
+  isMobile = false,
+  showGuidance = false
 }) => {
   const { user } = useAuth();
   const { subscription } = useSubscription();
@@ -92,9 +93,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [showSourceAccordion, setShowSourceAccordion] = useState(false);
-  const [isAceMode, setIsAceMode] = useState(false); // NEW: ACE Mode Toggle
+  const [isAceMode, setIsAceMode] = useState(false); 
   
-  // Experience Injection State (Phase 1)
+  // Experience Injection State
   const [experienceInput, setExperienceInput] = useState('');
   const [showExperienceInput, setShowExperienceInput] = useState(false);
 
@@ -122,9 +123,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   // Refs
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const isExpired = subscription.status === 'EXPIRED';
-
-  // Filter sources for current profile (Knowledge Only)
   const availableSources = useMemo(() => {
     return sources.filter(s => 
       s.category === 'KNOWLEDGE' && 
@@ -138,7 +136,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     );
   };
 
-  // Handle Image Upload for Editor
   const handleImageUpload = useCallback(async (file: File) => {
     setIsUploading(true);
     try {
@@ -152,7 +149,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   }, [notify]);
 
-  // Tiptap Editor Configuration
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -174,7 +170,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       },
       handleDrop: (view, event, slice, moved) => {
         if (moved) {
-          return false; // Allow internal drag and drop
+          return false; 
         }
         if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
           const file = event.dataTransfer.files[0];
@@ -196,21 +192,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       },
     },
     onUpdate: ({ editor }) => {
-      // NOTE: We do NOT auto-save to DB here to prevent spamming updates.
-      // We only update local state character count.
       setCharacterCount(editor.getText().length);
     },
   });
 
-  // Manage editable state based on generation status
   useEffect(() => {
     if (editor) {
-      // Disable editor while generating to prevent confusion
       editor.setEditable(!isGenerating);
     }
   }, [isGenerating, editor]);
 
-  // Load initial topic if provided
   useEffect(() => {
     if (initialTopic) {
       setTopic(initialTopic);
@@ -226,36 +217,28 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   }, [initialTopic]);
 
-  // Sync generated content to editor during generation
   useEffect(() => {
     if (history.length > 0) {
       const latest = history[0];
-      // If we are currently generating, keep syncing the content
       if (isGenerating && viewState === 'EDITOR' && editor) {
-        // Only update if content is drastically different (streaming)
-        // Convert Markdown to HTML for display
         const html = markdownToHtml(latest.content);
         if (editor.getHTML() !== html) {
            editor.commands.setContent(html);
         }
         setActiveContentId(latest.id);
-        setInitialGeneration(latest.content); // Keep updating snapshot
+        setInitialGeneration(latest.content); 
       } else if (viewState === 'EDITOR' && editor && !activeContentId && latest.id !== activeContentId) {
-         // Initial load of content when entering editor mode
-         const html = markdownToHtml(latest.content); // Or just use latest.content if it's already HTML
-         // Check if it's HTML (simple check)
+         const html = markdownToHtml(latest.content); 
          const isHtml = /<\/?[a-z][\s\S]*>/i.test(latest.content);
          editor.commands.setContent(isHtml ? latest.content : html);
          setActiveContentId(latest.id);
          setInitialGeneration(latest.content);
          
-         // Update character count initially
          setCharacterCount(editor.getText().length);
       }
     }
   }, [history, isGenerating, viewState, editor, activeContentId]);
 
-  // Helper to trigger hidden file input from slash command
   const onSlashImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && editor) {
@@ -266,7 +249,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         }
       });
     }
-    // Reset input
     e.target.value = '';
   };
 
@@ -281,7 +263,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     editor?.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   }, [editor]);
 
-  // Auto-resize Input textarea
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -289,32 +270,21 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   }, [topic]);
 
-  // Handle Save & Update Logic
   const handleSaveContent = async () => {
     if (!user || !editor) return;
     
     const currentHtml = editor.getHTML();
     
-    // Scenario A: Updating existing content (created via generation)
     if (activeContentId) {
        const existingItem = history.find(h => h.id === activeContentId);
        if (existingItem) {
           const updatedItem = { ...existingItem, content: currentHtml };
-          
-          // 1. Update Parent/Local State
           onUpdateContent(updatedItem);
-          
-          // 2. Update DB
           await updateHistoryInDB(user.id, updatedItem);
-          
-          // 3. Trigger Webhook (Update Event)
           await triggerContentWebhook(user.id, updatedItem, 'post.updated');
-          
           notify('success', '내용이 수정되었습니다.');
        }
-    } 
-    // Scenario B: Creating new content from scratch (if starting empty)
-    else {
+    } else {
        const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
        const newItem: GeneratedContent = {
           id: newId,
@@ -335,36 +305,30 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const handleSubmit = async () => {
     if (!topic.trim()) return;
     
-    // 1. Unfold Animation Start
     setViewState('UNFOLDING');
     setLoadingStep(isAceMode ? 'Agent: 작가(Writer) 대기 중...' : '구조 설계 중...');
-    setInitialGeneration(''); // Reset snapshot
-    setActiveContentId(null); // Reset active content
-    setCharacterCount(0); // Reset count
+    setInitialGeneration('');
+    setActiveContentId(null);
+    setCharacterCount(0); 
     
     setTimeout(() => setLoadingStep(isAceMode ? 'Drafting...' : '톤앤매너 조율 중...'), 800);
     
     setTimeout(async () => {
-        // 2. Switch to Editor View
         setViewState('EDITOR');
         if (editor) editor.commands.setContent('');
         
-        // 3. Trigger Generation (Pass selected sources AND experienceContext)
-        // Pass experienceInput only if it has value
         const success = await onGenerate(
           topic, 
           selectedType, 
           selectedSourceIds, 
           experienceInput.trim() ? experienceInput.trim() : undefined,
-          isAceMode, // Pass ACE Flag
-          (stepMsg) => setLoadingStep(stepMsg) // Pass status callback
+          isAceMode,
+          (stepMsg) => setLoadingStep(stepMsg) 
         );
         
         if (!success) {
           setViewState('ZEN');
         }
-        
-        // Reset selection after generation
         setSelectedSourceIds([]);
     }, 1600); 
   };
@@ -380,14 +344,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setCharacterCount(0);
   };
 
-  // OSMU: Repurpose Content (UPDATED: Navigate to dedicated OSMU page)
   const handleRepurpose = async (targetType: ContentType) => {
     if (!editor || editor.isEmpty) return;
-    
     setShowRepurposeMenu(false);
     const contentText = editor.getText();
-    
-    // Navigate to OSMU Studio
     navigate('/app/osmu', { state: { sourceContent: contentText, targetType: targetType } });
   };
 
@@ -397,7 +357,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   };
 
-  // Explicit Learning Action
   const handleLearnStyle = async () => {
     if (!user) return;
     if (!profile) {
@@ -427,7 +386,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   };
 
-  // "Implicit Learning" Proposal on Copy
   const handleCopy = () => {
     if (!editor) return;
     const content = editor.getText();
@@ -435,12 +393,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setShowCopied(true);
     setTimeout(() => setShowCopied(false), 2000);
 
-    // Check for significant edits (The Edit Tracker)
     if (initialGeneration && content && profile) {
       const similarity = calculateSimilarity(initialGeneration, content);
       const difference = 1 - similarity;
-      
-      // If difference > 20%, propose learning
       if (difference > 0.2) {
         setShowLearningProposal(true);
       }
@@ -468,7 +423,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
   const currentTypeInfo = CONTENT_TYPES.find(t => t.id === selectedType) || CONTENT_TYPES[0];
 
-  // --- SKELETON UI ---
   const renderSkeleton = () => (
     <div className="animate-pulse space-y-6 p-2 h-full">
        <div className="flex gap-2">
@@ -510,20 +464,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   if (viewState === 'EDITOR') {
      return (
         <div className={`h-full flex flex-col relative bg-transparent overflow-hidden animate-[fadeIn_0.5s_ease-out] ${isMobile ? 'pb-12' : ''}`}>
-           
-           {/* Inject Styles */}
            <style>{editorStyles}</style>
+           <input type="file" id="hidden-slash-image-input-cg" className="hidden" accept="image/*" onChange={onSlashImageUpload} />
 
-           {/* Hidden Input for Image Upload */}
-           <input 
-             type="file" 
-             id="hidden-slash-image-input-cg" 
-             className="hidden" 
-             accept="image/*"
-             onChange={onSlashImageUpload}
-           />
-
-           {/* Top Bar (Mobile Optimized) */}
            <div className={`flex-shrink-0 bg-white/50 backdrop-blur-md border-b border-slate-100 flex justify-between items-start z-20 transition-all ${isMobile ? 'px-4 py-3 flex-col gap-2' : 'px-6 py-6 gap-6'}`}>
               <div className="flex-1 w-full">
                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
@@ -531,63 +474,25 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                     {isGenerating && <span className="text-brand-sage animate-pulse">• Generating...</span>}
                  </div>
                  <div className="flex items-center gap-2">
-                    <input 
-                       type="text" 
-                       value={topic}
-                       onChange={(e) => setTopic(e.target.value)}
-                       className={`w-full font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate ${isMobile ? 'text-lg' : 'text-xl md:text-2xl'}`}
-                       placeholder="주제를 입력하세요"
-                    />
+                    <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} className={`w-full font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate ${isMobile ? 'text-lg' : 'text-xl md:text-2xl'}`} placeholder="주제를 입력하세요" />
                  </div>
               </div>
               
               <div className={`flex items-center gap-2 w-full ${isMobile ? 'justify-between overflow-x-auto no-scrollbar pt-1' : ''}`}>
-                 
-                 {/* New Post Button */}
-                 <button
-                    onClick={handleStartNew}
-                    disabled={isGenerating}
-                    className="p-2 rounded-xl text-slate-400 hover:text-brand-black hover:bg-slate-100 transition-all flex items-center gap-1 font-bold text-xs shrink-0"
-                    title="새로 만들기"
-                 >
+                 <button onClick={handleStartNew} disabled={isGenerating} className="p-2 rounded-xl text-slate-400 hover:text-brand-black hover:bg-slate-100 transition-all flex items-center gap-1 font-bold text-xs shrink-0" title="새로 만들기">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
                     {!isMobile && "New"}
                  </button>
-
                  <div className="h-4 w-px bg-slate-200 mx-1 shrink-0"></div>
-
-                 {/* Learning Button */}
-                 <button 
-                    onClick={handleLearnStyle}
-                    disabled={isGenerating || isLearning || !user}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition-all shrink-0 ${learnSuccess ? 'bg-green-100 text-green-700' : 'bg-white border border-slate-200 text-slate-500 hover:text-brand-sage hover:border-brand-sage'}`}
-                 >
-                    {isLearning ? (
-                       <span className="w-3 h-3 rounded-full border-2 border-slate-300 border-t-brand-sage animate-spin"></span>
-                    ) : learnSuccess ? (
-                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                    ) : (
-                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
-                    )}
+                 <button onClick={handleLearnStyle} disabled={isGenerating || isLearning || !user} className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition-all shrink-0 ${learnSuccess ? 'bg-green-100 text-green-700' : 'bg-white border border-slate-200 text-slate-500 hover:text-brand-sage hover:border-brand-sage'}`}>
+                    {isLearning ? (<span className="w-3 h-3 rounded-full border-2 border-slate-300 border-t-brand-sage animate-spin"></span>) : learnSuccess ? (<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>) : (<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>)}
                     {!isMobile && (learnSuccess ? "Learned" : "Learn")}
                  </button>
-
-                 {/* Save Button (Replaced simple Copy with Save) */}
-                 <button 
-                    onClick={handleSaveContent}
-                    disabled={isGenerating}
-                    className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2 shrink-0"
-                 >
+                 <button onClick={handleSaveContent} disabled={isGenerating} className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2 shrink-0">
                     {activeContentId ? 'Update' : 'Save'}
                  </button>
-
-                 {/* Repurpose Button (OSMU) */}
                  <div className="relative shrink-0">
-                    <button 
-                       onClick={() => setShowRepurposeMenu(!showRepurposeMenu)}
-                       disabled={isGenerating}
-                       className="bg-brand-sage/10 text-brand-sage text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-brand-sage hover:text-white transition-all flex items-center gap-1"
-                    >
+                    <button onClick={() => setShowRepurposeMenu(!showRepurposeMenu)} disabled={isGenerating} className="bg-brand-sage/10 text-brand-sage text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-brand-sage hover:text-white transition-all flex items-center gap-1">
                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><path d="m21 2-2 2 4 4"/></svg>
                        {!isMobile && "Convert"}
                     </button>
@@ -597,11 +502,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                              Convert To
                           </div>
                           {CONTENT_TYPES.filter(t => t.id !== selectedType).map(type => (
-                             <button
-                                key={type.id}
-                                onClick={() => handleRepurpose(type.id)}
-                                className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center gap-3 transition-colors border-b border-slate-50 last:border-0"
-                             >
+                             <button key={type.id} onClick={() => handleRepurpose(type.id)} className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center gap-3 transition-colors border-b border-slate-50 last:border-0">
                                 <span className="text-slate-400">{type.icon}</span>
                                 <span className="text-sm font-bold text-slate-700">{type.label}</span>
                              </button>
@@ -612,7 +513,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
               </div>
            </div>
 
-           {/* Mobile Sticky Toolbar (Above Keyboard) */}
            {isMobile && editor && !isGenerating && (
               <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 px-2 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
                  <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bold') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><strong className="font-bold">B</strong></button>
@@ -630,11 +530,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
               </div>
            )}
 
-           {/* Main Editor Area */}
            <div className={`flex-1 overflow-y-auto custom-scrollbar relative ${isMobile ? 'px-4 pb-32 pt-2' : 'px-8 md:px-12 lg:px-16 py-8'}`}>
               {editor ? (
                  <>
-                    {/* Desktop Bubble Menu (Hidden on Mobile) */}
                     {!isMobile && (
                        <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex items-center gap-1 bg-white border border-slate-200 shadow-xl rounded-lg p-1">
                           <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('bold') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button>
@@ -643,7 +541,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                           <button onClick={setLink} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('link') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
                        </BubbleMenu>
                     )}
-                    
                     <EditorContent editor={editor} />
                  </>
               ) : (
@@ -651,7 +548,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
               )}
            </div>
 
-           {/* Mobile Generation Indicator Overlay */}
            {isMobile && isGenerating && (
               <div className="absolute inset-x-0 bottom-1/3 flex flex-col items-center justify-center z-50 pointer-events-none gap-4">
                   <div className="bg-brand-black/90 backdrop-blur-md text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-[slideUp_0.3s_ease-out] border border-white/10">
@@ -665,7 +561,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
               </div>
            )}
 
-           {/* Learning Proposal Toast (Same logic) */}
            {showLearningProposal && (
               <div className="absolute bottom-20 right-6 max-w-sm bg-white rounded-xl shadow-2xl p-4 border border-brand-sage/30 animate-[slideIn_0.3s_ease-out] z-50">
                  <div className="flex items-start gap-3">
@@ -689,7 +584,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   return (
     <div className={`h-full flex flex-col items-center justify-center p-6 relative overflow-hidden transition-all duration-500 ${viewState === 'UNFOLDING' ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}>
        
-       {/* Background */}
        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
           <div className="absolute top-[20%] left-[20%] w-64 h-64 bg-brand-sage/5 rounded-full blur-3xl animate-[pulse_8s_infinite]"></div>
           <div className="absolute bottom-[20%] right-[20%] w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-[pulse_10s_infinite_reverse]"></div>
@@ -697,7 +591,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
        <div className={`w-full max-w-2xl relative z-10 transition-all duration-500 ${isFocused ? '-translate-y-8' : ''}`}>
           
-          {/* Header Area */}
           <div className={`text-center mb-8 transition-opacity duration-300 ${isFocused ? 'opacity-0 h-0 overflow-hidden' : 'opacity-100'}`}>
              <div className="inline-block mb-4 relative group">
                 {profile ? (
@@ -718,11 +611,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
              </p>
           </div>
 
-          {/* Main Input Card */}
           <div 
             className={`bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.08)] border border-slate-100 transition-all duration-300 relative overflow-visible ${isFocused ? 'scale-105 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.12)]' : 'hover:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.1)]'}`}
           >
-             {/* Type Selector (Top) */}
              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-50" id="gen-intent-selector">
                 <div className="relative">
                    <button 
@@ -751,7 +642,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                   {/* ACE Mode Toggle */}
                    <button 
                       onClick={() => setIsAceMode(!isAceMode)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border ${isAceMode ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' : 'bg-slate-50 text-slate-400 border-transparent hover:bg-slate-100'}`}
@@ -761,7 +651,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                       ACE Mode
                    </button>
 
-                   {/* Source Counter (Knowledge) */}
                    <button 
                       onClick={() => setShowSourceAccordion(!showSourceAccordion)}
                       className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${selectedSourceIds.length > 0 ? 'bg-brand-black text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
@@ -772,7 +661,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 </div>
              </div>
 
-             {/* Source Selector Accordion */}
              <div className={`overflow-hidden transition-all duration-300 bg-slate-50/50 ${showSourceAccordion ? 'max-h-60 border-b border-slate-50' : 'max-h-0'}`}>
                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-2 overflow-y-auto max-h-56 custom-scrollbar">
                    {availableSources.length > 0 ? availableSources.map(source => (
@@ -792,7 +680,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 </div>
              </div>
 
-             {/* Main Textarea */}
              <div className="p-2 relative">
                 <textarea
                    id="gen-topic-input"
@@ -808,7 +695,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 />
              </div>
 
-             {/* Bottom Action Bar */}
              <div className="px-6 py-4 flex justify-between items-center bg-white rounded-b-[2rem]">
                 <div className="flex items-center gap-2">
                    {!showExperienceInput && (
@@ -824,17 +710,21 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    )}
                 </div>
                 
-                <button 
-                   onClick={handleSubmit}
-                   disabled={!topic.trim() || !profile}
-                   className={`w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${topic.trim() && profile ? 'bg-brand-black text-white hover:scale-110 hover:shadow-brand-sage/20' : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
-                >
-                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </button>
+                <div className="relative">
+                   {showGuidance && (
+                      <div className="absolute -inset-2 rounded-full border-2 border-brand-sage animate-ping pointer-events-none opacity-20"></div>
+                   )}
+                   <button 
+                      onClick={handleSubmit}
+                      disabled={!topic.trim() || !profile}
+                      className={`w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${topic.trim() && profile ? 'bg-brand-black text-white hover:scale-110 hover:shadow-brand-sage/20' : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
+                   >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                   </button>
+                </div>
              </div>
           </div>
 
-          {/* Experience Input Popup (Anchor) */}
           {showExperienceInput && (
              <div className="mt-4 bg-white/80 backdrop-blur-md rounded-2xl p-4 border border-brand-sage/20 shadow-lg animate-[slideIn_0.2s_ease-out]">
                 <div className="flex justify-between items-center mb-2">
@@ -854,7 +744,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
              </div>
           )}
 
-          {/* Helper Text */}
           <div className={`mt-8 text-center transition-opacity duration-500 ${isFocused ? 'opacity-0' : 'opacity-100'}`}>
              <p className="text-sm text-slate-400 font-medium">
                 <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 text-xs mr-2">Tip</span>

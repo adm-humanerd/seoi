@@ -52,7 +52,7 @@ function AppContent() {
   
   // Data State
   const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
-  const [isProfilesLoading, setIsProfilesLoading] = useState(true); // New Loading State
+  const [isProfilesLoading, setIsProfilesLoading] = useState(true);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [sources, setSources] = useState<SourceMaterial[]>([]);
   const [history, setHistory] = useState<GeneratedContent[]>([]);
@@ -64,6 +64,9 @@ function AppContent() {
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [activeSurveyType, setActiveSurveyType] = useState<SurveyType>('GENERAL');
+  
+  // Onboarding Logic State
+  const [loginCount, setLoginCount] = useState<number>(0);
   
   // Operation State
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -84,12 +87,31 @@ function AppContent() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // FEEDBACK TRIGGER LOGIC
+  // FEEDBACK TRIGGER & ONBOARDING LOGIC
   useEffect(() => {
     if (!user) return;
 
-    // Check Usage Thresholds
-    // 1. EARLY: Usage >= 5
+    // 1. Onboarding Login Counter
+    const storedCount = parseInt(localStorage.getItem(`login_count_${user.id}`) || '0');
+    // Session flag to prevent incrementing on refresh
+    const sessionFlag = sessionStorage.getItem(`session_logged_${user.id}`);
+    
+    let currentCount = storedCount;
+
+    if (!sessionFlag) {
+       currentCount = storedCount + 1;
+       localStorage.setItem(`login_count_${user.id}`, currentCount.toString());
+       sessionStorage.setItem(`session_logged_${user.id}`, 'true');
+       
+       // Show Tutorial on First Login
+       if (currentCount === 1) {
+          setIsTutorialOpen(true);
+       }
+    }
+    setLoginCount(currentCount);
+
+    // 2. Feedback Triggers based on Usage
+    // EARLY: Usage >= 5
     if (subscription.usageCount >= 5) {
        const doneEarly = localStorage.getItem(`feedback_done_${user.id}_EARLY`);
        if (!doneEarly) {
@@ -99,7 +121,7 @@ function AppContent() {
        }
     }
 
-    // 2. POWER: Usage >= 20
+    // POWER: Usage >= 20
     if (subscription.usageCount >= 20) {
        const donePower = localStorage.getItem(`feedback_done_${user.id}_POWER`);
        if (!donePower) {
@@ -110,15 +132,16 @@ function AppContent() {
     }
   }, [subscription.usageCount, user]);
 
+  // Determine Guidance Level (2-5 logins)
+  const showGuidance = loginCount >= 2 && loginCount <= 5;
+
   // Initialize Data
   useEffect(() => {
     if (user) {
       setIsProfilesLoading(true);
-      // CRITICAL: Fetch Profiles FIRST (Fastest & Most Important)
       fetchProfiles(user.id)
         .then(pData => {
           setProfiles(pData);
-          // Auto-select first profile logic
           if (pData.length > 0 && !activeProfileId) {
              const savedId = localStorage.getItem(`last_profile_${user.id}`);
              if (savedId && pData.find(p => p.id === savedId)) {
@@ -131,30 +154,22 @@ function AppContent() {
         .catch(err => console.error("Profile Fetch Error:", err))
         .finally(() => setIsProfilesLoading(false));
 
-      // Fetch Sources (Heavier) & Sync Sizes
       fetchSources(user.id).then(async (sData) => {
         setSources(sData);
-        
-        // --- BACKGROUND SYNC FOR MISSING SIZES ---
-        // This runs silently after initial load to fix old data
         try {
            const updatedSources = await syncMissingSizes(user.id, sData);
            if (updatedSources) {
               setSources(updatedSources);
-              // Optional: notify('info', '저장 공간 정보가 동기화되었습니다.');
            }
         } catch (syncErr) {
            console.warn("Size sync skipped:", syncErr);
         }
-        // ------------------------------------------
       }).catch(err => console.error("Sources Fetch Error:", err));
 
-      // Fetch History (Optimized)
       fetchHistory(user.id).then(hData => {
         setHistory(hData);
       }).catch(err => console.error("History Fetch Error:", err));
 
-      // Init Paddle
       initPaddleService();
     } else {
       setProfiles([]);
@@ -200,7 +215,6 @@ function AppContent() {
        return;
     }
     
-    // Check Plan Limits (Client-side check for immediate feedback)
     const limit = subscription.maxProfiles;
     if (profiles.length >= limit) {
        notify('warning', `현재 플랜의 프로필 생성 한도(${limit}개)에 도달했습니다. 업그레이드가 필요합니다.`);
@@ -251,7 +265,6 @@ function AppContent() {
     }
   };
 
-  // UPDATED: Analyze Style with Lazy Loading
   const handleAnalyze = async () => {
     if (!user || !activeProfileId) return;
     
@@ -265,7 +278,6 @@ function AppContent() {
 
     setIsAnalyzing(true);
     try {
-      // Lazy Load: Fetch full content for these sources
       const sourceIds = profileSources.map(s => s.id);
       const fullSources = await fetchSourceContents(sourceIds);
 
@@ -276,7 +288,7 @@ function AppContent() {
         const updatedProfile = { 
            ...currentProfile, 
            ...analysisResult,
-           id: activeProfileId // Ensure ID is preserved
+           id: activeProfileId
         };
         
         setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
@@ -291,7 +303,6 @@ function AppContent() {
     }
   };
 
-  // UPDATED: Generate Content with Lazy Loading and ACE Mode
   const handleGenerateContent = async (
     topic: string, 
     type: ContentType, 
@@ -313,33 +324,27 @@ function AppContent() {
 
     setIsGenerating(true);
     
-    // Create placeholder ID for streaming
     const tempId = Date.now().toString();
     const initialItem: GeneratedContent = {
       id: tempId,
       originalTopic: topic,
       contentType: type,
-      content: '', // Start empty
+      content: '', 
       createdAt: Date.now(),
       profileId: activeProfileId
     };
     
-    // Optimistic UI update
     setHistory(prev => [initialItem, ...prev]);
 
     let fullContent = "";
     try {
-      // 1. Determine which sources to fetch
       let contextSources: SourceMaterial[] = [];
       
       if (specificSourceIds && specificSourceIds.length > 0) {
-         // Fetch specific selected sources
          contextSources = await fetchSourceContents(specificSourceIds);
       } else {
-         // Fetch all knowledge sources for this profile
          const candidateSources = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfileId);
          if (candidateSources.length > 0) {
-             // OPTIMIZATION: Limit to top 10 most recent sources to prevent overload
              const limitedCandidates = candidateSources.slice(0, 10); 
              const ids = limitedCandidates.map(s => s.id);
              contextSources = await fetchSourceContents(ids);
@@ -363,22 +368,17 @@ function AppContent() {
         },
         specificSourceIds,
         experienceContext,
-        false, // isRawInstruction
-        isAceMode, // Pass ACE Mode flag
-        onProgress // Pass Progress Callback
+        false, 
+        isAceMode,
+        onProgress
       );
 
-      // Final Save to DB
       const finalId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
       const newItem = { ...initialItem, id: finalId, content: fullContent };
       
-      // Update local state with final ID
       setHistory(prev => prev.map(item => item.id === tempId ? newItem : item));
       
-      // DB Save
       await addHistoryToDB(user.id, newItem);
-      
-      // *** TRIGGER WEBHOOK ***
       triggerContentWebhook(user.id, newItem);
 
       incrementUsage();
@@ -388,7 +388,6 @@ function AppContent() {
     } catch (error) {
       console.error(error);
       notify('error', '콘텐츠 생성 실패. 다시 시도해주세요.');
-      // Remove failed item
       setHistory(prev => prev.filter(item => item.id !== tempId));
       return false;
     } finally {
@@ -435,7 +434,6 @@ function AppContent() {
 
   return (
     <Routes>
-      {/* PUBLIC ROUTES */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/features" element={<FeaturesPage />} />
       <Route path="/pricing" element={<PublicPricingPage />} />
@@ -449,15 +447,11 @@ function AppContent() {
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/upgrade-success" element={<UpgradeSuccessPage />} />
-      
-      {/* Docs (Independent Layout) */}
       <Route path="/docs" element={<DeveloperDocsPage />} />
 
-      {/* PROTECTED ROUTES (APP) */}
       <Route path="/app/*" element={
         user ? (
           <div className="flex h-screen bg-brand-light overflow-hidden">
-            {/* Sidebar (Desktop & Mobile Drawer) */}
             <div className={`fixed inset-y-0 left-0 z-30 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:relative lg:translate-x-0 transition-transform duration-300 ease-in-out`}>
               <Sidebar 
                 user={user}
@@ -467,16 +461,17 @@ function AppContent() {
                 onProfileChange={setActiveProfileId}
                 onAddProfile={handleAddProfile}
                 onDeleteProfile={handleDeleteProfile}
+                onUpdateProfileName={handleUpdateProfileName}
                 onShowProfile={() => {
                   setIsProfileModalOpen(true);
-                  if (isMobile) setIsSidebarOpen(false); // Close on mobile interaction
+                  if (isMobile) setIsSidebarOpen(false);
                 }}
                 onShowTutorial={() => {
                   setIsTutorialOpen(true);
                   if (isMobile) setIsSidebarOpen(false);
                 }}
                 onShowFeedback={() => {
-                  setActiveSurveyType('GENERAL'); // Manual trigger
+                  setActiveSurveyType('GENERAL');
                   setIsFeedbackOpen(true);
                   if (isMobile) setIsSidebarOpen(false);
                 }}
@@ -484,7 +479,7 @@ function AppContent() {
                   navigate('/app/admin');
                   if (isMobile) setIsSidebarOpen(false);
                 }}
-                onClose={() => setIsSidebarOpen(false)} // Pass close handler for mobile links
+                onClose={() => setIsSidebarOpen(false)}
                 navLinks={[
                   { id: 'nav-home', path: '/app', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>, label: '홈' },
                   { id: 'nav-sources', path: '/app/sources', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>, label: '지식 베이스' },
@@ -496,7 +491,6 @@ function AppContent() {
               />
             </div>
 
-            {/* Mobile Overlay */}
             {isMobile && isSidebarOpen && (
               <div 
                 className="fixed inset-0 bg-brand-black/50 z-20"
@@ -504,9 +498,7 @@ function AppContent() {
               ></div>
             )}
 
-            {/* Main Content */}
             <div className="flex-1 flex flex-col w-full h-full relative">
-              {/* Mobile Header */}
               {isMobile && (
                 <header className="h-14 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center px-4 justify-between shrink-0 z-10 sticky top-0">
                    <button onClick={() => setIsSidebarOpen(true)} className="p-2 -ml-2 text-slate-500 hover:text-brand-black">
@@ -528,7 +520,7 @@ function AppContent() {
                        onAddProfile={handleAddProfile}
                        isMobile={isMobile}
                        profiles={profiles}
-                       isProfilesLoading={isProfilesLoading} // Passed loading state
+                       isProfilesLoading={isProfilesLoading}
                     />
                   } />
                   <Route path="sources" element={
@@ -540,6 +532,7 @@ function AppContent() {
                       onDeleteSources={handleDeleteSources}
                       activeProfileId={activeProfileId}
                       isMobile={isMobile}
+                      showGuidance={showGuidance}
                     />
                   } />
                   <Route path="style" element={
@@ -569,6 +562,7 @@ function AppContent() {
                       onDeleteContent={handleDeleteContent}
                       onLearnStyle={handleLearnStyle}
                       isMobile={isMobile}
+                      showGuidance={showGuidance}
                     />
                   } />
                   <Route path="longform" element={
@@ -605,7 +599,6 @@ function AppContent() {
               </main>
             </div>
 
-            {/* Modals */}
             <ProfileSettings 
               isOpen={isProfileModalOpen} 
               onClose={() => setIsProfileModalOpen(false)} 
@@ -614,7 +607,7 @@ function AppContent() {
             <TutorialOverlay
                isOpen={isTutorialOpen}
                onClose={() => setIsTutorialOpen(false)}
-               onRequestOpenSidebar={() => setIsSidebarOpen(true)} // Handle sidebar opening for tutorial
+               onRequestOpenSidebar={() => setIsSidebarOpen(true)}
             />
 
             <FeedbackModal
@@ -628,13 +621,11 @@ function AppContent() {
         )
       } />
 
-      {/* 404 Handler */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
 
-// Main App Component with Providers
 export default function App() {
   return (
     <Router>
