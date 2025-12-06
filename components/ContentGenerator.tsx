@@ -245,7 +245,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       handleImageUpload(file).then(url => {
         if (url) {
           const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
-          editor.chain().focus().setImage({ src: url, alt }).run();
+          (editor.chain().focus() as any).setImage({ src: url, alt }).run();
         }
       });
     }
@@ -253,14 +253,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   };
 
   const setLink = useCallback(() => {
-    const previousUrl = editor?.getAttributes('link').href;
+    if (!editor) return;
+    const previousUrl = editor.getAttributes('link').href;
     const url = window.prompt('URL', previousUrl);
     if (url === null) return;
     if (url === '') {
-      editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+      (editor.chain().focus().extendMarkRange('link') as any).unsetLink().run();
       return;
     }
-    editor?.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    (editor.chain().focus().extendMarkRange('link') as any).setLink({ href: url }).run();
   }, [editor]);
 
   useEffect(() => {
@@ -515,13 +516,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
            {isMobile && editor && !isGenerating && (
               <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 px-2 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-                 <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bold') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><strong className="font-bold">B</strong></button>
-                 <button onClick={() => editor.chain().focus().toggleItalic().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('italic') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><em className="italic">I</em></button>
+                 <button onClick={() => (editor.chain().focus() as any).toggleBold().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bold') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><strong className="font-bold">B</strong></button>
+                 <button onClick={() => (editor.chain().focus() as any).toggleItalic().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('italic') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><em className="italic">I</em></button>
                  <div className="w-px h-6 bg-slate-200 mx-1"></div>
-                 <button onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 2 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H2</button>
-                 <button onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 3 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H3</button>
+                 <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 2 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 2 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H2</button>
+                 <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 3 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 3 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H3</button>
                  <div className="w-px h-6 bg-slate-200 mx-1"></div>
-                 <button onClick={() => editor.chain().focus().toggleBulletList().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bulletList') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>• List</button>
+                 <button onClick={() => (editor.chain().focus() as any).toggleBulletList().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bulletList') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>• List</button>
                  <button onClick={() => document.getElementById('hidden-slash-image-input-cg')?.click()} className="p-2 rounded hover:bg-slate-100 text-slate-500">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                  </button>
@@ -535,8 +536,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                  <>
                     {!isMobile && (
                        <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex items-center gap-1 bg-white border border-slate-200 shadow-xl rounded-lg p-1">
-                          <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('bold') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button>
-                          <button onClick={() => editor.chain().focus().toggleItalic().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('italic') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button>
+                          <button onClick={() => (editor.chain().focus() as any).toggleBold().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('bold') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></button>
+                          <button onClick={() => (editor.chain().focus() as any).toggleItalic().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('italic') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></button>
                           <div className="w-px h-4 bg-slate-200 mx-1" />
                           <button onClick={setLink} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('link') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
                        </BubbleMenu>

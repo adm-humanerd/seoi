@@ -168,6 +168,20 @@ export const getPosts = async (): Promise<BlogPost[]> => {
   return data || [];
 };
 
+// NEW: Lightweight fetch for internal linking and recommendations
+export const getPostMetaList = async (): Promise<BlogPost[]> => {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id, title, slug, category, created_at')
+    .order('created_at', { ascending: false });
+    
+  if (error) {
+    console.error("Error fetching post meta:", error);
+    return [];
+  }
+  return data || [];
+};
+
 export const getPost = async (idOrSlug: string): Promise<BlogPost | null> => {
   // Try finding by slug first (if it doesn't look like a UUID)
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);

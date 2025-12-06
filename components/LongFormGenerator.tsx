@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -182,7 +183,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       handleImageUpload(file).then(url => {
         if (url) {
           const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
-          editor.chain().focus().setImage({ src: url, alt }).run();
+          (editor.chain().focus() as any).setImage({ src: url, alt }).run();
         }
       });
     }
@@ -195,10 +196,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     const url = window.prompt('URL', previousUrl);
     if (url === null) return;
     if (url === '') {
-      editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+      (editor?.chain().focus().extendMarkRange('link') as any).unsetLink().run();
       return;
     }
-    editor?.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    (editor?.chain().focus().extendMarkRange('link') as any).setLink({ href: url }).run();
   }, [editor]);
 
 
@@ -608,21 +609,21 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                     
                     {/* 1. Block Type Switchers */}
                     <button
-                      onClick={() => editor.chain().focus().setParagraph().run()}
+                      onClick={() => (editor.chain().focus() as any).setParagraph().run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-medium text-xs min-w-[32px] ${editor.isActive('paragraph') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Text"
                     >
                       Text
                     </button>
                     <button
-                      onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+                      onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 2 }).run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs min-w-[28px] ${editor.isActive('heading', { level: 2 }) ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Heading 2"
                     >
                       H2
                     </button>
                     <button
-                      onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+                      onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 3 }).run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs min-w-[28px] ${editor.isActive('heading', { level: 3 }) ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Heading 3"
                     >
@@ -633,28 +634,28 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
                     {/* 2. Formatting Tools */}
                     <button
-                      onClick={() => editor.chain().focus().toggleBold().run()}
+                      onClick={() => (editor.chain().focus() as any).toggleBold().run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('bold') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Bold"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
                     </button>
                     <button
-                      onClick={() => editor.chain().focus().toggleItalic().run()}
+                      onClick={() => (editor.chain().focus() as any).toggleItalic().run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('italic') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Italic"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
                     </button>
                     <button
-                      onClick={() => editor.chain().focus().toggleStrike().run()}
+                      onClick={() => (editor.chain().focus() as any).toggleStrike().run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('strike') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Strike"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M16 6c-.9-1.3-2.3-2-3.8-2-2.3 0-4.3 1.8-4.3 4s1.8 3.8 4 3.8"/><path d="M8 18c.9 1.3 2.3 2 3.8 2 2.3 0 4.3-1.8 4.3-4s-1.8-3.8-4-3.8"/></svg>
                     </button>
                     <button
-                      onClick={() => editor.chain().focus().toggleCode().run()}
+                      onClick={() => (editor.chain().focus() as any).toggleCode().run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('code') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Code"
                     >
@@ -672,7 +673,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                     </button>
                     <button
-                      onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                      onClick={() => (editor.chain().focus() as any).toggleBlockquote().run()}
                       className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('blockquote') ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
                       title="Quote"
                     >
@@ -683,9 +684,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
                  {/* Floating Menu */}
                  <FloatingMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex gap-1 bg-white border border-slate-200 shadow-lg rounded-lg p-1">
-                    <button onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H2</button>
-                    <button onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H3</button>
-                    <button onClick={() => editor.chain().focus().toggleBulletList().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600`}>• List</button>
+                    <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 2 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H2</button>
+                    <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 3 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H3</button>
+                    <button onClick={() => (editor.chain().focus() as any).toggleBulletList().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600`}>• List</button>
                  </FloatingMenu>
 
                  <EditorContent editor={editor} />
