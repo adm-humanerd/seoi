@@ -415,8 +415,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                        : '모든 페르소나의 학습 데이터를 통합 관리합니다.'}
                  </p>
                  {/* Storage Bar */}
-                 <div className="flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
-                    <div className="w-20 h-20 bg-slate-200 rounded-full overflow-hidden">
+                 <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
+                    <div className="w-20 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                        <div 
                           className={`h-full rounded-full transition-all duration-500 ${usagePercentage > 90 ? 'bg-red-500' : 'bg-brand-sage'}`} 
                           style={{ width: `${usagePercentage}%` }}
