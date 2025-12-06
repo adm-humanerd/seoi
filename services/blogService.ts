@@ -179,7 +179,17 @@ export const getPostMetaList = async (): Promise<BlogPost[]> => {
     console.error("Error fetching post meta:", error);
     return [];
   }
-  return data || [];
+  
+  // Return typed objects with placeholder content to satisfy BlogPost interface
+  return (data || []).map((p: any) => ({
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    category: p.category,
+    created_at: p.created_at,
+    content: "", // Placeholder for metadata-only fetch
+    excerpt: ""  // Placeholder
+  })) as BlogPost[];
 };
 
 export const getPost = async (idOrSlug: string): Promise<BlogPost | null> => {

@@ -123,10 +123,6 @@ export const BlogPostPage: React.FC = () => {
     // but we rely on the Longest Match First sort order to prevent partial word issues.
     const pattern = new RegExp(`(${keywords.map(k => escapeRegExp(k.text)).join('|')})`, 'g');
 
-    // Track linked keywords to avoid over-linking (Optional: currently linking all occurrences)
-    // To limit to 1 link per keyword per post, uncomment the tracking logic below.
-    // const linkedKeywords = new Set<string>();
-
     nodesToProcess.forEach(node => {
       const text = node.nodeValue;
       if (!text || !pattern.test(text)) return;
@@ -142,9 +138,6 @@ export const BlogPostPage: React.FC = () => {
         const matchText = match[0];
         const matchIndex = match.index;
 
-        // Skip if already linked (Optional restriction)
-        // if (linkedKeywords.has(matchText)) continue;
-
         // Append text before match
         if (matchIndex > lastIndex) {
           fragment.appendChild(document.createTextNode(text.substring(lastIndex, matchIndex)));
@@ -157,7 +150,6 @@ export const BlogPostPage: React.FC = () => {
         a.className = 'text-brand-sage hover:underline font-medium transition-colors decoration-brand-sage/30 hover:decoration-brand-sage'; // Detailed styling
         fragment.appendChild(a);
 
-        // linkedKeywords.add(matchText); // Mark as linked
         lastIndex = matchIndex + matchText.length;
       }
 
