@@ -58,25 +58,34 @@ const STEPS: TutorialStep[] = [
     path: '/app/sources', // Current page
     actionType: 'navigate'
   },
-  // Step 5: Style Panel (Style Page)
+  // Step 5: Analyze Button (Style Page) - NEW VITAL STEP
   {
-    targetId: 'style-dna-panel',
-    title: 'DNA 분석 리포트',
-    content: '이곳에서 당신의 어조(Tone), 자주 쓰는 단어, 문장 호흡이 시각화됩니다. 데이터가 쌓일수록 "진짜 나"와 비슷해집니다.',
-    position: 'center', // Changed to center to avoid clipping
+    targetId: 'style-analyze-btn',
+    title: '4. DNA 추출 (필수)',
+    content: '가장 중요한 단계입니다! 이 "분석 시작" 버튼을 눌러야만 AI가 데이터를 학습하고 당신의 페르소나를 생성합니다. (분석이 끝나면 버튼이 "재분석"으로 바뀝니다.)',
+    position: 'left',
     path: '/app/style',
     actionType: 'next'
   },
-  // Step 6: Nav to Generate (Style -> Generate)
+  // Step 6: Style Panel (Style Page)
+  {
+    targetId: 'style-dna-panel',
+    title: '분석 리포트 확인',
+    content: '분석이 완료되면 이곳에 당신의 어조(Tone), 자주 쓰는 단어, 문장 호흡이 시각화됩니다. 데이터가 쌓일수록 "진짜 나"와 비슷해집니다.',
+    position: 'center', // Center avoids clipping off-screen
+    path: '/app/style',
+    actionType: 'next'
+  },
+  // Step 7: Nav to Generate (Style -> Generate)
   {
     targetId: 'nav-generate',
-    title: '4. 글쓰기 시작',
+    title: '5. 글쓰기 시작',
     content: '이제 준비된 페르소나로 글을 써봅시다. "에디터" 메뉴로 이동하세요.',
     position: 'right',
     path: '/app/style',
     actionType: 'navigate'
   },
-  // Step 7: Intent Selector (Generate Page)
+  // Step 8: Intent Selector (Generate Page)
   {
     targetId: 'gen-intent-selector',
     title: '포맷 선택',
@@ -85,7 +94,7 @@ const STEPS: TutorialStep[] = [
     path: '/app/generate',
     actionType: 'next'
   },
-  // Step 8: Zen Input (Generate Page)
+  // Step 9: Zen Input (Generate Page)
   {
     targetId: 'gen-topic-input',
     title: 'Zen Mode 에디터',
