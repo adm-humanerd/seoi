@@ -101,7 +101,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             <div className="absolute top-0 left-0 right-0 h-[500px] bg-gradient-to-b from-brand-sage/5 to-transparent -z-10 pointer-events-none"></div>
          )}
 
-         <div className={`w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col gap-8 ${isMobile ? 'pb-32' : ''}`}>
+         <div className={`w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col gap-8 ${isMobile ? 'pb-8' : ''}`}>
             
             {/* 1. Identity Passport (Who am I?) */}
             <section className="animate-[slideIn_0.4s_ease-out]">

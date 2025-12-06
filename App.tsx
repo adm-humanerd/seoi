@@ -38,7 +38,6 @@ import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
 import { AdminPage } from './pages/AdminPage.tsx';
 import { DashboardHome } from './pages/DashboardHome.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
-import { BottomNav } from './components/BottomNav.tsx';
 import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 import { FeedbackModal } from './components/FeedbackModal.tsx';
@@ -397,7 +396,7 @@ function AppContent() {
       <Route path="/app/*" element={
         user ? (
           <div className="flex h-screen bg-brand-light overflow-hidden">
-            {/* Sidebar (Desktop) */}
+            {/* Sidebar (Desktop & Mobile Drawer) */}
             <div className={`fixed inset-y-0 left-0 z-30 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:relative lg:translate-x-0 transition-transform duration-300 ease-in-out`}>
               <Sidebar 
                 user={user}
@@ -407,10 +406,23 @@ function AppContent() {
                 onProfileChange={setActiveProfileId}
                 onAddProfile={handleAddProfile}
                 onDeleteProfile={handleDeleteProfile}
-                onShowProfile={() => setIsProfileModalOpen(true)}
-                onShowTutorial={() => setIsTutorialOpen(true)}
-                onShowFeedback={() => setIsFeedbackOpen(true)}
-                onNavigateAdmin={() => navigate('/app/admin')}
+                onShowProfile={() => {
+                  setIsProfileModalOpen(true);
+                  if (isMobile) setIsSidebarOpen(false); // Close on mobile interaction
+                }}
+                onShowTutorial={() => {
+                  setIsTutorialOpen(true);
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
+                onShowFeedback={() => {
+                  setIsFeedbackOpen(true);
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
+                onNavigateAdmin={() => {
+                  navigate('/app/admin');
+                  if (isMobile) setIsSidebarOpen(false);
+                }}
+                onClose={() => setIsSidebarOpen(false)} // Pass close handler for mobile links
                 navLinks={[
                   { id: 'nav-home', path: '/app', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>, label: '홈' },
                   { id: 'nav-sources', path: '/app/sources', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>, label: '지식 베이스' },
@@ -435,7 +447,7 @@ function AppContent() {
               {/* Mobile Header */}
               {isMobile && (
                 <header className="h-14 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center px-4 justify-between shrink-0 z-10 sticky top-0">
-                   <button onClick={() => setIsSidebarOpen(true)} className="p-2 -ml-2 text-slate-500">
+                   <button onClick={() => setIsSidebarOpen(true)} className="p-2 -ml-2 text-slate-500 hover:text-brand-black">
                       <MenuIcon />
                    </button>
                    <span className="font-bold text-lg text-brand-black">SEO-i</span>
@@ -528,11 +540,6 @@ function AppContent() {
                   <Route path="*" element={<Navigate to="/app" />} />
                 </Routes>
               </main>
-
-              {/* Mobile Bottom Nav */}
-              {isMobile && (
-                 <BottomNav onShowProfile={() => setIsProfileModalOpen(true)} />
-              )}
             </div>
 
             {/* Modals */}

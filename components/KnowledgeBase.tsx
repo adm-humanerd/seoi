@@ -416,7 +416,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                  </p>
                  {/* Storage Bar */}
                  <div className="flex items-center gap-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100">
-                    <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="w-20 h-20 bg-slate-200 rounded-full overflow-hidden">
                        <div 
                           className={`h-full rounded-full transition-all duration-500 ${usagePercentage > 90 ? 'bg-red-500' : 'bg-brand-sage'}`} 
                           style={{ width: `${usagePercentage}%` }}
@@ -478,7 +478,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
              </div>
 
-             <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar pb-20 md:pb-0">
+             <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar md:pb-0">
                 {isLoadingContent && editingId && (
                    <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center">
                       <div className="w-6 h-6 border-2 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
@@ -572,7 +572,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       {isMobile && !showMobileInput && (
          <button 
             onClick={() => setShowMobileInput(true)}
-            className="fixed bottom-24 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform"
+            className="fixed bottom-6 right-6 w-14 h-14 bg-brand-sage text-brand-black rounded-full shadow-xl flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform"
          >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
          </button>
@@ -582,7 +582,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
       {showMobileInput && (
          <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center p-4">
             <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowMobileInput(false)}></div>
-            <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out] mb-16 sm:mb-0">
+            <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out] mb-0 sm:mb-0">
                <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-bold text-brand-black">소스 추가/수정</h3>
                   <button onClick={() => setShowMobileInput(false)} className="p-2 text-slate-400 hover:text-brand-black">✕</button>

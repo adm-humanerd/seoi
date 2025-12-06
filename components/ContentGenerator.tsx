@@ -505,7 +505,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   // --- RENDER: EDITOR MODE ---
   if (viewState === 'EDITOR') {
      return (
-        <div className={`h-full flex flex-col relative bg-transparent overflow-hidden animate-[fadeIn_0.5s_ease-out] ${isMobile ? 'pb-20' : ''}`}>
+        <div className={`h-full flex flex-col relative bg-transparent overflow-hidden animate-[fadeIn_0.5s_ease-out] ${isMobile ? 'pb-12' : ''}`}>
            
            {/* Inject Styles */}
            <style>{editorStyles}</style>
@@ -610,7 +610,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
            {/* Mobile Sticky Toolbar (Above Keyboard) */}
            {isMobile && editor && !isGenerating && (
-              <div className="fixed bottom-[56px] left-0 right-0 bg-white border-t border-slate-200 z-40 px-2 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+              <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-40 px-2 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
                  <button onClick={() => editor.chain().focus().toggleBold().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bold') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><strong className="font-bold">B</strong></button>
                  <button onClick={() => editor.chain().focus().toggleItalic().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('italic') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}><em className="italic">I</em></button>
                  <div className="w-px h-6 bg-slate-200 mx-1"></div>
