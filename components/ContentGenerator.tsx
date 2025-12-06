@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -25,7 +26,7 @@ interface ContentGeneratorProps {
   profile: DigitalTwinProfile | null;
   profiles?: DigitalTwinProfile[];
   sources?: SourceMaterial[]; // Added to receive sources
-  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string) => Promise<boolean>; // Return success status, added experienceContext
+  onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string, isAceMode?: boolean, onProgress?: (step: string) => void) => Promise<boolean>; // Updated signature
   isGenerating: boolean;
   history: GeneratedContent[];
   onUpdateContent: (content: GeneratedContent) => void;
@@ -91,6 +92,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [selectedType, setSelectedType] = useState<ContentType>(ContentType.BLOG);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [showSourceAccordion, setShowSourceAccordion] = useState(false);
+  const [isAceMode, setIsAceMode] = useState(false); // NEW: ACE Mode Toggle
   
   // Experience Injection State (Phase 1)
   const [experienceInput, setExperienceInput] = useState('');
@@ -335,12 +337,12 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     
     // 1. Unfold Animation Start
     setViewState('UNFOLDING');
-    setLoadingStep('구조 설계 중...');
+    setLoadingStep(isAceMode ? 'Agent: 작가(Writer) 대기 중...' : '구조 설계 중...');
     setInitialGeneration(''); // Reset snapshot
     setActiveContentId(null); // Reset active content
     setCharacterCount(0); // Reset count
     
-    setTimeout(() => setLoadingStep('톤앤매너 조율 중...'), 800);
+    setTimeout(() => setLoadingStep(isAceMode ? 'Drafting...' : '톤앤매너 조율 중...'), 800);
     
     setTimeout(async () => {
         // 2. Switch to Editor View
@@ -353,7 +355,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           topic, 
           selectedType, 
           selectedSourceIds, 
-          experienceInput.trim() ? experienceInput.trim() : undefined
+          experienceInput.trim() ? experienceInput.trim() : undefined,
+          isAceMode, // Pass ACE Flag
+          (stepMsg) => setLoadingStep(stepMsg) // Pass status callback
         );
         
         if (!success) {
@@ -479,9 +483,24 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           <div className="h-4 bg-slate-100 w-5/6 rounded"></div>
        </div>
        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="bg-white/80 backdrop-blur-md px-6 py-3 rounded-full shadow-lg border border-slate-100 flex items-center gap-3">
-             <div className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></div>
-             <span className="text-sm font-bold text-brand-black">{loadingStep || "Generating..."}</span>
+          <div className="bg-white/90 backdrop-blur-md px-6 py-4 rounded-2xl shadow-2xl border border-slate-100 flex flex-col items-center gap-3 animate-[slideUp_0.3s_ease-out]">
+             {isAceMode ? (
+                <div className="flex items-center gap-3">
+                   <div className="relative w-8 h-8">
+                      <div className="absolute inset-0 border-2 border-brand-sage rounded-full animate-spin border-t-transparent"></div>
+                      <div className="absolute inset-2 bg-brand-sage rounded-full animate-pulse"></div>
+                   </div>
+                   <div className="text-left">
+                      <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">ACE Mode Active</div>
+                      <span className="text-sm font-bold text-brand-black">{loadingStep || "Thinking..."}</span>
+                   </div>
+                </div>
+             ) : (
+                <div className="flex items-center gap-3">
+                   <div className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></div>
+                   <span className="text-sm font-bold text-brand-black">{loadingStep || "Generating..."}</span>
+                </div>
+             )}
           </div>
        </div>
     </div>
@@ -641,11 +660,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                           <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.2s]"></span>
                           <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.4s]"></span>
                       </div>
-                      <span className="text-sm font-bold tracking-wide">AI가 작성 중입니다...</span>
+                      <span className="text-sm font-bold tracking-wide">{loadingStep || 'AI가 작성 중입니다...'}</span>
                   </div>
-                  <p className="text-[10px] text-slate-400 bg-white/80 px-3 py-1 rounded-full backdrop-blur-sm shadow-sm font-medium">
-                     화면을 보고 계시면 글이 실시간으로 작성됩니다
-                  </p>
               </div>
            )}
 
@@ -734,14 +750,26 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    )}
                 </div>
 
-                {/* Source Counter (Knowledge) */}
-                <button 
-                   onClick={() => setShowSourceAccordion(!showSourceAccordion)}
-                   className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${selectedSourceIds.length > 0 ? 'bg-brand-black text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
-                >
-                   <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                   {selectedSourceIds.length > 0 ? `${selectedSourceIds.length} Sources` : 'Add Context'}
-                </button>
+                <div className="flex items-center gap-2">
+                   {/* ACE Mode Toggle */}
+                   <button 
+                      onClick={() => setIsAceMode(!isAceMode)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border ${isAceMode ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' : 'bg-slate-50 text-slate-400 border-transparent hover:bg-slate-100'}`}
+                      title="Deep Refine Mode (Writer -> Critic -> Editor)"
+                   >
+                      <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-brand-sage animate-pulse' : 'bg-slate-300'}`}></span>
+                      ACE Mode
+                   </button>
+
+                   {/* Source Counter (Knowledge) */}
+                   <button 
+                      onClick={() => setShowSourceAccordion(!showSourceAccordion)}
+                      className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${selectedSourceIds.length > 0 ? 'bg-brand-black text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
+                   >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                      {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}` : 'Context'}
+                   </button>
+                </div>
              </div>
 
              {/* Source Selector Accordion */}

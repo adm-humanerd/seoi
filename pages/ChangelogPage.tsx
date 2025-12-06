@@ -20,6 +20,17 @@ interface Release {
 
 const RELEASES: Release[] = [
   {
+    version: '1.4.0',
+    date: '2026-01-10',
+    title: 'Deep Refine (ACE Mode) Engine',
+    description: '단순 생성을 넘어선 비평과 수정을 거치는 에이전트 시스템(Agentic Workflow)이 도입되었습니다.',
+    changes: [
+      { type: 'NEW', content: 'ACE Mode (Deep Polish) 추가: 작성(Draft) -> 비평(Critique) -> 수정(Refine) 3단계 파이프라인 적용' },
+      { type: 'IMPROVE', content: 'Gemini 3 Pro 모델을 활용한 문체 검증(Contrasting) 로직 강화' },
+      { type: 'IMPROVE', content: '에디터 생성 상태 메시지 고도화 (현재 작동 중인 에이전트 표시)' }
+    ]
+  },
+  {
     version: '1.3.0',
     date: '2025-12-06',
     title: 'Enterprise & Developer Experience',

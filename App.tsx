@@ -291,8 +291,15 @@ function AppContent() {
     }
   };
 
-  // UPDATED: Generate Content with Lazy Loading
-  const handleGenerateContent = async (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string): Promise<boolean> => {
+  // UPDATED: Generate Content with Lazy Loading and ACE Mode
+  const handleGenerateContent = async (
+    topic: string, 
+    type: ContentType, 
+    specificSourceIds?: string[], 
+    experienceContext?: string,
+    isAceMode?: boolean,
+    onProgress?: (step: string) => void
+  ): Promise<boolean> => {
     if (!user || !activeProfileId) return false;
     
     if (!canGenerate) {
@@ -355,7 +362,10 @@ function AppContent() {
           ));
         },
         specificSourceIds,
-        experienceContext
+        experienceContext,
+        false, // isRawInstruction
+        isAceMode, // Pass ACE Mode flag
+        onProgress // Pass Progress Callback
       );
 
       // Final Save to DB

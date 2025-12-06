@@ -368,7 +368,9 @@ export const generateContent = async (
   onStream: (chunk: string) => void,
   specificSourceIds?: string[],
   experienceContext?: string,
-  isRawInstruction: boolean = false
+  isRawInstruction: boolean = false,
+  isAceMode: boolean = false, // Added ACE Mode Flag
+  onProgress?: (step: string) => void // Added Progress Callback for ACE steps
 ) => {
   const ai = getGenAI();
   
@@ -393,11 +395,10 @@ export const generateContent = async (
     : `Tone: ${profile.tone.join(', ')}, Structure: ${profile.sentenceStructure}, Keywords: ${profile.keywords.join(', ')}`;
 
   // 3. Platform Specific Formatting
-  // Only use generic format rules if NOT raw instruction. 
-  // OSMU page provides its own very specific rules in the prompt.
   const formatRules = isRawInstruction ? "" : getFormatInstruction(type);
 
-  const systemInstruction = `
+  // --- BASE INSTRUCTIONS ---
+  const getBaseInstruction = () => `
     You are a professional writer acting as the user's "Digital Twin".
     Your goal is to write content that is indistinguishable from the user's own writing.
     
@@ -420,21 +421,16 @@ export const generateContent = async (
   let prompt = "";
 
   if (isRawInstruction) {
-    // Bypass wrapping for pure instructions (OSMU, etc.)
     prompt = topic;
   } else {
     prompt = `Write about: "${topic}"\n\n`;
-    
     if (experienceContext) {
       prompt += `[STORY ANCHOR / EXPERIENCE]:\n"${experienceContext}"\n\nIMPORTANT: Start the post with this experience. Do not write a generic intro.\n\n`;
     }
-
     if (knowledgeContext) {
       prompt += `[Reference Knowledge]:\n${knowledgeContext}\n\n`;
     }
-
-    // Auto-detect long input topic -> Trigger condensation mode
-    // This allows the Editor to act as OSMU when users paste long text.
+    // OSMU Extraction Trigger
     if (topic.length > 300) {
        prompt += `
        [CRITICAL: RAW CONTENT DETECTED]
@@ -451,9 +447,86 @@ export const generateContent = async (
     }
   }
 
-  // --- ADAPTIVE THINKING LOGIC ---
-  // Deep Thinking (2048 tokens) for long-form/complex logic
-  // Fast Mode (0 tokens) for short-form/instant vibes to improve speed
+  // --- ACE MODE: Agentic Contrastive Elicitation ---
+  if (isAceMode) {
+    // STEP 1: Generator (Drafting)
+    if (onProgress) onProgress("Agent: Writer (Drafting)...");
+    
+    const draftResponse = await ai.models.generateContent({
+      model: 'gemini-2.5-flash', // Fast for drafting
+      contents: prompt,
+      config: {
+        systemInstruction: getBaseInstruction(),
+        temperature: 0.8
+      }
+    });
+    const draftText = draftResponse.text || "";
+
+    // STEP 2: Contraster (Critique)
+    if (onProgress) onProgress("Agent: Critic (Reviewing)...");
+    
+    const critiquePrompt = `
+      You are the "Contraster" - a ruthless literary critic.
+      Your job is to compare the following [Draft] against the [User DNA] and identify "AI Hallucinations" (generic tropes, boring rhythm, lack of specific quirks).
+      
+      [User DNA]:
+      ${dnaContext}
+
+      [Draft]:
+      ${draftText}
+
+      [Task]:
+      List 3-5 specific bullet points where the draft fails to sound like the user.
+      Focus on: Sentence Breathing, specific Sentence Endings, and "Human Quirks" defined in DNA.
+      Be extremely critical.
+    `;
+
+    const critiqueResponse = await ai.models.generateContent({
+      model: 'gemini-3-pro-preview', // High reasoning for critique
+      contents: critiquePrompt,
+      config: {
+        temperature: 0.2
+      }
+    });
+    const critiqueText = critiqueResponse.text || "No critique generated.";
+
+    // STEP 3: Elicitor (Refining)
+    if (onProgress) onProgress("Agent: Editor (Refining)...");
+    
+    const elicitorPrompt = `
+      You are the "Elicitor" - a master editor.
+      Rewrite the following [Draft] entirely, based on the [Critique] to perfectly match the [User DNA].
+      
+      [Critique]:
+      ${critiqueText}
+      
+      [Draft]:
+      ${draftText}
+      
+      [Final Task]:
+      Output ONLY the rewritten final content. Do not output the critique.
+      Ensure maximum "Burstiness" and apply the specific quirks mentioned in the critique.
+    `;
+
+    const streamResponse = await ai.models.generateContentStream({
+      model: 'gemini-3-pro-preview',
+      contents: elicitorPrompt,
+      config: {
+        systemInstruction: getBaseInstruction(), // Re-inject base context
+        temperature: 0.7,
+        thinkingConfig: { thinkingBudget: 2048 } // Deep thinking for final polish
+      }
+    });
+
+    for await (const chunk of streamResponse) {
+      if (chunk.text) {
+        onStream(chunk.text);
+      }
+    }
+    return;
+  }
+
+  // --- STANDARD MODE (Legacy) ---
   let thinkingBudget = 0;
   if ([
     ContentType.BLOG,
@@ -470,8 +543,8 @@ export const generateContent = async (
     model: 'gemini-3-pro-preview',
     contents: prompt,
     config: {
-      systemInstruction: systemInstruction,
-      temperature: 0.7, // Reduced for Thinking mode to rely on reasoning
+      systemInstruction: getBaseInstruction(),
+      temperature: 0.7,
       topK: 40,
       thinkingConfig: thinkingBudget > 0 ? { thinkingBudget } : undefined
     }
