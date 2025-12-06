@@ -53,6 +53,7 @@ function AppContent() {
   
   // Data State
   const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
+  const [isProfilesLoading, setIsProfilesLoading] = useState(true); // New Loading State
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [sources, setSources] = useState<SourceMaterial[]>([]);
   const [history, setHistory] = useState<GeneratedContent[]>([]);
@@ -113,20 +114,23 @@ function AppContent() {
   // Initialize Data
   useEffect(() => {
     if (user) {
+      setIsProfilesLoading(true);
       // CRITICAL: Fetch Profiles FIRST (Fastest & Most Important)
-      // We decouple the fetches so that a slow Sources/History load doesn't block the UI
-      fetchProfiles(user.id).then(pData => {
-        setProfiles(pData);
-        // Auto-select first profile logic
-        if (pData.length > 0 && !activeProfileId) {
-           const savedId = localStorage.getItem(`last_profile_${user.id}`);
-           if (savedId && pData.find(p => p.id === savedId)) {
-             setActiveProfileId(savedId);
-           } else {
-             setActiveProfileId(pData[0].id!);
-           }
-        }
-      }).catch(err => console.error("Profile Fetch Error:", err));
+      fetchProfiles(user.id)
+        .then(pData => {
+          setProfiles(pData);
+          // Auto-select first profile logic
+          if (pData.length > 0 && !activeProfileId) {
+             const savedId = localStorage.getItem(`last_profile_${user.id}`);
+             if (savedId && pData.find(p => p.id === savedId)) {
+               setActiveProfileId(savedId);
+             } else {
+               setActiveProfileId(pData[0].id!);
+             }
+          }
+        })
+        .catch(err => console.error("Profile Fetch Error:", err))
+        .finally(() => setIsProfilesLoading(false));
 
       // Fetch Sources (Heavier)
       fetchSources(user.id).then(sData => {
@@ -144,6 +148,7 @@ function AppContent() {
       setProfiles([]);
       setSources([]);
       setHistory([]);
+      setIsProfilesLoading(false);
     }
   }, [user]);
 
@@ -501,6 +506,7 @@ function AppContent() {
                        onAddProfile={handleAddProfile}
                        isMobile={isMobile}
                        profiles={profiles}
+                       isProfilesLoading={isProfilesLoading} // Passed loading state
                     />
                   } />
                   <Route path="sources" element={
@@ -586,6 +592,7 @@ function AppContent() {
             <TutorialOverlay
                isOpen={isTutorialOpen}
                onClose={() => setIsTutorialOpen(false)}
+               onRequestOpenSidebar={() => setIsSidebarOpen(true)} // Handle sidebar opening for tutorial
             />
 
             <FeedbackModal

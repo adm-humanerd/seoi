@@ -1,4 +1,5 @@
 
+
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -22,6 +23,7 @@ interface DashboardHomeProps {
   onAddProfile?: () => void;
   isMobile?: boolean;
   profiles?: DigitalTwinProfile[];
+  isProfilesLoading?: boolean; // New Prop
 }
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({ 
@@ -31,7 +33,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
    onProfileChange,
    onAddProfile,
    isMobile,
-   profiles = []
+   profiles = [],
+   isProfilesLoading = false
 }) => {
    const navigate = useNavigate();
    const [showMobileProfileSwitcher, setShowMobileProfileSwitcher] = useState(false);
@@ -93,6 +96,45 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           } 
       });
    };
+
+   // Render Skeleton when loading
+   if (isProfilesLoading) {
+      return (
+         <div className="h-full bg-white relative overflow-y-auto custom-scrollbar">
+            <div className={`w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col gap-8 ${isMobile ? 'pb-8' : ''}`}>
+               {/* 1. Identity Passport Skeleton */}
+               <div className="bg-white border border-slate-100 rounded-[1.5rem] p-6 h-64 animate-pulse shadow-sm flex flex-col justify-center gap-4">
+                  <div className="flex gap-4 items-center">
+                     <div className="w-20 h-20 bg-slate-100 rounded-[1.2rem]"></div>
+                     <div className="flex-1 space-y-3">
+                        <div className="h-4 bg-slate-100 w-32 rounded"></div>
+                        <div className="h-8 bg-slate-100 w-64 rounded"></div>
+                     </div>
+                  </div>
+                  <div className="h-4 bg-slate-100 w-full max-w-md rounded mt-2"></div>
+               </div>
+
+               {/* 2. Bottom Grid Skeleton */}
+               <div className={`grid gap-8 ${isMobile ? 'grid-cols-1 gap-10' : 'grid-cols-1 lg:grid-cols-2'}`}>
+                  {/* Left Skeleton */}
+                  <div className="space-y-4">
+                     <div className="h-6 bg-slate-100 w-40 rounded"></div>
+                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
+                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
+                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
+                  </div>
+                  {/* Right Skeleton */}
+                  <div className="space-y-4">
+                     <div className="h-6 bg-slate-100 w-40 rounded"></div>
+                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
+                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
+                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      );
+   }
 
    return (
       <div className="h-full flex flex-col overflow-y-auto custom-scrollbar bg-white relative">

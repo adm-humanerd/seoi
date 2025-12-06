@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -98,9 +99,10 @@ const STEPS: TutorialStep[] = [
 interface TutorialOverlayProps {
   isOpen: boolean;
   onClose: () => void;
+  onRequestOpenSidebar?: () => void; // Function to force open sidebar on mobile
 }
 
-export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClose }) => {
+export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClose, onRequestOpenSidebar }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -116,6 +118,9 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     }
   }, [isOpen]);
 
+  // Normalize path for robust comparison (remove trailing slashes)
+  const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/';
+
   // 1. Auto-Advance on Route Change
   useEffect(() => {
     if (!isOpen) return;
@@ -124,11 +129,9 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     const nextStep = STEPS[currentStepIndex + 1];
 
     // If we are on a 'navigate' step, and the location matches the NEXT step's path, advance.
-    if (currentStep.actionType === 'navigate' && nextStep && location.pathname === nextStep.path) {
+    if (currentStep.actionType === 'navigate' && nextStep && normalizePath(location.pathname) === normalizePath(nextStep.path || '')) {
       setCurrentStepIndex(prev => prev + 1);
     }
-    // Safety check: If current step expects a path but we are not there (and it's not a nav step), maybe we drifted?
-    // For now, strict linearity is enforced by the user's clicks.
   }, [location.pathname, currentStepIndex, isOpen]);
 
 
@@ -140,13 +143,9 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     
     const currentStep = STEPS[currentStepIndex];
     
-    // Check if we are on the correct page for this step (unless it's a welcome step)
-    // If not on correct page, we don't show rect (or we could show a modal saying 'Go to X')
-    if (currentStep.path && currentStep.path !== location.pathname && currentStep.targetId !== 'welcome') {
-       // Allow tolerance for root path vs /app
-       if (currentStep.path === '/app' && location.pathname === '/app/') {
-         // ok
-       } else {
+    // Path Check with Normalization
+    if (currentStep.path && currentStep.targetId !== 'welcome') {
+       if (normalizePath(currentStep.path) !== normalizePath(location.pathname)) {
          setTargetRect(null);
          return;
        }
@@ -158,6 +157,14 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     }
 
     const el = document.getElementById(currentStep.targetId);
+    
+    // Sidebar Logic: If element is missing and it's a sidebar item, try opening sidebar
+    if (!el && (currentStep.targetId.startsWith('nav-') || currentStep.targetId.startsWith('sidebar-'))) {
+       if (onRequestOpenSidebar && window.innerWidth < 1024) {
+          onRequestOpenSidebar();
+       }
+    }
+
     if (el) {
       const rect = el.getBoundingClientRect();
       const isInViewport = (
@@ -171,21 +178,26 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
       }
 
+      // Check visibility
       if (rect.width > 0 && rect.height > 0) {
          setTargetRect(rect);
       } else {
+         // If width is 0, it might be hidden in mobile sidebar
+         if (onRequestOpenSidebar && window.innerWidth < 1024) {
+            onRequestOpenSidebar();
+         }
          setTargetRect(null); 
       }
     } else {
       setTargetRect(null);
     }
-  }, [currentStepIndex, isOpen, location.pathname]);
+  }, [currentStepIndex, isOpen, location.pathname, onRequestOpenSidebar]);
 
   // Loop to update rect (handles layout shifts)
   useEffect(() => {
     if (!isOpen) return;
     updateTargetRect();
-    const intervalId = setInterval(updateTargetRect, 200); 
+    const intervalId = setInterval(updateTargetRect, 250); 
     window.addEventListener('resize', updateTargetRect);
     window.addEventListener('scroll', updateTargetRect, true); 
 
@@ -202,7 +214,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
       const currentStep = STEPS[currentStepIndex];
       const nextStep = STEPS[currentStepIndex + 1];
       
-      if (currentStep.actionType === 'navigate' && nextStep?.path && location.pathname !== nextStep.path) {
+      if (currentStep.actionType === 'navigate' && nextStep?.path && normalizePath(location.pathname) !== normalizePath(nextStep.path)) {
          navigate(nextStep.path);
          // The useEffect will pick up the route change and advance index
       } else {
@@ -217,7 +229,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     if (currentStepIndex > 0) {
        const prevStep = STEPS[currentStepIndex - 1];
        // If going back requires routing
-       if (prevStep.path && location.pathname !== prevStep.path) {
+       if (prevStep.path && normalizePath(location.pathname) !== normalizePath(prevStep.path)) {
           navigate(prevStep.path);
        }
        setCurrentStepIndex(prev => prev - 1);
@@ -263,15 +275,25 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ isOpen, onClos
     const gap = 20;
     const tooltipWidth = 320;
     const preferred = currentStep.position || 'right';
+    const docWidth = document.documentElement.clientWidth;
+    const docHeight = document.documentElement.clientHeight;
     
+    // Basic positioning logic with edge detection fallback
     if (preferred === 'right') {
-       tooltipStyle = { position: 'fixed', top: targetRect.top, left: targetRect.right + gap, width: tooltipWidth, zIndex: 102 };
+       if (targetRect.right + gap + tooltipWidth > docWidth) {
+          // Flip to left or bottom if no space on right
+          tooltipStyle = { position: 'fixed', top: targetRect.bottom + gap, left: targetRect.left, width: tooltipWidth, zIndex: 102 };
+       } else {
+          tooltipStyle = { position: 'fixed', top: targetRect.top, left: targetRect.right + gap, width: tooltipWidth, zIndex: 102 };
+       }
     } else if (preferred === 'bottom') {
        tooltipStyle = { position: 'fixed', top: targetRect.bottom + gap, left: targetRect.left + (targetRect.width / 2) - (tooltipWidth / 2), width: tooltipWidth, zIndex: 102 };
     } else if (preferred === 'top') {
-       tooltipStyle = { position: 'fixed', bottom: window.innerHeight - targetRect.top + gap, left: targetRect.left + (targetRect.width / 2) - (tooltipWidth / 2), width: tooltipWidth, zIndex: 102 };
+       tooltipStyle = { position: 'fixed', bottom: docHeight - targetRect.top + gap, left: targetRect.left + (targetRect.width / 2) - (tooltipWidth / 2), width: tooltipWidth, zIndex: 102 };
     } else if (preferred === 'left') {
-       tooltipStyle = { position: 'fixed', top: targetRect.top, right: window.innerWidth - targetRect.left + gap, width: tooltipWidth, zIndex: 102 };
+       tooltipStyle = { position: 'fixed', top: targetRect.top, right: docWidth - targetRect.left + gap, width: tooltipWidth, zIndex: 102 };
+    } else if (preferred === 'center') {
+       tooltipStyle = { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 102, maxWidth: '420px', width: '90%' };
     }
   }
 
