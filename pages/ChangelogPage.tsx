@@ -21,7 +21,7 @@ interface Release {
 const RELEASES: Release[] = [
   {
     version: '1.4.0',
-    date: '2026-01-10',
+    date: '2025-12-7',
     title: 'Deep Refine (ACE Mode) Engine',
     description: '단순 생성을 넘어선 비평과 수정을 거치는 에이전트 시스템(Agentic Workflow)이 도입되었습니다.',
     changes: [
