@@ -20,11 +20,11 @@ export const FeaturesPage: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-50 text-slate-500 font-bold text-xs mb-8 border border-slate-200">
              Technical Deep Dive
           </div>
-          <h1 className="text-5xl md:text-7xl font-extrabold text-brand-black mb-8 leading-[1.1]">
+          <h1 className="fluid-h1 font-extrabold text-brand-black mb-8 leading-[1.1] text-balance keep-all">
             기술로 구현된<br/>
             <span className="text-brand-sage">디지털 불완전성(Imperfection)</span>
           </h1>
-          <p className="text-xl md:text-2xl text-slate-600 max-w-3xl mx-auto mb-12 leading-relaxed">
+          <p className="fluid-lead text-slate-600 max-w-3xl mx-auto mb-12 leading-relaxed text-balance keep-all">
             사람의 글은 완벽하지 않습니다. 그 '결함'이 바로 인간다움의 증거입니다.<br className="hidden md:block"/>
             SEO-i는 고차원 벡터 공간에서 당신만의 <strong>언어적 지문(Linguistic Fingerprint)</strong>을 찾아냅니다.
           </p>
@@ -88,11 +88,11 @@ export const FeaturesPage: React.FC = () => {
             
             <div className="order-1 md:order-2">
               <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
-              <h2 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6 leading-tight">
+              <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
                 Stochastic Variance Engine<br/>
                 (확률적 변칙 엔진)
               </h2>
-              <p className="text-slate-600 text-lg leading-relaxed mb-8">
+              <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all">
                 SEO-i는 텍스트 생성 과정에서 <strong className="text-brand-black">Temperature(창의성)</strong>와 <strong className="text-brand-black">Top-K(단어 선택 범위)</strong> 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
               </p>
               <ul className="space-y-6">
@@ -100,14 +100,14 @@ export const FeaturesPage: React.FC = () => {
                   <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
                   <div>
                     <strong className="block text-xl text-slate-800 mb-1">Burstiness Tuning (문장 호흡 제어)</strong>
-                    <span className="text-slate-600">단문과 장문을 불규칙하게 교차 배치하여 기계적인 리듬을 파괴합니다.</span>
+                    <span className="text-slate-600 keep-all">단문과 장문을 불규칙하게 교차 배치하여 기계적인 리듬을 파괴합니다.</span>
                   </div>
                 </li>
                 <li className="flex items-start gap-4">
                   <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
                   <div>
                     <strong className="block text-xl text-slate-800 mb-1">Entropy Injection (엔트로피 주입)</strong>
-                    <span className="text-slate-600">가장 확률 높은 단어가 아닌, 당신이 자주 쓰는 '의외의 단어'를 선택하도록 유도합니다.</span>
+                    <span className="text-slate-600 keep-all">가장 확률 높은 단어가 아닌, 당신이 자주 쓰는 '의외의 단어'를 선택하도록 유도합니다.</span>
                   </div>
                 </li>
               </ul>
@@ -120,11 +120,11 @@ export const FeaturesPage: React.FC = () => {
           <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-20 items-center">
             <div>
               <div className="inline-block px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-6 font-mono border border-blue-200">Technology 02</div>
-              <h2 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6 leading-tight">
+              <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
                 Contextual Anchoring<br/>
                 (맥락 앵커링)
               </h2>
-              <p className="text-slate-600 text-lg leading-relaxed mb-8">
+              <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all">
                 일반적인 프롬프트 엔지니어링은 AI에게 '역할'만 부여합니다. <br/>
                 SEO-i는 <strong className="text-brand-black">Hard Constraint(강제 제약 조건)</strong>를 통해 사용자의 구체적 경험(Episode)을 생성 과정의 최상위 우선순위(Anchor)로 고정합니다.
               </p>
@@ -176,10 +176,10 @@ export const FeaturesPage: React.FC = () => {
           <div className="max-w-7xl mx-auto px-6">
             <div className="text-center mb-20">
                <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">Technology 03</div>
-               <h2 className="text-4xl md:text-5xl font-extrabold mb-6">
+               <h2 className="fluid-h2 font-extrabold mb-6">
                  Adaptive Format Transformation
                </h2>
-               <p className="text-slate-300 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+               <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all">
                  OSMU(One Source Multi Use)를 위한 지능형 포맷 변환 알고리즘.<br/>
                  Core Message는 유지하되, 플랫폼별 최적의 구조로 <strong className="text-white">재배열(Rearrange)</strong>합니다.
                </p>
@@ -205,7 +205,7 @@ export const FeaturesPage: React.FC = () => {
         {/* Replaced Section: The Workflow Integration (Instead of System Specs) */}
         <section className="py-32 bg-white border-b border-slate-100">
            <div className="max-w-5xl mx-auto px-6">
-              <h2 className="text-3xl md:text-4xl font-extrabold text-brand-black mb-16 text-center">
+              <h2 className="fluid-h2 font-extrabold text-brand-black mb-16 text-center text-balance keep-all">
                  From Draft to Masterpiece: <span className="text-brand-sage">The Workflow</span>
               </h2>
               
@@ -222,7 +222,7 @@ export const FeaturesPage: React.FC = () => {
                        </div>
                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 01</div>
                        <h3 className="text-xl font-bold text-brand-black mb-3">Capture & Archive</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed">
+                       <p className="text-sm text-slate-600 leading-relaxed keep-all">
                           평소에 쓰는 글, 보고서, 메모를 '지식 베이스'에 던져두세요. PDF, Word, URL 무엇이든 상관없습니다.
                        </p>
                     </div>
@@ -234,7 +234,7 @@ export const FeaturesPage: React.FC = () => {
                        </div>
                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-sage text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">Step 02</div>
                        <h3 className="text-xl font-bold text-brand-black mb-3">Decode DNA</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed">
+                       <p className="text-sm text-slate-600 leading-relaxed keep-all">
                           단 한번의 클릭으로 당신의 문체, 습관, 지식을 분석하여 '디지털 트윈' 프로필을 생성합니다.
                        </p>
                     </div>
@@ -246,7 +246,7 @@ export const FeaturesPage: React.FC = () => {
                        </div>
                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 03</div>
                        <h3 className="text-xl font-bold text-brand-black mb-3">Generate & Edit</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed">
+                       <p className="text-sm text-slate-600 leading-relaxed keep-all">
                           주제만 입력하면 초안이 완성됩니다. 에디터에서 다듬고, 인스타/링크드인으로 즉시 변환하세요.
                        </p>
                     </div>
@@ -264,17 +264,17 @@ export const FeaturesPage: React.FC = () => {
                  <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className="text-3xl mb-4">🔒</div>
                     <h3 className="font-bold text-lg mb-2">Zero Data Training</h3>
-                    <p className="text-sm text-slate-500">입력하신 모든 데이터는 AI 학습에 절대 사용되지 않습니다. (API Privacy Policy 준수)</p>
+                    <p className="text-sm text-slate-500 keep-all">입력하신 모든 데이터는 AI 학습에 절대 사용되지 않습니다. (API Privacy Policy 준수)</p>
                  </div>
                  <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className="text-3xl mb-4">🔑</div>
                     <h3 className="font-bold text-lg mb-2">Local Key Storage</h3>
-                    <p className="text-sm text-slate-500">API Key는 브라우저 로컬 스토리지에 암호화되어 저장되며 서버로 전송되지 않습니다.</p>
+                    <p className="text-sm text-slate-500 keep-all">API Key는 브라우저 로컬 스토리지에 암호화되어 저장되며 서버로 전송되지 않습니다.</p>
                  </div>
                  <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
                     <div className="text-3xl mb-4">🗑️</div>
                     <h3 className="font-bold text-lg mb-2">Auto Wipe Policy</h3>
-                    <p className="text-sm text-slate-500">구독 만료 후 일정 기간(7일 유예)이 지나면 모든 사용자 데이터는 영구 삭제됩니다.</p>
+                    <p className="text-sm text-slate-500 keep-all">구독 만료 후 일정 기간(7일 유예)이 지나면 모든 사용자 데이터는 영구 삭제됩니다.</p>
                  </div>
               </div>
            </div>
@@ -282,11 +282,11 @@ export const FeaturesPage: React.FC = () => {
 
         {/* CTA Section */}
         <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
-          <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-8 leading-tight">
+          <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all">
             기술적으로 가장 완벽한,<br/>
             가장 인간적인 글쓰기.
           </h2>
-          <p className="text-slate-600 mb-12 text-lg md:text-xl">
+          <p className="text-slate-600 mb-12 fluid-p text-balance keep-all">
             14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4">

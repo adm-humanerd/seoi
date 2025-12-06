@@ -89,6 +89,45 @@
         position: relative !important;
         transition: box-shadow 0.3s ease;
       }
+
+      /* --- Fluid Typography & Korean Optimization --- */
+      
+      /* 1. Korean Word Break Optimization */
+      .keep-all {
+        word-break: keep-all;
+        word-wrap: break-word;
+      }
+
+      /* 2. Headline Balance (Prevents orphans) */
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      /* 3. Fluid Font Sizes (clamp) */
+      /* H1: Hero Titles (Mobile: 2.5rem -> Desktop: 5rem) */
+      .fluid-h1 {
+        font-size: clamp(2.5rem, 5vw + 1rem, 5rem);
+        line-height: 1.1;
+      }
+      
+      /* H2: Section Titles (Mobile: 2rem -> Desktop: 3.5rem) */
+      .fluid-h2 {
+        font-size: clamp(2rem, 4vw + 1rem, 3.5rem);
+        line-height: 1.2;
+      }
+
+      /* P: Body Text (Mobile: 1rem -> Desktop: 1.25rem) */
+      .fluid-p {
+        font-size: clamp(1rem, 2vw, 1.25rem);
+        line-height: 1.6;
+      }
+      
+      /* P-Large: Subtitles/Lead (Mobile: 1.125rem -> Desktop: 1.5rem) */
+      .fluid-lead {
+        font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+        line-height: 1.5;
+      }
+
     </style>
     
     <!-- Updated to Paddle V2 -->

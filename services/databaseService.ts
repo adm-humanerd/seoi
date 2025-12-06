@@ -177,12 +177,11 @@ export const syncMissingSizes = async (userId: string, sources: SourceMaterial[]
 
   console.log(`[Sync] Found ${missingSources.length} sources with missing size info. Syncing...`);
 
-  // 2. Fetch content AND metadata for these sources
-  // CRITICAL FIX: Must select 'metadata' to preserve existing fields like 'profileId'
+  // 2. Fetch content for these sources
   const ids = missingSources.map(s => s.id);
   const { data, error } = await supabase
     .from('sources')
-    .select('id, content, metadata')
+    .select('id, content')
     .in('id', ids);
 
   if (error || !data) {
@@ -192,13 +191,11 @@ export const syncMissingSizes = async (userId: string, sources: SourceMaterial[]
 
   // 3. Calculate sizes and update DB
   const updates = data.map(async (item: any) => {
-    const size = new Blob([item.content || ""]).size;
+    const size = new Blob([item.content]).size;
     const source = sources.find(s => s.id === item.id);
     
     if (source) {
-      // Merge with existing metadata from DB to be safe
-      const currentMetadata = item.metadata || {};
-      const newMetadata = { ...currentMetadata, size: size };
+      const newMetadata = { ...source.metadata, size: size };
       
       // Update DB
       await supabase
@@ -206,7 +203,7 @@ export const syncMissingSizes = async (userId: string, sources: SourceMaterial[]
         .update({ metadata: newMetadata })
         .eq('id', item.id);
       
-      // Update Local Object Reference
+      // Update Local Object
       source.metadata = newMetadata;
     }
   });
@@ -214,7 +211,7 @@ export const syncMissingSizes = async (userId: string, sources: SourceMaterial[]
   await Promise.all(updates);
   console.log(`[Sync] Updated sizes for ${updates.length} items.`);
   
-  // Return shallow copy to trigger React re-render
+  // Return the fully updated source list (clone to trigger re-render)
   return [...sources];
 };
 

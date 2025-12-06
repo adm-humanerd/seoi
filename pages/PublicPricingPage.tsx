@@ -59,11 +59,11 @@ export const PublicPricingPage: React.FC = () => {
       <main>
         {/* Hero Section */}
         <section className="pt-20 pb-12 px-6 text-center max-w-4xl mx-auto">
-          <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6 leading-tight">
+          <h1 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
             단순한 가격 정책,<br/>
             <span className="text-brand-sage">Digital Twin 개수</span>만 선택하세요.
           </h1>
-          <p className="text-xl text-slate-600 mb-8 leading-relaxed">
+          <p className="fluid-p text-slate-600 mb-8 leading-relaxed text-balance keep-all">
             모든 플랜에서 기능 차별 없이, <strong>모든 기능을 동일하게</strong> 제공합니다.<br/>
             나에게 필요한 페르소나(Digital Twin) 개수만 고민하세요.
           </p>
@@ -101,7 +101,7 @@ export const PublicPricingPage: React.FC = () => {
                   {billingCycle === 'ANNUAL' && (
                      <div className="text-xs text-brand-red font-bold mt-1">연간 190,800원 결제</div>
                   )}
-                  <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                  <p className="text-sm text-slate-500 mt-2 min-h-[40px] keep-all">
                      나만의 문체를 완성하고 싶은<br/>개인 사용자를 위한 플랜
                   </p>
                </div>
@@ -157,7 +157,7 @@ export const PublicPricingPage: React.FC = () => {
                   {billingCycle === 'ANNUAL' && (
                      <div className="text-xs text-brand-sage font-bold mt-1">연간 374,400원 결제</div>
                   )}
-                  <p className="text-sm text-slate-300 mt-2 min-h-[40px]">
+                  <p className="text-sm text-slate-300 mt-2 min-h-[40px] keep-all">
                      다양한 페르소나가 필요한<br/>프리랜서 및 전문가를 위한 플랜
                   </p>
                </div>
@@ -216,7 +216,7 @@ export const PublicPricingPage: React.FC = () => {
                   {billingCycle === 'ANNUAL' && (
                      <div className="text-xs text-brand-red font-bold mt-1">연간 950,400원 결제</div>
                   )}
-                  <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                  <p className="text-sm text-slate-500 mt-2 min-h-[40px] keep-all">
                      팀 협업과 자동화가 필요한<br/>에이전시 및 스타트업
                   </p>
                </div>
@@ -272,7 +272,7 @@ export const PublicPricingPage: React.FC = () => {
                   {billingCycle === 'ANNUAL' && (
                      <div className="text-xs text-transparent mt-1 select-none">Spacer</div>
                   )}
-                  <p className="text-sm text-slate-500 mt-2 min-h-[40px]">
+                  <p className="text-sm text-slate-500 mt-2 min-h-[40px] keep-all">
                      대규모 도입 및 보안이 중요한<br/>기업 고객
                   </p>
                </div>

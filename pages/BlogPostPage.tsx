@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -134,7 +133,8 @@ export const BlogPostPage: React.FC = () => {
                </span>
             </div>
 
-            <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-4 leading-tight">
+            {/* Title with Text Balance */}
+            <h1 className="fluid-h2 font-extrabold text-brand-black mb-4 leading-tight text-balance keep-all">
               {post.title}
             </h1>
             <time className="text-slate-400 text-sm">
@@ -143,7 +143,7 @@ export const BlogPostPage: React.FC = () => {
           </div>
 
           {/* Render Sanitized HTML */}
-          <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl prose-img:shadow-lg prose-headings:text-brand-black">
+          <div className="prose prose-lg prose-slate max-w-none hover:prose-a:text-brand-sage prose-img:rounded-xl prose-img:shadow-lg prose-headings:text-brand-black keep-all">
             {parse(sanitizedContent)}
           </div>
         </article>
@@ -151,7 +151,7 @@ export const BlogPostPage: React.FC = () => {
         <div className="max-w-3xl mx-auto px-6 pb-20 border-t border-slate-100 pt-10">
           <div className="bg-brand-light/30 rounded-2xl p-8 text-center">
             <h3 className="text-xl font-bold mb-3">나만의 콘텐츠를 만들고 싶으신가요?</h3>
-            <p className="text-slate-600 mb-6">SEO-i와 함께 당신의 문체로 글을 작성해보세요.</p>
+            <p className="text-slate-600 mb-6 keep-all">SEO-i와 함께 당신의 문체로 글을 작성해보세요.</p>
             <Link to="/login" className="inline-block px-6 py-3 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-colors">
               무료로 시작하기
             </Link>

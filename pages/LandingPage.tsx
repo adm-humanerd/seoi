@@ -121,7 +121,8 @@ export const LandingPage: React.FC = () => {
               Human Touch Engine™ v2.0 Logic Updated
             </div>
             
-            <h1 className="text-5xl md:text-8xl font-extrabold text-brand-black tracking-tight mb-8 leading-[1.1] animate-[slideIn_0.5s_ease-out]">
+            {/* Fluid H1 & Keep-All */}
+            <h1 className="fluid-h1 font-extrabold text-brand-black tracking-tight mb-8 animate-[slideIn_0.5s_ease-out] text-balance keep-all">
               AI의 한계,<br/>
               <span className="text-brand-sage inline-block relative">
                 '평균으로의 회귀'
@@ -131,8 +132,9 @@ export const LandingPage: React.FC = () => {
               기술로 극복하다.
             </h1>
             
-            <p className="text-xl md:text-2xl text-slate-700 max-w-3xl mx-auto mb-12 leading-relaxed font-medium text-balance animate-[slideIn_0.6s_ease-out] delay-100">
-              기존 LLM은 확률적으로 가장 안전한 단어만 선택합니다.<br/>
+            {/* Fluid P & Keep-All */}
+            <p className="fluid-lead text-slate-700 max-w-3xl mx-auto mb-12 text-balance keep-all animate-[slideIn_0.6s_ease-out] delay-100">
+              기존 LLM은 확률적으로 가장 안전한 단어만 선택합니다.<br className="hidden md:block"/>
               SEO-i는 <strong>확률적 변칙(Stochastic Variance)</strong> 알고리즘을 통해<br className="hidden md:block"/>
               당신만의 고유한 '불완전함'을 완벽하게 복제합니다.
             </p>
@@ -140,7 +142,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20 animate-[slideIn_0.7s_ease-out] delay-200">
               <Link 
                 to="/login"
-                className="px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-2xl hover:shadow-brand-sage/20 hover:-translate-y-1 w-full sm:w-auto flex items-center justify-center gap-2 group"
+                className="px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-2xl hover:shadow-brand-sage/20 hover:-translate-y-1 w-full sm:w-auto flex items-center justify-center gap-2 group keep-all"
               >
                 내 문체 데이터 무료 분석하기
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -168,21 +170,23 @@ export const LandingPage: React.FC = () => {
                     <div className="inline-block px-3 py-1 bg-red-50 text-red-500 rounded-full text-xs font-bold mb-6 border border-red-100">
                        The Cognitive Gap
                     </div>
-                    <h2 className="text-4xl md:text-6xl font-extrabold mb-8 leading-tight text-brand-black">
+                    {/* Fluid H2 */}
+                    <h2 className="fluid-h2 font-extrabold mb-8 text-brand-black text-balance keep-all">
                        왜 AI가 쓴 글은<br/>
                        <span className="text-slate-400 decoration-slate-300 underline underline-offset-8">읽다가 멈추게 될까요?</span>
                     </h2>
-                    <p className="text-slate-600 text-lg mb-6 leading-relaxed">
+                    {/* Fluid P */}
+                    <p className="fluid-p text-slate-600 mb-6 keep-all">
                        뇌과학적으로 인간은 <strong>'예측 불가능성(Unpredictability)'</strong>에서 재미를 느낍니다.
                        하지만 AI는 다음 단어를 예측할 때 항상 <strong>확률값이 가장 높은(가장 뻔한) 단어</strong>를 선택하도록 설계되었습니다.
                     </p>
-                    <p className="text-slate-600 text-lg mb-8 leading-relaxed">
+                    <p className="fluid-p text-slate-600 mb-8 keep-all">
                        문법은 완벽하지만 영혼이 없는 이유, 바로 <strong>'낮은 엔트로피(Low Entropy)'</strong> 때문입니다.
                        우리는 이 문제를 해결하기 위해 '의도된 결함'을 설계했습니다.
                     </p>
                  </div>
                  
-                 {/* Visual: Dopamine Curve Graph (Updated) */}
+                 {/* Visual: Dopamine Curve Graph */}
                  <div className="flex-1 relative w-full max-w-lg">
                     <div className="aspect-[4/3] bg-[#1A1D21] rounded-3xl border border-white/10 shadow-2xl p-8 relative overflow-hidden flex flex-col justify-end group">
                        
@@ -276,10 +280,10 @@ export const LandingPage: React.FC = () => {
         {/* 3. The Solution: Live Demo (Expanded) */}
         <section className="py-32 bg-white">
            <div className="max-w-7xl mx-auto px-6 text-center mb-20">
-              <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-6">
+              <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 text-balance keep-all">
                  당신의 <span className="text-brand-sage">'말버릇'</span>까지 복제합니다.
               </h2>
-              <p className="text-xl text-slate-500 max-w-2xl mx-auto">
+              <p className="fluid-p text-slate-500 max-w-2xl mx-auto keep-all">
                  단순한 스타일 복사가 아닙니다. 문장의 호흡, 자주 쓰는 접속사, 괄호 사용 습관까지.<br/>
                  SEO-i는 당신을 '디지털 트윈'으로 재구현합니다.
               </p>
@@ -311,7 +315,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                  </div>
                  <div className="space-y-4">
-                    <div className="bg-white p-8 rounded-2xl text-base leading-loose text-slate-600 min-h-[220px] shadow-sm">
+                    <div className="bg-white p-8 rounded-2xl text-base leading-loose text-slate-600 min-h-[220px] shadow-sm keep-all">
                       {showResult ? (
                          currentScenario.generic.text
                       ) : (
@@ -346,7 +350,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                  </div>
                  <div className="space-y-4 relative z-10">
-                    <div className="bg-white/10 p-8 rounded-2xl text-lg leading-loose text-white font-medium border border-white/10 min-h-[220px] whitespace-pre-wrap relative backdrop-blur-sm">
+                    <div className="bg-white/10 p-8 rounded-2xl text-lg leading-loose text-white font-medium border border-white/10 min-h-[220px] whitespace-pre-wrap relative backdrop-blur-sm keep-all">
                        {showResult ? (
                           <>
                              <div className="absolute -left-3 top-8 w-1.5 h-8 bg-brand-sage rounded-r"></div>
@@ -384,11 +388,11 @@ export const LandingPage: React.FC = () => {
                  <div className="inline-block px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs font-bold mb-6 border border-blue-500/30">
                     Key Feature: Story Anchoring
                  </div>
-                 <h2 className="text-4xl md:text-5xl font-extrabold mb-8 leading-tight">
+                 <h2 className="fluid-h2 font-extrabold mb-8 leading-tight text-balance keep-all">
                     "어제 겪은 일"이<br/>
                     <span className="text-blue-400">가장 강력한 훅(Hook)</span>입니다.
                  </h2>
-                 <p className="text-slate-300 text-lg mb-8 leading-relaxed">
+                 <p className="fluid-p text-slate-300 mb-8 keep-all">
                     AI는 일반론을 말하기 좋아합니다.<br/>
                     "운동은 건강에 좋습니다"라고 시작하면 독자는 이탈합니다.<br/>
                     <br/>
@@ -411,7 +415,7 @@ export const LandingPage: React.FC = () => {
                        "어제 헬스장 갔는데 3분 만에 도망쳤어."
                     </div>
                     <div className="flex justify-center">⬇</div>
-                    <div className="bg-slate-900 p-4 rounded-xl border border-slate-700 text-white">
+                    <div className="bg-slate-900 p-4 rounded-xl border border-slate-700 text-white keep-all">
                        <span className="text-green-400">[Generated Hook]</span><br/>
                        "다들 갓생 산다고 난리인데, 솔직히 말할게요. 저 어제 헬스장 끊어놓고 3분 만에 도망쳤습니다..."
                     </div>
@@ -424,10 +428,10 @@ export const LandingPage: React.FC = () => {
         <section className="py-32 bg-white">
            <div className="max-w-7xl mx-auto px-6">
               <div className="text-center mb-20">
-                 <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-6">
+                 <h2 className="fluid-h2 font-extrabold text-brand-black mb-6">
                     3-Stage Generative Pipeline
                  </h2>
-                 <p className="text-slate-500 text-lg">데이터 입력부터 추론까지, 전문적인 프로세스를 거칩니다.</p>
+                 <p className="text-slate-500 text-lg keep-all">데이터 입력부터 추론까지, 전문적인 프로세스를 거칩니다.</p>
               </div>
               
               <div className="grid md:grid-cols-3 gap-8 relative">
@@ -441,7 +445,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Step 1</div>
                     <h3 className="text-2xl font-bold mb-4 text-brand-black">Data Ingestion</h3>
-                    <p className="text-slate-600 text-base leading-relaxed flex-1">
+                    <p className="text-slate-600 text-base leading-relaxed flex-1 keep-all">
                        PDF, 블로그 URL, 카카오톡 대화 등 비정형 텍스트 데이터를 벡터화(Embedding)하여 당신의 '원천 데이터'를 수집합니다.
                     </p>
                  </div>
@@ -453,7 +457,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Step 2</div>
                     <h3 className="text-2xl font-bold mb-4 text-brand-black">Pattern Decoding</h3>
-                    <p className="text-slate-600 text-base leading-relaxed flex-1">
+                    <p className="text-slate-600 text-base leading-relaxed flex-1 keep-all">
                        언어적 지문(Linguistic Fingerprint)을 추출합니다. 어휘 복잡도, 문장 간 연결성, 특이 습관(Quirks)을 분석하여 파라미터화합니다.
                     </p>
                  </div>
@@ -465,7 +469,7 @@ export const LandingPage: React.FC = () => {
                     </div>
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Step 3</div>
                     <h3 className="text-2xl font-bold mb-4 text-brand-black">Variance Injection</h3>
-                    <p className="text-slate-600 text-base leading-relaxed flex-1">
+                    <p className="text-slate-600 text-base leading-relaxed flex-1 keep-all">
                        추론 단계에서 확률 분포를 조정(Entropy Control)하여 AI 특유의 평범함을 제거하고, 사용자의 변칙성을 주입합니다.
                     </p>
                  </div>
@@ -477,10 +481,10 @@ export const LandingPage: React.FC = () => {
         <section className="py-32 bg-brand-light/30 border-t border-slate-200">
            <div className="max-w-7xl mx-auto px-6">
               <div className="text-center mb-16">
-                 <h2 className="text-3xl md:text-5xl font-extrabold text-brand-black mb-6">
+                 <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 text-balance keep-all">
                     하나의 계정, <span className="text-brand-sage">무한한 페르소나</span>
                  </h2>
-                 <p className="text-slate-500 text-lg">
+                 <p className="fluid-p text-slate-500 text-lg keep-all">
                     상황에 맞춰 갈아끼우는 '디지털 가면(Mask)'을 만들어보세요.
                  </p>
               </div>
@@ -495,7 +499,7 @@ export const LandingPage: React.FC = () => {
                     <div key={idx} className="bg-white p-8 rounded-3xl border border-slate-200 hover:border-brand-sage transition-all hover:shadow-lg cursor-default group">
                        <div className="text-4xl mb-4 group-hover:scale-110 transition-transform duration-300">{persona.icon}</div>
                        <h3 className="text-xl font-bold text-brand-black mb-2">{persona.title}</h3>
-                       <p className="text-sm text-slate-500 leading-relaxed">{persona.desc}</p>
+                       <p className="text-sm text-slate-500 leading-relaxed keep-all">{persona.desc}</p>
                     </div>
                  ))}
               </div>
@@ -506,11 +510,11 @@ export const LandingPage: React.FC = () => {
         <section className="py-40 bg-brand-black text-white text-center px-6 relative overflow-hidden">
            <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
            <div className="relative z-10 max-w-4xl mx-auto">
-              <h2 className="text-5xl md:text-7xl font-extrabold mb-10 leading-tight">
+              <h2 className="fluid-h1 font-extrabold mb-10 leading-tight text-balance keep-all">
                  더 이상 백지 앞에서<br/>
                  망설이지 마세요.
               </h2>
-              <p className="text-xl md:text-2xl text-slate-400 mb-16 max-w-2xl mx-auto font-medium">
+              <p className="fluid-p text-slate-400 mb-16 max-w-2xl mx-auto font-medium keep-all">
                  당신의 AI 파트너가 당신의 '데이터'를 장착하고 기다리고 있습니다.
               </p>
               <Link 
