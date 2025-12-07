@@ -23,11 +23,11 @@ export const FeaturesPage: React.FC = () => {
           </div>
           <h1 className="fluid-h1 font-extrabold text-brand-black mb-8 leading-[1.1] text-balance keep-all">
             기술로 구현된<br/>
-            <span className="text-brand-sage">디지털 불완전성(Imperfection)</span>
+            <span className="text-brand-sage">사람 냄새 나는 글쓰기</span>
           </h1>
           <p className="fluid-lead text-slate-600 max-w-3xl mx-auto mb-12 leading-relaxed text-balance keep-all">
-            사람의 글은 완벽하지 않습니다. 그 '결함'이 바로 인간다움의 증거입니다.<br className="hidden md:block"/>
-            SEO-i는 고차원 벡터 공간에서 당신만의 <strong>언어적 지문(Linguistic Fingerprint)</strong>을 찾아냅니다.
+            완벽해서 지루한 AI는 잊으세요.<br className="hidden md:block"/>
+            당신의 말투와 습관을 그대로 담아 <strong>진짜 사람처럼 쓰는 AI</strong>, SEO-i의 핵심 기술입니다.
           </p>
         </section>
 
@@ -73,11 +73,12 @@ export const FeaturesPage: React.FC = () => {
             <div className="order-1 md:order-2">
               <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
               <h2 id="feature-1-title" className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
-                Stochastic Variance Engine<br/>
-                (확률적 변칙 엔진)
+                Human Touch<br/>
+                (사람 냄새 더하기)
               </h2>
               <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all">
-                SEO-i는 텍스트 생성 과정에서 <strong className="text-brand-black">Temperature(창의성)</strong>와 <strong className="text-brand-black">Top-K(단어 선택 범위)</strong> 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
+                기계적인 느낌을 싹 뺐습니다. 때로는 짧게, 때로는 길게.<br/>
+                <strong className="text-brand-black">진짜 사람이 말하는 것처럼</strong> 자연스럽게 씁니다.
               </p>
               
               <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
@@ -86,15 +87,15 @@ export const FeaturesPage: React.FC = () => {
                    <li className="flex items-start gap-4">
                      <div className="w-6 h-6 bg-brand-sage rounded-full flex items-center justify-center text-white text-xs mt-0.5 shadow-md flex-shrink-0">1</div>
                      <div>
-                       <strong className="block text-sm text-slate-800 mb-1">Burstiness Tuning (문장 호흡 제어)</strong>
-                       <span className="text-xs text-slate-500 keep-all leading-relaxed">단문과 장문을 불규칙하게 교차 배치하여 기계적인 리듬을 파괴합니다.</span>
+                       <strong className="block text-sm text-slate-800 mb-1">문장 호흡 조절</strong>
+                       <span className="text-xs text-slate-500 keep-all leading-relaxed">단조로운 패턴을 깨고 짧고 긴 문장을 섞어서 씁니다.</span>
                      </div>
                    </li>
                    <li className="flex items-start gap-4">
                      <div className="w-6 h-6 bg-brand-sage rounded-full flex items-center justify-center text-white text-xs mt-0.5 shadow-md flex-shrink-0">2</div>
                      <div>
-                       <strong className="block text-sm text-slate-800 mb-1">Entropy Injection (엔트로피 주입)</strong>
-                       <span className="text-xs text-slate-500 keep-all leading-relaxed">가장 확률 높은 단어가 아닌, 당신이 자주 쓰는 '의외의 단어'를 선택하도록 유도합니다.</span>
+                       <strong className="block text-sm text-slate-800 mb-1">의외성 한 스푼</strong>
+                       <span className="text-xs text-slate-500 keep-all leading-relaxed">뻔하지 않은 단어를 선택하여 글에 맛을 더합니다.</span>
                      </div>
                    </li>
                  </ul>
@@ -111,12 +112,13 @@ export const FeaturesPage: React.FC = () => {
                <div>
                  <div className="inline-block px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-6 font-mono border border-blue-200">Technology 02</div>
                  <h2 id="feature-2-title" className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
-                   Contextual Anchoring<br/>
-                   (맥락 앵커링)
+                   My Episode<br/>
+                   (내 경험으로 시작하기)
                  </h2>
                  <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all">
-                   일반적인 프롬프트 엔지니어링은 AI에게 '역할'만 부여합니다. <br/>
-                   SEO-i는 <strong className="text-brand-black">Hard Constraint(강제 제약 조건)</strong>를 통해 사용자의 구체적 경험(Episode)을 생성 과정의 최상위 우선순위(Anchor)로 고정합니다.
+                   "운동은 건강에 좋습니다" 같은 지루한 서론은 이제 그만.<br/>
+                   <strong>"어제 헬스장에서 있었던 일인데..."</strong> 처럼
+                   <strong className="text-brand-black">내가 겪은 이야기</strong>로 글을 시작하게 만듭니다.
                  </p>
                  
                  <div className="p-6 bg-white border-l-4 border-blue-500 rounded-r-2xl shadow-sm">
@@ -168,11 +170,12 @@ export const FeaturesPage: React.FC = () => {
             <div className="text-center mb-16">
                <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">Technology 03</div>
                <h2 id="feature-3-title" className="fluid-h2 font-extrabold mb-6">
-                 Adaptive Format Transformation
+                 One Writing, Multi Use<br/>(한 번 써서, 여러 곳에)
                </h2>
                <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all">
-                 OSMU(One Source Multi Use)를 위한 지능형 포맷 변환 알고리즘.<br/>
-                 Core Message는 유지하되, 플랫폼별 최적의 구조로 <strong className="text-white">재배열(Rearrange)</strong>합니다.
+                 블로그에 쓴 글, 인스타에 또 쓰기 귀찮으셨죠?<br/>
+                 버튼 한 번만 누르면, <strong className="text-white">인스타 감성, 링크드인 전문성</strong>에 맞춰<br/>
+                 AI가 알아서 싹- 바꿔줍니다.
                </p>
             </div>
             
@@ -264,8 +267,8 @@ export const FeaturesPage: React.FC = () => {
         {/* CTA Section */}
         <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
           <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all">
-            기술적으로 가장 완벽한,<br/>
-            가장 인간적인 글쓰기.
+            가장 '나다운' 글쓰기,<br/>
+            이제 AI에게 맡겨보세요.
           </h2>
           <p className="text-slate-600 mb-12 fluid-p text-balance keep-all">
             14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.

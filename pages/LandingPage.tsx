@@ -124,20 +124,19 @@ export const LandingPage: React.FC = () => {
             
             {/* Fluid H1 & Keep-All */}
             <h1 className="fluid-h1 font-extrabold text-brand-black tracking-tight mb-8 animate-[slideIn_0.5s_ease-out] text-balance keep-all">
-              AI의 한계,<br/>
+              "누가 봐도 챗GPT네..."<br/>
               <span className="text-brand-sage inline-block relative">
-                '평균으로의 회귀'
+                티 나는 글
                 <svg className="absolute w-full h-4 -bottom-1 left-0 text-brand-sage/20" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 5 Q 50 10 100 5" stroke="currentColor" strokeWidth="8" fill="none" /></svg>
               </span>
-              를<br/>
-              기술로 극복하다.
+              은 이제 그만.
             </h1>
             
             {/* Fluid P & Keep-All */}
             <p className="fluid-lead text-slate-700 max-w-3xl mx-auto mb-12 text-balance keep-all animate-[slideIn_0.6s_ease-out] delay-100">
-              기존 LLM은 확률적으로 가장 안전한 단어만 선택합니다.<br className="hidden md:block"/>
-              SEO-i는 <strong>확률적 변칙(Stochastic Variance)</strong> 알고리즘을 통해<br className="hidden md:block"/>
-              당신만의 고유한 '불완전함'을 완벽하게 복제합니다.
+              AI는 너무 완벽해서 로봇 같습니다.<br className="hidden md:block"/>
+              SEO-i는 <strong>당신의 말투, 습관, 인간적인 매력</strong>까지<br className="hidden md:block"/>
+              그대로 배워서 씁니다.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20 animate-[slideIn_0.7s_ease-out] delay-200 relative z-20">
@@ -145,7 +144,7 @@ export const LandingPage: React.FC = () => {
                 to="/login"
                 className="px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-2xl hover:shadow-brand-sage/20 hover:-translate-y-1 w-full sm:w-auto flex items-center justify-center gap-2 group keep-all"
               >
-                내 문체 데이터 무료 분석하기
+                내 '글쓰기 스타일' 만들기
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </Link>
             </div>
@@ -174,20 +173,20 @@ export const LandingPage: React.FC = () => {
               <div className="flex flex-col md:flex-row gap-16 items-center">
                  <div className="flex-1">
                     <div className="inline-block px-3 py-1 bg-red-50 text-red-500 rounded-full text-xs font-bold mb-6 border border-red-100">
-                       The Cognitive Gap
+                       The Gap
                     </div>
                     {/* Fluid H2 */}
                     <h2 className="fluid-h2 font-extrabold mb-8 text-brand-black text-balance keep-all">
-                       왜 AI가 쓴 글은<br/>
-                       <span className="text-slate-400 decoration-slate-300 underline underline-offset-8">읽다가 멈추게 될까요?</span>
+                       AI가 쓴 글,<br/>
+                       <span className="text-slate-400 decoration-slate-300 underline underline-offset-8">읽다가 조신 적 있나요?</span>
                     </h2>
                     {/* Fluid P */}
                     <p className="fluid-p text-slate-600 mb-6 keep-all">
-                       뇌과학적으로 인간은 <strong>'예측 불가능성(Unpredictability)'</strong>에서 재미를 느낍니다.
-                       하지만 AI는 다음 단어를 예측할 때 항상 <strong>확률값이 가장 높은(가장 뻔한) 단어</strong>를 선택하도록 설계되었습니다.
+                       사람은 <strong>'다음 내용이 궁금할 때'</strong> 글을 계속 읽습니다.
+                       하지만 AI는 늘 <strong>깔끔하게 정돈된 말</strong>만 골라서 하죠.
                     </p>
                     <p className="fluid-p text-slate-600 mb-8 keep-all">
-                       문법은 완벽하지만 영혼이 없는 이유, 바로 <strong>'낮은 엔트로피(Low Entropy)'</strong> 때문입니다.
+                       틀린 말은 없지만, <strong>매력이 없는 이유</strong>입니다.
                        우리는 이 문제를 해결하기 위해 '의도된 결함'을 설계했습니다.
                     </p>
                  </div>
@@ -207,11 +206,11 @@ export const LandingPage: React.FC = () => {
                        {/* Legend */}
                        <div className="absolute top-6 right-6 z-20 flex flex-col gap-2 items-end">
                           <div className="flex items-center gap-2">
-                             <span className="text-[10px] text-slate-400 font-bold uppercase">Generic AI</span>
+                             <span className="text-[10px] text-slate-400 font-bold uppercase">설명문 같은 글</span>
                              <span className="w-8 h-0.5 bg-slate-600"></span>
                           </div>
                           <div className="flex items-center gap-2">
-                             <span className="text-[10px] text-brand-sage font-bold uppercase">SEO-i Human Touch</span>
+                             <span className="text-[10px] text-brand-sage font-bold uppercase">이야기 같은 글</span>
                              <span className="w-8 h-0.5 bg-brand-sage"></span>
                           </div>
                        </div>
@@ -287,11 +286,11 @@ export const LandingPage: React.FC = () => {
         <section className="py-32 bg-white">
            <div className="max-w-7xl mx-auto px-6 text-center mb-20">
               <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 text-balance keep-all">
-                 당신의 <span className="text-brand-sage">'말버릇'</span>까지 복제합니다.
+                 "어? 이거 완전 <span className="text-brand-sage">내 말투인데?</span>"
               </h2>
               <p className="fluid-p text-slate-500 max-w-2xl mx-auto keep-all">
-                 단순한 스타일 복사가 아닙니다. 문장의 호흡, 자주 쓰는 접속사, 괄호 사용 습관까지.<br/>
-                 SEO-i는 당신을 '디지털 트윈'으로 재구현합니다.
+                 "솔직히 말해서", "결국 중요한 건..." 평소 당신이 자주 쓰는 표현과 문장 길이까지.<br/>
+                 가장 '나'답게 쓰는 AI를 만나보세요.
               </p>
            </div>
 
@@ -392,18 +391,16 @@ export const LandingPage: React.FC = () => {
            <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-20 items-center relative z-10">
               <div>
                  <div className="inline-block px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs font-bold mb-6 border border-blue-500/30">
-                    Key Feature: Story Anchoring
+                    Key Feature: My Episode
                  </div>
                  <h2 className="fluid-h2 font-extrabold mb-8 leading-tight text-balance keep-all">
                     "어제 겪은 일"이<br/>
                     <span className="text-blue-400">가장 강력한 훅(Hook)</span>입니다.
                  </h2>
                  <p className="fluid-p text-slate-300 mb-8 keep-all">
-                    AI는 일반론을 말하기 좋아합니다.<br/>
-                    "운동은 건강에 좋습니다"라고 시작하면 독자는 이탈합니다.<br/>
-                    <br/>
-                    SEO-i는 당신이 입력한 <strong>'구체적 경험(Episode)'</strong>을 글의 최상단에 <strong>강제 배치(Hard Constraint)</strong>합니다.<br/>
-                    서론을 생략하고, 당신의 이야기로 즉시 시작하세요.
+                    "운동은 건강에 좋습니다" 같은 지루한 서론은 이제 그만.<br/>
+                    <strong>"어제 헬스장에서 있었던 일인데..."</strong> 처럼
+                    <strong>내가 겪은 이야기</strong>로 글을 시작하게 만듭니다.
                  </p>
               </div>
               
@@ -441,25 +438,26 @@ export const LandingPage: React.FC = () => {
             <div className="order-1 md:order-2">
               <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
               <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
-                Stochastic Variance Engine<br/>
-                (확률적 변칙 엔진)
+                Human Touch<br/>
+                (사람 냄새 더하기)
               </h2>
               <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all">
-                SEO-i는 텍스트 생성 과정에서 <strong className="text-brand-black">Temperature(창의성)</strong>와 <strong className="text-brand-black">Top-K(단어 선택 범위)</strong> 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
+                기계적인 느낌을 싹 뺐습니다. 때로는 짧게, 때로는 길게.<br/>
+                <strong className="text-brand-black">진짜 사람이 말하는 것처럼</strong> 자연스럽게 씁니다.
               </p>
               <ul className="space-y-6">
                 <li className="flex items-start gap-4">
                   <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
                   <div>
-                    <strong className="block text-xl text-slate-800 mb-1">Burstiness Tuning (문장 호흡 제어)</strong>
-                    <span className="text-slate-600 keep-all">단문과 장문을 불규칙하게 교차 배치하여 기계적인 리듬을 파괴합니다.</span>
+                    <strong className="block text-xl text-slate-800 mb-1">문장 호흡 조절</strong>
+                    <span className="text-slate-600 keep-all">단조로운 패턴을 깨고 짧고 긴 문장을 섞어서 씁니다.</span>
                   </div>
                 </li>
                 <li className="flex items-start gap-4">
                   <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
                   <div>
-                    <strong className="block text-xl text-slate-800 mb-1">Entropy Injection (엔트로피 주입)</strong>
-                    <span className="text-slate-600 keep-all">가장 확률 높은 단어가 아닌, 당신이 자주 쓰는 '의외의 단어'를 선택하도록 유도합니다.</span>
+                    <strong className="block text-xl text-slate-800 mb-1">의외성 한 스푼</strong>
+                    <span className="text-slate-600 keep-all">뻔하지 않은 단어를 선택하여 글에 맛을 더합니다.</span>
                   </div>
                 </li>
               </ul>
@@ -473,11 +471,12 @@ export const LandingPage: React.FC = () => {
             <div className="text-center mb-20">
                <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">Technology 03</div>
                <h2 className="fluid-h2 font-extrabold mb-6">
-                 Adaptive Format Transformation
+                 One Writing, Multi Use<br/>(한 번 써서, 여러 곳에)
                </h2>
                <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all">
-                 OSMU(One Source Multi Use)를 위한 지능형 포맷 변환 알고리즘.<br/>
-                 Core Message는 유지하되, 플랫폼별 최적의 구조로 <strong className="text-white">재배열(Rearrange)</strong>합니다.
+                 블로그에 쓴 글, 인스타에 또 쓰기 귀찮으셨죠?<br/>
+                 버튼 한 번만 누르면, <strong className="text-white">인스타 감성, 링크드인 전문성</strong>에 맞춰<br/>
+                 AI가 알아서 싹- 바꿔줍니다.
                </p>
             </div>
             
@@ -569,8 +568,8 @@ export const LandingPage: React.FC = () => {
         {/* CTA Section */}
         <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
           <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all">
-            기술적으로 가장 완벽한,<br/>
-            가장 인간적인 글쓰기.
+            가장 '나다운' 글쓰기,<br/>
+            이제 AI에게 맡겨보세요.
           </h2>
           <p className="text-slate-600 mb-12 fluid-p text-balance keep-all">
             14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.

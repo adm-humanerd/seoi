@@ -64,6 +64,10 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   const [shareCaption, setShareCaption] = useState('');
   const [isGeneratingCaption, setIsGeneratingCaption] = useState(false);
   
+  // Celebration State
+  const [showCelebration, setShowCelebration] = useState(false);
+  const prevIsAnalyzing = useRef(isAnalyzing);
+  
   // Ref for the hidden container used for image generation
   const exportContainerRef = useRef<HTMLDivElement>(null);
 
@@ -73,6 +77,14 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
       setEditedName(activeProfile.name || '');
     }
   }, [activeProfile]);
+
+  // Trigger Celebration on Analysis Completion
+  useEffect(() => {
+    if (prevIsAnalyzing.current && !isAnalyzing && activeProfile?.analyzedAt) {
+      setShowCelebration(true);
+    }
+    prevIsAnalyzing.current = isAnalyzing;
+  }, [isAnalyzing, activeProfile]);
 
   const handleNameSave = () => {
     if (activeProfile && editedName.trim() && editedName !== activeProfile.name) {
@@ -525,6 +537,49 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
               <div className="flex items-center gap-1">
                  <div className="w-2 h-2 bg-brand-sage rounded-full"></div>
                  <span className="text-[10px] text-white">seo-i.com</span>
+              </div>
+           </div>
+        </div>
+      )}
+
+      {/* --- CELEBRATION MODAL --- */}
+      {showCelebration && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+           <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowCelebration(false)}></div>
+           <div className="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center overflow-hidden animate-[scaleIn_0.3s_ease-out] z-10">
+              
+              {/* Confetti Decor */}
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                  <div className="absolute top-[10%] left-[10%] text-2xl animate-[bounce_2s_infinite]">✨</div>
+                  <div className="absolute top-[20%] right-[10%] text-xl animate-[bounce_2.5s_infinite]">🎉</div>
+                  <div className="absolute bottom-[20%] left-[20%] text-xl animate-[bounce_1.5s_infinite]">🎈</div>
+                  <div className="absolute top-[-10%] left-[50%] w-2 h-20 bg-gradient-to-b from-brand-sage to-transparent opacity-30 rotate-45"></div>
+              </div>
+
+              <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl shadow-lg animate-[bounce_1s]">
+                  🧬
+              </div>
+              
+              <h3 className="text-2xl font-extrabold text-brand-black mb-3">분석 완료!</h3>
+              <p className="text-slate-600 mb-8 leading-relaxed text-sm">
+                  스타일 DNA 추출이 성공적으로 끝났습니다.<br/>
+                  <span className="font-bold text-brand-sage">나만의 디지털 트윈</span>이 준비되었습니다.
+              </p>
+              
+              <div className="flex flex-col gap-3">
+                  <button
+                      onClick={() => { setShowCelebration(false); handleShareClick(); }}
+                      className="w-full py-3.5 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                  >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                      분석 결과 공유하기
+                  </button>
+                  <button
+                      onClick={() => setShowCelebration(false)}
+                      className="w-full py-3.5 text-slate-500 font-bold hover:bg-slate-50 rounded-xl transition-colors text-sm"
+                  >
+                      결과 확인하기
+                  </button>
               </div>
            </div>
         </div>
