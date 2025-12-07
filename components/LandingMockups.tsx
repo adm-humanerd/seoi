@@ -1,47 +1,48 @@
 
 import React from 'react';
 
-// 1. Hero Workspace Mockup (Real ContentGenerator UI)
+// 1. Hero Workspace Mockup (Real ContentGenerator UI Replica)
 export const HeroWorkspace = () => {
   return (
     <div className="relative mx-auto w-full max-w-5xl perspective-1000 group">
-      {/* Container matching ContentGenerator.tsx layout */}
+      {/* Container matching ContentGenerator.tsx layout style */}
       <div className="relative bg-white rounded-[1.5rem] border border-slate-200 shadow-2xl overflow-hidden transform transition-transform duration-700 hover:rotate-x-1 flex flex-col h-[500px] md:h-[600px]">
         
-        {/* Editor Header (Toolbar & Meta) */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white/80 backdrop-blur-sm z-10 sticky top-0">
-           <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-sage/10 text-brand-sage border border-brand-sage/20">
-                 <span className="w-2 h-2 rounded-full bg-brand-sage animate-pulse"></span>
-                 <span className="text-[10px] font-bold uppercase tracking-wider">ACE Mode Active</span>
+        {/* Editor Header (Replicating ContentGenerator.tsx) */}
+        <div className="flex-shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-100 flex justify-between items-start px-6 py-5 z-20">
+           <div className="flex-1 w-full max-w-2xl">
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                 TOPIC
               </div>
-              <span className="text-xs text-slate-400 font-medium">Drafting...</span>
+              <div className="text-2xl md:text-3xl font-extrabold text-brand-black truncate tracking-tight">
+                 AI 시대, 우리는 <span className="text-brand-sage decoration-brand-sage/30 underline underline-offset-4">무엇을 남겨야 하는가?</span>
+              </div>
            </div>
            
-           <div className="flex items-center gap-2">
-              <div className="flex bg-slate-50 rounded-lg p-1 border border-slate-100">
-                 <div className="p-1.5 text-slate-400 hover:text-brand-black"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg></div>
-                 <div className="p-1.5 text-slate-400 hover:text-brand-black"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg></div>
-                 <div className="w-px h-4 bg-slate-200 mx-1 self-center"></div>
-                 <div className="p-1.5 text-brand-sage bg-brand-sage/10 rounded"><span className="text-xs font-bold">H2</span></div>
-              </div>
-              <button className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:scale-105 transition-transform">
+           {/* Toolbar Actions (Visual only) */}
+           <div className="hidden md:flex items-center gap-2">
+              <button className="p-2 rounded-xl text-slate-400 hover:bg-slate-50 transition-all flex items-center gap-1 font-bold text-xs">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
+                 New
+              </button>
+              <div className="h-4 w-px bg-slate-200 mx-1"></div>
+              <button className="text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 bg-white border border-slate-200 text-slate-500">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>
+                 Learn
+              </button>
+              <button className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:scale-105 transition-transform flex items-center gap-2">
                  Save
+              </button>
+              <button className="bg-brand-sage/10 text-brand-sage text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-brand-sage hover:text-white transition-all flex items-center gap-1">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><path d="m21 2-2 2 4 4"/></svg>
+                 Convert
               </button>
            </div>
         </div>
 
         {/* Editor Body */}
-        <div className="flex-1 p-8 md:p-12 overflow-hidden relative bg-white">
+        <div className="flex-1 p-8 md:px-12 md:py-10 overflow-hidden relative bg-white">
            <div className="max-w-3xl mx-auto space-y-8">
-              {/* Topic Input Area */}
-              <div className="space-y-2">
-                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Topic</div>
-                 <h1 className="text-3xl md:text-4xl font-extrabold text-brand-black leading-tight">
-                    AI 시대, 우리는 <span className="text-brand-sage decoration-brand-sage/30 underline underline-offset-4">무엇을 남겨야 하는가?</span>
-                 </h1>
-              </div>
-
               {/* Tiptap Editor Simulation */}
               <div className="prose prose-lg max-w-none text-slate-600 leading-relaxed space-y-6">
                  <p className="animate-[fadeIn_0.5s_ease-out]">
@@ -49,9 +50,8 @@ export const HeroWorkspace = () => {
                     완벽한 문장은 누구나 만들 수 있습니다. 하지만 '떨림'이 있는 문장은 오직 인간, 혹은 인간을 닮은 불완전한 지능만이 가능합니다.
                  </p>
                  
-                 <h2 className="text-xl font-bold text-brand-black pt-4 flex items-center gap-2">
-                    <span>1. 예측 불가능성의 미학</span>
-                    <span className="text-[10px] font-normal text-slate-400 border border-slate-200 px-2 py-0.5 rounded-full">Section Generated</span>
+                 <h2 className="text-xl font-bold text-brand-black pt-4">
+                    1. 예측 불가능성의 미학
                  </h2>
                  
                  <p>
@@ -64,19 +64,6 @@ export const HeroWorkspace = () => {
                     결국 남는 것은 이야기입니
                     <span className="inline-block w-0.5 h-5 bg-brand-sage animate-pulse ml-0.5"></span>
                  </p>
-              </div>
-           </div>
-
-           {/* Floating Floating Menu (Agent Feedback) */}
-           <div className="absolute bottom-8 right-8 max-w-xs w-full bg-white rounded-xl shadow-2xl border border-slate-100 p-4 animate-[slideUp_0.5s_ease-out] hidden md:block">
-              <div className="flex items-start gap-3">
-                 <div className="w-8 h-8 rounded-full bg-brand-black text-white flex items-center justify-center text-lg shadow-md">🤖</div>
-                 <div>
-                    <div className="text-xs font-bold text-brand-black mb-1">Agent: Critic (Reviewing)</div>
-                    <p className="text-[11px] text-slate-500 leading-snug">
-                       "문장의 호흡이 너무 일정합니다. 두 번째 문단을 더 짧게 끊어서 리듬감을 주면 좋겠습니다."
-                    </p>
-                 </div>
               </div>
            </div>
         </div>
