@@ -3,7 +3,6 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
 import { generateShareCaption } from '../services/geminiService.ts';
-// @ts-ignore
 import html2canvas from 'html2canvas';
 
 interface StyleAnalysisProps {
@@ -109,33 +108,48 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
     
     setIsShareModalOpen(true);
     setShareImage(null); // Reset
+    setShareCaption(''); // Reset
     setIsGeneratingCaption(true);
 
     try {
-      // 1. Generate Caption (Parallel)
-      generateShareCaption(activeProfile).then(caption => {
-        setShareCaption(caption);
-        setIsGeneratingCaption(false);
+      // Parallel Execution for Speed:
+      // 1. Generate Caption via API
+      const captionPromise = generateShareCaption(activeProfile);
+
+      // 2. Generate Image via html2canvas (client-side)
+      // We must wait a tick for the hidden container to be rendered by React
+      const imagePromise = new Promise<string>(async (resolve, reject) => {
+         // Slight delay to ensure DOM is ready (Export Container is conditional)
+         await new Promise(r => setTimeout(r, 100));
+         
+         if (exportContainerRef.current) {
+            try {
+               const canvas = await html2canvas(exportContainerRef.current, {
+                  backgroundColor: '#1A1D21',
+                  scale: 2, // High resolution
+                  useCORS: true,
+                  logging: false,
+                  allowTaint: true
+               });
+               resolve(canvas.toDataURL('image/png'));
+            } catch (err) {
+               reject(err);
+            }
+         } else {
+            reject("Export container not found");
+         }
       });
 
-      // 2. Generate Image
-      // We use a hidden container to render a clean "Card" version for export
-      if (exportContainerRef.current) {
-        // Wait for render
-        await new Promise(resolve => setTimeout(resolve, 100));
-        
-        const canvas = await html2canvas(exportContainerRef.current, {
-          backgroundColor: '#1A1D21',
-          scale: 2, // High resolution
-          useCORS: true,
-          logging: false,
-          allowTaint: true
-        });
-        
-        setShareImage(canvas.toDataURL('image/png'));
-      }
+      // Wait for both
+      const [generatedCaption, generatedImage] = await Promise.all([captionPromise, imagePromise]);
+      
+      setShareCaption(generatedCaption);
+      setShareImage(generatedImage);
+
     } catch (e) {
       console.error("Share generation failed:", e);
+      setShareCaption("문체 분석 결과 공유\n\nHuman Touch Engine™ https://seo-i.com"); // Fallback
+    } finally {
       setIsGeneratingCaption(false);
     }
   };
@@ -430,10 +444,10 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
       {activeProfile && traits && (
         <div 
           ref={exportContainerRef}
-          className="fixed top-[-9999px] left-[-9999px] bg-[#1A1D21] text-white p-8 flex flex-col justify-between"
+          className="fixed top-[-9999px] left-[-9999px] bg-[#1A1D21] text-white p-8 flex flex-col justify-between font-sans"
           style={{
              width: window.innerWidth < 768 ? '400px' : '600px', // Mobile: Fixed Width
-             minHeight: window.innerWidth < 768 ? '500px' : 'auto', // Mobile: 4:5 Ratio (400x500)
+             height: window.innerWidth < 768 ? '500px' : 'auto', // Mobile: 4:5 Ratio (400x500)
              aspectRatio: window.innerWidth < 768 ? '4/5' : 'auto'
           }}
         >
@@ -442,10 +456,10 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
            <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-500 rounded-full opacity-10 blur-[60px]"></div>
 
            {/* Content */}
-           <div className="relative z-10 space-y-8">
+           <div className="relative z-10 space-y-8 flex-1">
               {/* Header */}
               <div className="flex items-center gap-4 border-b border-white/10 pb-6">
-                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-sage to-emerald-600 flex items-center justify-center font-bold text-2xl shadow-lg">
+                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-sage to-emerald-600 flex items-center justify-center font-bold text-2xl shadow-lg shrink-0">
                     {activeProfile.name?.charAt(0)}
                  </div>
                  <div>
@@ -523,14 +537,14 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                  {/* Caption Input */}
                  <div>
                     <div className="flex justify-between items-center mb-2">
-                       <label className="text-xs font-bold text-slate-400 uppercase">AI Caption</label>
-                       {isGeneratingCaption && <span className="text-[10px] text-brand-sage animate-pulse">Writing...</span>}
+                       <label className="text-xs font-bold text-slate-400 uppercase">Analysis Summary</label>
+                       {isGeneratingCaption && <span className="text-[10px] text-brand-sage animate-pulse">Analyzing...</span>}
                     </div>
                     <textarea 
                        value={shareCaption}
                        onChange={(e) => setShareCaption(e.target.value)}
                        className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm text-slate-200 outline-none focus:border-brand-sage transition-colors resize-none h-24"
-                       placeholder="AI caption..."
+                       placeholder="AI writing summary..."
                     />
                  </div>
               </div>
@@ -538,13 +552,15 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
               <div className="p-4 border-t border-white/10 bg-white/5 flex gap-3">
                  <button 
                     onClick={downloadImage}
-                    className="flex-1 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-bold transition-all"
+                    disabled={!shareImage}
+                    className="flex-1 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50"
                  >
                     이미지 저장
                  </button>
                  <button 
                     onClick={shareNative}
-                    className="flex-[2] py-3 bg-brand-sage text-brand-black hover:bg-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2"
+                    disabled={!shareImage}
+                    className="flex-[2] py-3 bg-brand-sage text-brand-black hover:bg-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                  >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                     공유하기

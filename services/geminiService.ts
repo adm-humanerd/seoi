@@ -174,9 +174,6 @@ export const generateContent = async (
   }
 
   // ACE Mode (Agentic Workflow simulation via Chain of Thought or separate calls)
-  // For streaming, we'll stick to a single smart call for now unless we chain.
-  // Ideally ACE Mode would be multiple steps. Here we simulate it via a complex system prompt if isAceMode is true.
-  
   const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
   
   if (isAceMode && onProgress) onProgress("Agent: Planning content structure...");
@@ -370,35 +367,38 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
   return "";
 };
 
+// Optimized for speed and objectivity
 export const generateShareCaption = async (profile: DigitalTwinProfile): Promise<string> => {
   const ai = getGenAI();
   
   const prompt = `
-    Analyze the provided writing style profile data. 
-    Write a concise, 1st-person summary of "How I Write" (My Writing DNA) suitable for a social media caption.
+    Analyze the provided writing style data and summarize it into a concise report (2-3 sentences max).
     
-    [Profile Data]
-    Name: ${profile.name}
+    [Input Data]
     Analysis: ${profile.analysisRaw}
     Keywords: ${profile.keywords.join(', ')}
     
     [Instructions]
     1. Language: Korean.
-    2. Tone: Match the analyzed persona's tone (1st person POV).
-    3. Content: Summarize key traits (e.g., "I tend to use short sentences and cynical humor").
-    4. Constraint: Keep it concise and clean. No weird exaggerations.
-    5. Ending: MUST end with exactly this link: https://seo-i.com
+    2. Tone: Objective, analytical, dry. (Do NOT use 1st person like "I" or "My". Do NOT pretend to be the user).
+    3. Content: Describe the key characteristics of the style (e.g., tone, sentence length, vocabulary).
+    4. Format: Plain text summary.
     
-    Output ONLY the caption text.
+    Example Output:
+    "단문 위주의 간결한 문체와 직관적인 어휘를 사용하여 독자의 이해를 돕는 스타일입니다. '결국', '사실' 등의 접속사를 활용하여 논리적인 흐름을 강조합니다."
   `;
 
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: prompt,
     config: {
-      temperature: 0.7
+      maxOutputTokens: 150, // Limit tokens for speed
+      temperature: 0.5
     }
   });
 
-  return response.text?.trim() || `제 글쓰기 DNA 분석 결과입니다. #SEOi #글쓰기분석 https://seo-i.com`;
+  const summary = response.text?.trim() || "문체 분석 결과입니다.";
+  
+  // Appending the fixed watermark link manually to save tokens and ensure format
+  return `${summary}\n\nHuman Touch Engine™ https://seo-i.com`;
 };
