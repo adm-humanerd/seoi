@@ -30,6 +30,7 @@ import { PublicPricingPage } from './pages/PublicPricingPage.tsx';
 import { BlogPage } from './pages/BlogPage.tsx';
 import { BlogPostPage } from './pages/BlogPostPage.tsx';
 import { BlogEditorPage } from './pages/BlogEditorPage.tsx';
+import { AboutPage } from './pages/AboutPage.tsx';
 import { TermsPage } from './pages/TermsPage.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { ContactPage } from './pages/ContactPage.tsx';
@@ -435,6 +436,7 @@ function AppContent() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/features" element={<FeaturesPage />} />
       <Route path="/pricing" element={<PublicPricingPage />} />
       <Route path="/changelog" element={<ChangelogPage />} />

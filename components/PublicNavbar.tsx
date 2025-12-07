@@ -15,7 +15,8 @@ export const PublicNavbar: React.FC = () => {
   }, [location]);
 
   const navLinks = [
-    { to: "/features", label: "기능 소개" },
+    { to: "/about", label: "소개" },
+    { to: "/features", label: "기능" },
     { to: "/pricing", label: "가격" },
     { to: "/blog", label: "블로그" },
     { to: "/changelog", label: "업데이트" },
