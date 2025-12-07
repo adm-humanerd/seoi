@@ -152,7 +152,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
             <button
                id="style-analyze-btn"
                onClick={onAnalyze}
-               disabled={isAnalyzing || (!hasSources && !activeProfile.analyzedAt)}
+               disabled={isAnalyzing}
                className={`text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 transition-all shadow-lg border border-white/10 shrink-0 ${
                   isAnalyzing 
                      ? 'bg-white/5 text-white/50 cursor-wait' 
@@ -182,17 +182,41 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
             </div>
          ) : !activeProfile.analyzedAt ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                <div className="w-24 h-24 rounded-full border border-dashed border-white/20 flex items-center justify-center mb-6 text-white/20 animate-[spin_10s_linear_infinite]">
-                   <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                </div>
-                <h3 className="text-lg font-bold text-white mb-2">Style DNA Empty</h3>
-                <p className="text-sm text-slate-400 max-w-[240px] leading-relaxed mb-6">
-                   학습 데이터가 없습니다.<br/>
-                   데이터를 추가해야 문체 분석이 가능합니다.
-                </p>
-                <Link to="/app/sources" className="px-5 py-2.5 bg-white/10 text-white rounded-full text-xs font-bold hover:bg-brand-sage hover:text-brand-black transition-all border border-white/10 hover:border-transparent flex items-center gap-2">
-                   + 지식 베이스에 글 추가하기
-                </Link>
+               {hasSources ? (
+                  // Case: Sources Exist but Not Analyzed
+                  <>
+                     <div className="w-24 h-24 rounded-full bg-brand-sage/20 border border-brand-sage/50 flex items-center justify-center mb-6 text-brand-sage shadow-[0_0_30px_rgba(151,160,124,0.2)] animate-pulse">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                     </div>
+                     <h3 className="text-lg font-bold text-white mb-2">데이터 준비 완료</h3>
+                     <p className="text-sm text-slate-400 max-w-[240px] leading-relaxed mb-8">
+                        학습할 소스가 준비되었습니다.<br/>
+                        상단의 <strong>분석 시작</strong> 버튼을 눌러주세요.
+                     </p>
+                     <button 
+                        onClick={onAnalyze}
+                        disabled={isAnalyzing}
+                        className="px-8 py-3 bg-brand-sage text-brand-black rounded-full text-sm font-bold hover:bg-white hover:scale-105 transition-all shadow-xl flex items-center gap-2"
+                     >
+                        {isAnalyzing ? '분석 중...' : '지금 분석 시작하기'}
+                     </button>
+                  </>
+               ) : (
+                  // Case: No Sources
+                  <>
+                     <div className="w-24 h-24 rounded-full border border-dashed border-white/20 flex items-center justify-center mb-6 text-white/20 animate-[spin_10s_linear_infinite]">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                     </div>
+                     <h3 className="text-lg font-bold text-white mb-2">Style DNA Empty</h3>
+                     <p className="text-sm text-slate-400 max-w-[240px] leading-relaxed mb-6">
+                        학습 데이터가 없습니다.<br/>
+                        데이터를 추가해야 문체 분석이 가능합니다.
+                     </p>
+                     <Link to="/app/sources" className="px-5 py-2.5 bg-white/10 text-white rounded-full text-xs font-bold hover:bg-brand-sage hover:text-brand-black transition-all border border-white/10 hover:border-transparent flex items-center gap-2">
+                        + 지식 베이스에 글 추가하기
+                     </Link>
+                  </>
+               )}
             </div>
          ) : (
             <div className="flex flex-col h-full overflow-y-auto px-6 py-4 custom-scrollbar space-y-8">
