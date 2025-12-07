@@ -272,8 +272,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                         Human Touch DNA (Variance)
                      </div>
                      
-                     {/* Scrollable Content */}
-                     <div className="space-y-4 overflow-y-auto custom-scrollbar pr-2 relative z-10 pb-2">
+                     {/* Scrollable Content with Custom Scrollbar Color */}
+                     <div className="space-y-4 overflow-y-auto pr-2 relative z-10 pb-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-rose-500/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-rose-500/40">
                         {/* Ending Habits */}
                         <div>
                            <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Sentence Endings)</div>
