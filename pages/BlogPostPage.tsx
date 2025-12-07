@@ -72,7 +72,7 @@ export const BlogPostPage: React.FC = () => {
     if (!post?.content || allPosts.length === 0) return post?.content || '';
 
     // Sanitize first to ensure safe DOM manipulation
-    const sanitizer = typeof DOMPurify === 'function' ? DOMPurify(window) : DOMPurify;
+    const sanitizer = (typeof DOMPurify === 'function' ? DOMPurify(window) : DOMPurify) as any;
     const cleanHtml = sanitizer.sanitize(post.content) as string;
 
     // Prepare keywords: Exclude current post
