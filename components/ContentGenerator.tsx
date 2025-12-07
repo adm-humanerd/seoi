@@ -119,9 +119,31 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [showTypeSelector, setShowTypeSelector] = useState(false); 
   const [showRepurposeMenu, setShowRepurposeMenu] = useState(false); 
   const [showCopied, setShowCopied] = useState(false);
+  const [showOutdatedWarning, setShowOutdatedWarning] = useState(true);
   
   // Refs
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // --- Logic: Check Analysis Status ---
+  const isProfileAnalyzed = !!profile?.analyzedAt;
+
+  const isProfileOutdated = useMemo(() => {
+    if (!profile || !profile.analyzedAt) return false;
+    
+    // Check STYLE sources for this profile
+    const profileStyleSources = sources.filter(s => 
+      s.category === 'STYLE' && 
+      s.metadata?.profileId === profile.id
+    );
+
+    if (profileStyleSources.length === 0) return false;
+
+    // Find the latest addition date
+    const lastSourceTime = Math.max(...profileStyleSources.map(s => s.dateAdded));
+    
+    // If a source was added AFTER the last analysis (with 10s buffer)
+    return lastSourceTime > (profile.analyzedAt + 10000);
+  }, [profile, sources]);
 
   const availableSources = useMemo(() => {
     return sources.filter(s => 
@@ -461,6 +483,26 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     </div>
   );
 
+  // --- BLOCKING UI: Analysis Required ---
+  if (!isProfileAnalyzed && profile) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-slate-50/50">
+        <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg border border-slate-200 mb-6">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-brand-sage"><path d="M20.2 7.8l-7.7 7.7a3.4 3.4 0 01-4.9-4.9l7.7-7.7a5.4 5.4 0 017.7 7.7l-7.7 7.7a7.4 7.4 0 01-10.5-10.5L12 3"/></svg>
+        </div>
+        <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요합니다</h2>
+        <p className="text-slate-500 max-w-md mb-8 leading-relaxed">
+          AI가 당신의 문체와 패턴을 학습해야 글을 쓸 수 있습니다.<br/>
+          지식 베이스에 데이터를 추가하고 분석을 실행해주세요.
+        </p>
+        <Link to="/app/style" className="px-8 py-4 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-1 flex items-center gap-2">
+          <span>DNA 분석하러 가기</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </Link>
+      </div>
+    );
+  }
+
   // --- RENDER: EDITOR MODE ---
   if (viewState === 'EDITOR') {
      return (
@@ -589,6 +631,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           <div className="absolute top-[20%] left-[20%] w-64 h-64 bg-brand-sage/5 rounded-full blur-3xl animate-[pulse_8s_infinite]"></div>
           <div className="absolute bottom-[20%] right-[20%] w-80 h-80 bg-blue-500/5 rounded-full blur-3xl animate-[pulse_10s_infinite_reverse]"></div>
        </div>
+
+       {/* Outdated Warning Banner */}
+       {isProfileOutdated && showOutdatedWarning && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-orange-50 border border-orange-200 rounded-full px-4 py-2 flex items-center gap-3 shadow-sm animate-[slideIn_0.3s_ease-out]">
+             <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></div>
+             <span className="text-xs font-bold text-orange-800">새로운 학습 데이터가 감지되었습니다.</span>
+             <Link to="/app/style" className="text-xs font-bold text-orange-600 hover:text-orange-900 underline">재분석 하기</Link>
+             <button onClick={() => setShowOutdatedWarning(false)} className="text-orange-400 hover:text-orange-600 ml-1">✕</button>
+          </div>
+       )}
 
        <div className={`w-full max-w-2xl relative z-10 transition-all duration-500 ${isFocused ? '-translate-y-8' : ''}`}>
           
