@@ -374,29 +374,31 @@ export const generateShareCaption = async (profile: DigitalTwinProfile): Promise
   const ai = getGenAI();
   
   const prompt = `
-    Based on the following writing style analysis profile, generate a short, witty, 1st-person social media caption (max 3 sentences) that summarizes this persona.
-    The tone should be: "Look at my writing DNA analysis result!".
+    Analyze the provided writing style profile data. 
+    Write a concise, 1st-person summary of "How I Write" (My Writing DNA) suitable for a social media caption.
     
     [Profile Data]
     Name: ${profile.name}
     Analysis: ${profile.analysisRaw}
     Keywords: ${profile.keywords.join(', ')}
     
-    [Constraints]
+    [Instructions]
     1. Language: Korean.
-    2. Tone: Playful, confident, or slightly self-deprecating depending on the analysis.
-    3. Do NOT include phrases like "Here is the summary". Just the caption text.
-    4. MUST end with exactly this link: https://seo-i.com
-    5. Add 2-3 relevant hashtags before the link.
+    2. Tone: Match the analyzed persona's tone (1st person POV).
+    3. Content: Summarize key traits (e.g., "I tend to use short sentences and cynical humor").
+    4. Constraint: Keep it concise and clean. No weird exaggerations.
+    5. Ending: MUST end with exactly this link: https://seo-i.com
+    
+    Output ONLY the caption text.
   `;
 
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: prompt,
     config: {
-      temperature: 0.8
+      temperature: 0.7
     }
   });
 
-  return response.text?.trim() || `제 글쓰기 DNA 분석 결과입니다! #SEOi #글쓰기분석 https://seo-i.com`;
+  return response.text?.trim() || `제 글쓰기 DNA 분석 결과입니다. #SEOi #글쓰기분석 https://seo-i.com`;
 };

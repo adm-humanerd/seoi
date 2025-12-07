@@ -128,7 +128,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
           backgroundColor: '#1A1D21',
           scale: 2, // High resolution
           useCORS: true,
-          logging: false
+          logging: false,
+          allowTaint: true
         });
         
         setShareImage(canvas.toDataURL('image/png'));
