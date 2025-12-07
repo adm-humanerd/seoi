@@ -73,7 +73,7 @@ export const BlogPostPage: React.FC = () => {
 
     // Sanitize first to ensure safe DOM manipulation
     const sanitizer = (typeof DOMPurify === 'function' ? DOMPurify(window) : DOMPurify) as any;
-    const cleanHtml = sanitizer.sanitize(post.content) as string;
+    const cleanHtml = sanitizer.sanitize(post.content) as unknown as string;
 
     // Prepare keywords: Exclude current post
     // Sort by length DESC to match longest phrases first (e.g. "AI Writing" before "AI")
