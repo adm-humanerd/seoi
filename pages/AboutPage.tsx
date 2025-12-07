@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
+import { DnaAnalysisCard, OsmuTransformer } from '../components/LandingMockups.tsx';
 
 export const AboutPage: React.FC = () => {
   useEffect(() => {
@@ -130,20 +131,9 @@ export const AboutPage: React.FC = () => {
            <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-brand-sage/10 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
 
            <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-20 items-center relative z-10">
-              {/* Visual Side: The Trickster */}
-              <div className="relative group">
-                 <div className="aspect-[4/5] bg-brand-black rounded-[2rem] overflow-hidden relative shadow-2xl flex items-center justify-center transform transition-transform duration-700 group-hover:scale-[1.02]">
-                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20"></div>
-                    
-                    {/* Character/Icon */}
-                    <div className="text-[120px] relative z-10 animate-bounce-subtle filter drop-shadow-2xl">
-                       🃏
-                    </div>
-                    
-                    {/* Chaos Elements */}
-                    <div className="absolute top-10 right-10 w-20 h-20 bg-brand-sage rounded-full blur-[40px] opacity-20 animate-pulse"></div>
-                    <div className="absolute bottom-20 left-10 w-2 h-20 bg-brand-sage/50 rotate-45"></div>
-                 </div>
+              {/* Visual Side: The Trickster replaced by Analysis Dashboard */}
+              <div className="relative group flex justify-center">
+                 <DnaAnalysisCard />
               </div>
 
               {/* Text Side */}
@@ -215,6 +205,11 @@ export const AboutPage: React.FC = () => {
                        <strong>Instagram</strong>에서는 짧고 강렬한 비주얼 훅으로 시선을 낚아챕니다.
                     </p>
                  </div>
+              </div>
+
+              {/* [NEW] OSMU Visualizer */}
+              <div className="mb-20">
+                 <OsmuTransformer />
               </div>
 
               <div className="max-w-2xl mx-auto">

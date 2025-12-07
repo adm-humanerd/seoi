@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
+import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer } from '../components/LandingMockups.tsx';
 
 // 비교 시연을 위한 시나리오 데이터
 const COMPARISON_SCENARIOS = [
@@ -111,11 +112,11 @@ export const LandingPage: React.FC = () => {
       
       <main>
         {/* 1. Hero Section: The Hook */}
-        <section className="relative pt-24 pb-32 px-6 overflow-hidden min-h-[90vh] flex flex-col justify-center">
+        <section className="relative pt-24 pb-20 px-6 overflow-hidden min-h-[90vh] flex flex-col justify-center">
           {/* Background Decor */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-gradient-to-b from-brand-sage/5 to-transparent rounded-full blur-3xl -z-10 pointer-events-none"></div>
 
-          <div className="max-w-7xl mx-auto text-center relative z-10">
+          <div className="max-w-7xl mx-auto text-center relative z-10 w-full">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] mb-8 border border-slate-200 animate-[fadeIn_0.5s_ease-out] tracking-wide uppercase">
               <span className="w-2 h-2 rounded-full bg-brand-sage animate-pulse"></span>
               Human Touch Engine™ v2.0 Logic Updated
@@ -139,7 +140,7 @@ export const LandingPage: React.FC = () => {
               당신만의 고유한 '불완전함'을 완벽하게 복제합니다.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20 animate-[slideIn_0.7s_ease-out] delay-200">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20 animate-[slideIn_0.7s_ease-out] delay-200 relative z-20">
               <Link 
                 to="/login"
                 className="px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-2xl hover:shadow-brand-sage/20 hover:-translate-y-1 w-full sm:w-auto flex items-center justify-center gap-2 group keep-all"
@@ -148,10 +149,15 @@ export const LandingPage: React.FC = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </Link>
             </div>
+
+            {/* [NEW] Workspace Mockup Visual */}
+            <div className="animate-[slideUp_0.8s_ease-out] delay-300">
+               <HeroWorkspace />
+            </div>
           </div>
           
           {/* Trust Banner */}
-          <div className="border-t border-slate-100 pt-10 text-center animate-[fadeIn_1s_ease-out] delay-500">
+          <div className="border-t border-slate-100 pt-10 text-center animate-[fadeIn_1s_ease-out] delay-500 mt-20">
              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">Trusted by Professionals</p>
              <div className="flex flex-wrap justify-center gap-8 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
                 <span className="text-lg font-serif font-bold text-slate-600">Brunch Authors</span>
