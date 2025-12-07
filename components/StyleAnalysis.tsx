@@ -148,7 +148,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
     } catch (e) {
       console.error("Share generation failed:", e);
-      setShareCaption("문체 분석 결과 공유\n\nHuman Touch Engine™ https://seo-i.com"); // Fallback
+      setShareCaption("문체 분석 결과 공유\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com"); // Fallback
     } finally {
       setIsGeneratingCaption(false);
     }
@@ -164,28 +164,48 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   };
 
   const shareNative = async () => {
-    if (shareImage && navigator.share) {
-      try {
-        // Convert base64 to blob
-        const res = await fetch(shareImage);
-        const blob = await res.blob();
-        const file = new File([blob], "style_dna.png", { type: "image/png" });
+    if (!shareImage) return;
+
+    try {
+      // 1. Convert base64 to blob/file
+      const res = await fetch(shareImage);
+      const blob = await res.blob();
+      const file = new File([blob], "seoi_dna_card.png", { type: "image/png" });
+
+      // 2. Check if native sharing is supported for files
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
         
+        // UX HACK: Copy caption to clipboard FIRST
+        // Instagram/Threads often ignore the 'text' field when sharing an image.
+        // We copy it so the user can just paste it.
+        try {
+           await navigator.clipboard.writeText(shareCaption);
+           // Show a quick native alert to inform the user (blocking to ensure they read it)
+           alert("📝 캡션이 복사되었습니다!\n\nSNS(인스타, 스레드 등) 선택 후 붙여넣기 하세요.");
+        } catch (clipErr) {
+           console.warn("Clipboard copy failed", clipErr);
+        }
+
+        // 3. Trigger Share Sheet
         await navigator.share({
+          files: [file],
           title: "My SEO-i Style DNA",
-          text: shareCaption,
-          files: [file]
+          text: shareCaption, // Fallback for apps that support both
         });
-      } catch (e) {
-        console.warn("Native sharing failed", e);
-        // Fallback to copy caption
-        navigator.clipboard.writeText(shareCaption);
-        alert("캡션이 클립보드에 복사되었습니다.");
+      } else {
+        // Fallback for Desktop or unsupported browsers
+        throw new Error("Web Share API not supported");
       }
-    } else {
-        // Desktop Fallback
-        navigator.clipboard.writeText(shareCaption);
-        alert("캡션이 클립보드에 복사되었습니다. 이미지를 다운로드하여 공유하세요.");
+    } catch (e) {
+      // Desktop Fallback Flow
+      console.warn("Native sharing failed or unsupported", e);
+      
+      try {
+         await navigator.clipboard.writeText(shareCaption);
+         alert("캡션이 클립보드에 복사되었습니다.\n\n이미지 저장을 눌러 직접 공유해주세요.");
+      } catch (clipErr) {
+         alert("공유 기능을 사용할 수 없습니다. 이미지 저장을 이용해주세요.");
+      }
     }
   };
 
@@ -563,7 +583,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                     className="flex-[2] py-3 bg-brand-sage text-brand-black hover:bg-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                  >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                    공유하기
+                    SNS 공유 (모바일)
                  </button>
               </div>
            </div>
