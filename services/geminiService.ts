@@ -379,32 +379,34 @@ export const generateShareCaption = async (profile: DigitalTwinProfile): Promise
     - 분석 요약: ${profile.analysisRaw}
     - 키워드: ${profile.keywords.join(', ')}
     - 특징: ${profile.tone.join(', ')}
+    - 세부 분석: ${JSON.stringify(profile.deepAnalysis || {})}
     
     [임무]
-    이 사람의 글쓰기 스타일이 가진 **'고유한 매력'이나 '핵심적인 특징'**을 꿰뚫는 1~2문장의 '스타일 DNA 리포트'를 작성하세요.
+    이 사람의 글쓰기 스타일이 가진 **핵심 특징**을 3~5개의 불렛포인트로 요약하세요.
     
     [제약 사항]
-    1. **절대 금지:** "문체 분석 결과입니다.", "이 글은~", "요약하자면" 같은 서두(Filler)를 절대 쓰지 마세요.
-    2. **필수:** 바로 본론으로 들어가서 특징을 묘사하세요.
-    3. **어조:** 전문적이지만 통찰력 있게.
-    4. **길이:** 150자 이내.
+    1. 각 줄은 불렛포인트(-)로 시작하세요.
+    2. 각 줄은 간결한 평서문(..하다. ..이다.)으로 끝내세요.
+    3. 구체적인 특징(어조, 문장 길이, 표현 습관 등)을 언급하세요.
+    4. 전체 길이는 300자 이내.
     
-    [좋은 예시]
-    "냉소적인 유머와 단문 위주의 빠른 호흡이 특징입니다. '솔직히', '결국' 등의 접속사를 활용하여 독자와의 공감대를 형성하는 전략을 사용합니다."
-    "논리적인 구조 속에 감성적인 비유를 섞어 설득력을 높이는 스타일입니다. 전문 용어보다는 쉬운 일상 언어로 깊이 있는 통찰을 전달합니다."
+    [예시]
+    - 냉소적인 유머와 단문 위주의 빠른 호흡을 사용합니다.
+    - '솔직히', '결국' 등의 접속사를 통해 독자와 공감대를 형성합니다.
+    - 논리적인 구조 속에 감성적인 비유를 섞어 설득력을 높입니다.
   `;
 
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: prompt,
     config: {
-      maxOutputTokens: 250, // Increased to allow for substantive summary
-      temperature: 0.7      // Slight creativity for better expression
+      maxOutputTokens: 300, 
+      temperature: 0.7 
     }
   });
 
-  const summary = response.text?.trim() || "문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.";
+  const summary = response.text?.trim() || "- 분석된 스타일 특징을 불러오지 못했습니다.";
   
-  // Update Slogan to match OG Metadata
-  return `${summary}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오`;
+  // Format as requested: Intro -> Bullet Points -> Slogan -> Link
+  return `문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.\n\n${summary}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com`;
 };
