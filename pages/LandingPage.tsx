@@ -150,8 +150,8 @@ export const LandingPage: React.FC = () => {
               </Link>
             </div>
 
-            {/* [NEW] Workspace Mockup Visual */}
-            <div className="animate-[slideUp_0.8s_ease-out] delay-300">
+            {/* [NEW] Workspace Mockup Visual - Inserted Here */}
+            <div className="animate-[slideUp_0.8s_ease-out] delay-300 mt-8">
                <HeroWorkspace />
             </div>
           </div>
@@ -430,109 +430,165 @@ export const LandingPage: React.FC = () => {
            </div>
         </section>
 
-        {/* 5. Pipeline Visualization (Expanded) */}
+        {/* Feature 1: Stochastic Variance Engine */}
         <section className="py-32 bg-white">
-           <div className="max-w-7xl mx-auto px-6">
-              <div className="text-center mb-20">
-                 <h2 className="fluid-h2 font-extrabold text-brand-black mb-6">
-                    3-Stage Generative Pipeline
-                 </h2>
-                 <p className="text-slate-500 text-lg keep-all">데이터 입력부터 추론까지, 전문적인 프로세스를 거칩니다.</p>
-              </div>
-              
-              <div className="grid md:grid-cols-3 gap-8 relative">
-                 {/* Connection Line */}
-                 <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-100 -z-10 hidden md:block transform -translate-y-12"></div>
-
-                 {/* Step 1 */}
-                 <div className="relative z-10 text-center group p-8 rounded-[2rem] bg-white hover:bg-slate-50 transition-all border border-slate-100 hover:border-brand-sage/30 hover:shadow-xl hover:-translate-y-2 h-full flex flex-col">
-                    <div className="w-24 h-24 bg-white border-2 border-slate-100 rounded-full flex items-center justify-center mx-auto mb-8 shadow-sm group-hover:scale-110 group-hover:border-brand-sage transition-all duration-300 text-4xl">
-                       📂
-                    </div>
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Step 1</div>
-                    <h3 className="text-2xl font-bold mb-4 text-brand-black">Data Ingestion</h3>
-                    <p className="text-slate-600 text-base leading-relaxed flex-1 keep-all">
-                       PDF, 블로그 URL, 카카오톡 대화 등 비정형 텍스트 데이터를 벡터화(Embedding)하여 당신의 '원천 데이터'를 수집합니다.
-                    </p>
-                 </div>
-
-                 {/* Step 2 */}
-                 <div className="relative z-10 text-center group p-8 rounded-[2rem] bg-white hover:bg-slate-50 transition-all border border-slate-100 hover:border-brand-sage/30 hover:shadow-xl hover:-translate-y-2 h-full flex flex-col">
-                    <div className="w-24 h-24 bg-white border-2 border-slate-100 rounded-full flex items-center justify-center mx-auto mb-8 shadow-sm group-hover:scale-110 group-hover:border-brand-sage transition-all duration-300 text-4xl">
-                       🧬
-                    </div>
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Step 2</div>
-                    <h3 className="text-2xl font-bold mb-4 text-brand-black">Pattern Decoding</h3>
-                    <p className="text-slate-600 text-base leading-relaxed flex-1 keep-all">
-                       언어적 지문(Linguistic Fingerprint)을 추출합니다. 어휘 복잡도, 문장 간 연결성, 특이 습관(Quirks)을 분석하여 파라미터화합니다.
-                    </p>
-                 </div>
-
-                 {/* Step 3 */}
-                 <div className="relative z-10 text-center group p-8 rounded-[2rem] bg-white hover:bg-slate-50 transition-all border border-slate-100 hover:border-brand-sage/30 hover:shadow-xl hover:-translate-y-2 h-full flex flex-col">
-                    <div className="w-24 h-24 bg-white border-2 border-slate-100 rounded-full flex items-center justify-center mx-auto mb-8 shadow-sm group-hover:scale-110 group-hover:border-brand-sage transition-all duration-300 text-4xl">
-                       ✨
-                    </div>
-                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Step 3</div>
-                    <h3 className="text-2xl font-bold mb-4 text-brand-black">Variance Injection</h3>
-                    <p className="text-slate-600 text-base leading-relaxed flex-1 keep-all">
-                       추론 단계에서 확률 분포를 조정(Entropy Control)하여 AI 특유의 평범함을 제거하고, 사용자의 변칙성을 주입합니다.
-                    </p>
-                 </div>
-              </div>
-           </div>
-        </section>
-
-        {/* 6. Use Cases: Persona Spectrum */}
-        <section className="py-32 bg-brand-light/30 border-t border-slate-200">
-           <div className="max-w-7xl mx-auto px-6">
-              <div className="text-center mb-16">
-                 <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 text-balance keep-all">
-                    하나의 계정, <span className="text-brand-sage">무한한 페르소나</span>
-                 </h2>
-                 <p className="fluid-p text-slate-500 text-lg keep-all">
-                    상황에 맞춰 갈아끼우는 '디지털 가면(Mask)'을 만들어보세요.
-                 </p>
-              </div>
-
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-                 {[
-                    { title: "Founder", desc: "진정성 있고 비전 제시적인 톤", icon: "👔" },
-                    { title: "Marketer", desc: "고객의 니즈를 찌르는 훅", icon: "🎯" },
-                    { title: "Creator", desc: "친근하고 위트 있는 구어체", icon: "🎨" },
-                    { title: "Researcher", desc: "논리적이고 근거 중심적인 톤", icon: "🔬" }
-                 ].map((persona, idx) => (
-                    <div key={idx} className="bg-white p-8 rounded-3xl border border-slate-200 hover:border-brand-sage transition-all hover:shadow-lg cursor-default group">
-                       <div className="text-4xl mb-4 group-hover:scale-110 transition-transform duration-300">{persona.icon}</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-2">{persona.title}</h3>
-                       <p className="text-sm text-slate-500 leading-relaxed keep-all">{persona.desc}</p>
-                    </div>
-                 ))}
-              </div>
-           </div>
-        </section>
-
-        {/* 7. Final CTA */}
-        <section className="py-40 bg-brand-black text-white text-center px-6 relative overflow-hidden">
-           <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-           <div className="relative z-10 max-w-4xl mx-auto">
-              <h2 className="fluid-h1 font-extrabold mb-10 leading-tight text-balance keep-all">
-                 더 이상 백지 앞에서<br/>
-                 망설이지 마세요.
+          <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-20 items-center">
+            <div className="order-2 md:order-1">
+               {/* [NEW] DnaAnalysisCard Component inserted here */}
+               <DnaAnalysisCard />
+            </div>
+            
+            <div className="order-1 md:order-2">
+              <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
+              <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
+                Stochastic Variance Engine<br/>
+                (확률적 변칙 엔진)
               </h2>
-              <p className="fluid-p text-slate-400 mb-16 max-w-2xl mx-auto font-medium keep-all">
-                 당신의 AI 파트너가 당신의 '데이터'를 장착하고 기다리고 있습니다.
+              <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all">
+                SEO-i는 텍스트 생성 과정에서 <strong className="text-brand-black">Temperature(창의성)</strong>와 <strong className="text-brand-black">Top-K(단어 선택 범위)</strong> 파라미터를 사용자의 '변칙성 프로필'에 맞춰 동적으로 조절합니다.
               </p>
-              <Link 
-                 to="/login"
-                 className="inline-block px-12 py-6 bg-white text-brand-black text-xl font-bold rounded-full hover:bg-brand-sage hover:text-white transition-all shadow-2xl hover:scale-105 hover:shadow-brand-sage/50"
-              >
-                 14일 무료로 시작하기
-              </Link>
-              <p className="mt-6 text-sm text-slate-500 opacity-60">
-                 No credit card required for trial.
-              </p>
+              <ul className="space-y-6">
+                <li className="flex items-start gap-4">
+                  <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
+                  <div>
+                    <strong className="block text-xl text-slate-800 mb-1">Burstiness Tuning (문장 호흡 제어)</strong>
+                    <span className="text-slate-600 keep-all">단문과 장문을 불규칙하게 교차 배치하여 기계적인 리듬을 파괴합니다.</span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-4">
+                  <div className="w-8 h-8 bg-brand-sage rounded-full flex items-center justify-center text-white text-sm mt-1 shadow-md">✓</div>
+                  <div>
+                    <strong className="block text-xl text-slate-800 mb-1">Entropy Injection (엔트로피 주입)</strong>
+                    <span className="text-slate-600 keep-all">가장 확률 높은 단어가 아닌, 당신이 자주 쓰는 '의외의 단어'를 선택하도록 유도합니다.</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Feature 3: Multi-Format Transformation */}
+        <section className="py-32 bg-brand-black text-white">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center mb-20">
+               <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">Technology 03</div>
+               <h2 className="fluid-h2 font-extrabold mb-6">
+                 Adaptive Format Transformation
+               </h2>
+               <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all">
+                 OSMU(One Source Multi Use)를 위한 지능형 포맷 변환 알고리즘.<br/>
+                 Core Message는 유지하되, 플랫폼별 최적의 구조로 <strong className="text-white">재배열(Rearrange)</strong>합니다.
+               </p>
+            </div>
+            
+            {/* [NEW] OsmuTransformer Component inserted here */}
+            <div className="mt-16">
+               <OsmuTransformer />
+            </div>
+          </div>
+        </section>
+
+        {/* Replaced Section: The Workflow Integration (Instead of System Specs) */}
+        <section className="py-32 bg-white border-b border-slate-100">
+           <div className="max-w-5xl mx-auto px-6">
+              <h2 className="fluid-h2 font-extrabold text-brand-black mb-16 text-center text-balance keep-all">
+                 From Draft to Masterpiece: <span className="text-brand-sage">The Workflow</span>
+              </h2>
+              
+              <div className="relative">
+                 {/* Connecting Line (Desktop) */}
+                 <div className="absolute top-1/2 left-0 w-full h-1 bg-gradient-to-r from-slate-100 via-brand-sage/30 to-slate-100 -z-10 hidden md:block rounded-full"></div>
+
+                 <div className="grid md:grid-cols-3 gap-12">
+                    
+                    {/* Step 1: Capture */}
+                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
+                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
+                          📥
+                       </div>
+                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 01</div>
+                       <h3 className="text-xl font-bold text-brand-black mb-3">Capture & Archive</h3>
+                       <p className="text-sm text-slate-600 leading-relaxed keep-all">
+                          평소에 쓰는 글, 보고서, 메모를 '지식 베이스'에 던져두세요. PDF, Word, URL 무엇이든 상관없습니다.
+                       </p>
+                    </div>
+
+                    {/* Step 2: Analyze */}
+                    <div className="bg-white p-8 rounded-3xl border border-brand-sage/30 shadow-xl text-center relative hover:-translate-y-2 transition-transform duration-300 group ring-4 ring-brand-sage/5">
+                       <div className="w-16 h-16 bg-brand-sage text-white rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-lg group-hover:rotate-12 transition-transform">
+                          🧠
+                       </div>
+                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-sage text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">Step 02</div>
+                       <h3 className="text-xl font-bold text-brand-black mb-3">Decode DNA</h3>
+                       <p className="text-sm text-slate-600 leading-relaxed keep-all">
+                          단 한번의 클릭으로 당신의 문체, 습관, 지식을 분석하여 '디지털 트윈' 프로필을 생성합니다.
+                       </p>
+                    </div>
+
+                    {/* Step 3: Create */}
+                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
+                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
+                          ✍️
+                       </div>
+                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 03</div>
+                       <h3 className="text-xl font-bold text-brand-black mb-3">Generate & Edit</h3>
+                       <p className="text-sm text-slate-600 leading-relaxed keep-all">
+                          주제만 입력하면 초안이 완성됩니다. 에디터에서 다듬고, 인스타/링크드인으로 즉시 변환하세요.
+                       </p>
+                    </div>
+
+                 </div>
+              </div>
            </div>
+        </section>
+
+        {/* Security & Privacy (New Section) */}
+        <section className="py-24 bg-slate-50">
+           <div className="max-w-4xl mx-auto px-6 text-center">
+              <h2 className="text-2xl md:text-3xl font-extrabold text-brand-black mb-10">Data Security & Privacy</h2>
+              <div className="grid md:grid-cols-3 gap-8">
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="text-3xl mb-4">🔒</div>
+                    <h3 className="font-bold text-lg mb-2">Zero Data Training</h3>
+                    <p className="text-sm text-slate-500 keep-all">입력하신 모든 데이터는 AI 학습에 절대 사용되지 않습니다. (API Privacy Policy 준수)</p>
+                 </div>
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="text-3xl mb-4">🔑</div>
+                    <h3 className="font-bold text-lg mb-2">Local Key Storage</h3>
+                    <p className="text-sm text-slate-500 keep-all">API Key는 브라우저 로컬 스토리지에 암호화되어 저장되며 서버로 전송되지 않습니다.</p>
+                 </div>
+                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="text-3xl mb-4">🗑️</div>
+                    <h3 className="font-bold text-lg mb-2">Auto Wipe Policy</h3>
+                    <p className="text-sm text-slate-500 keep-all">구독 만료 후 일정 기간(7일 유예)이 지나면 모든 사용자 데이터는 영구 삭제됩니다.</p>
+                 </div>
+              </div>
+           </div>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
+          <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all">
+            기술적으로 가장 완벽한,<br/>
+            가장 인간적인 글쓰기.
+          </h2>
+          <p className="text-slate-600 mb-12 fluid-p text-balance keep-all">
+            14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-4">
+             <Link 
+               to="/login"
+               className="px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1"
+             >
+               Start Free Trial
+             </Link>
+             <Link 
+               to="/pricing"
+               className="px-10 py-5 bg-white border border-slate-300 text-brand-black text-lg font-bold rounded-full hover:bg-slate-50 transition-all shadow-sm hover:shadow-md"
+             >
+               View Pricing
+             </Link>
+          </div>
         </section>
       </main>
     </div>
