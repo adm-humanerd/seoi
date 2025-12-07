@@ -260,16 +260,20 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                  </div>
                )}
 
-               {/* 3. Level 5: Variance (New) */}
+               {/* 3. Level 5: Variance (New - Scrollable & Height Limited) */}
                {level5 && (
-                  <div className="bg-gradient-to-br from-white/5 to-white/0 rounded-2xl p-5 border border-white/10 relative overflow-hidden">
-                     <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl"></div>
-                     <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <div className="bg-gradient-to-br from-white/5 to-white/0 rounded-2xl p-5 border border-white/10 relative overflow-hidden flex flex-col max-h-[320px]">
+                     {/* Background Blob */}
+                     <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                     
+                     {/* Header (Fixed) */}
+                     <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2 shrink-0 relative z-10">
                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
                         Human Touch DNA (Variance)
                      </div>
                      
-                     <div className="space-y-4">
+                     {/* Scrollable Content */}
+                     <div className="space-y-4 overflow-y-auto custom-scrollbar pr-2 relative z-10 pb-2">
                         {/* Ending Habits */}
                         <div>
                            <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Sentence Endings)</div>
