@@ -256,8 +256,8 @@ export const generateBlogSection = async (
   topic: string, 
   item: OutlineItem, 
   profile: DigitalTwinProfile, 
-  prevContext: string,
-  sources: SourceMaterial[],
+  prevContext: string, 
+  sources: SourceMaterial[], 
   isFirst: boolean,
   experience?: string
 ): Promise<string> => {
@@ -367,46 +367,87 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
   return "";
 };
 
-// Optimized for speed but with higher quality output (User Feedback: "Core Essence, Not just speed")
+// Optimized for speed but with robust fallback
 export const generateShareCaption = async (profile: DigitalTwinProfile): Promise<string> => {
-  const ai = getGenAI();
-  
-  const prompt = `
-    [역할]
-    당신은 텍스트의 미묘한 뉘앙스를 간파하는 '수석 문체 분석가'입니다.
+  try {
+    const ai = getGenAI();
     
-    [입력 데이터]
-    - 분석 요약: ${profile.analysisRaw}
-    - 키워드: ${profile.keywords.join(', ')}
-    - 특징: ${profile.tone.join(', ')}
-    - 세부 분석: ${JSON.stringify(profile.deepAnalysis || {})}
-    
-    [임무]
-    이 사람의 글쓰기 스타일이 가진 **핵심 특징**을 3~5개의 불렛포인트로 요약하세요.
-    
-    [제약 사항]
-    1. 각 줄은 불렛포인트(-)로 시작하세요.
-    2. 각 줄은 간결한 평서문(..하다. ..이다.)으로 끝내세요.
-    3. 구체적인 특징(어조, 문장 길이, 표현 습관 등)을 언급하세요.
-    4. 전체 길이는 300자 이내.
-    
-    [예시]
-    - 냉소적인 유머와 단문 위주의 빠른 호흡을 사용합니다.
-    - '솔직히', '결국' 등의 접속사를 통해 독자와 공감대를 형성합니다.
-    - 논리적인 구조 속에 감성적인 비유를 섞어 설득력을 높입니다.
-  `;
-
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
-    config: {
-      maxOutputTokens: 300, 
-      temperature: 0.7 
+    // 1. Check for sufficient data
+    if (!profile.analysisRaw && (!profile.tone || profile.tone.length === 0)) {
+       // Return a manual fallback immediately if data is missing
+       return `문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.\n\n- 아직 분석된 데이터가 충분하지 않습니다.\n- 지식 베이스에 더 많은 글을 추가하고 분석해주세요.\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com`;
     }
-  });
 
-  const summary = response.text?.trim() || "- 분석된 스타일 특징을 불러오지 못했습니다.";
-  
-  // Format as requested: Intro -> Bullet Points -> Slogan -> Link
-  return `문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.\n\n${summary}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com`;
+    const prompt = `
+      [역할]
+      당신은 텍스트의 미묘한 뉘앙스를 간파하는 '수석 문체 분석가'입니다.
+      
+      [입력 데이터]
+      - 분석 요약: ${profile.analysisRaw || "정보 없음"}
+      - 키워드: ${profile.keywords?.join(', ') || "정보 없음"}
+      - 특징: ${profile.tone?.join(', ') || "정보 없음"}
+      - 세부 분석: ${JSON.stringify(profile.deepAnalysis || {})}
+      
+      [임무]
+      이 사람의 글쓰기 스타일이 가진 **핵심 특징**을 3~5개의 불렛포인트로 요약하세요.
+      
+      [제약 사항]
+      1. 각 줄은 불렛포인트(-)로 시작하세요.
+      2. 각 줄은 간결한 평서문(..하다. ..이다.)으로 끝내세요.
+      3. 구체적인 특징(어조, 문장 길이, 표현 습관 등)을 언급하세요.
+      4. 전체 길이는 300자 이내.
+      
+      [예시]
+      - 냉소적인 유머와 단문 위주의 빠른 호흡을 사용합니다.
+      - '솔직히', '결국' 등의 접속사를 통해 독자와 공감대를 형성합니다.
+      - 논리적인 구조 속에 감성적인 비유를 섞어 설득력을 높입니다.
+    `;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        maxOutputTokens: 300, 
+        temperature: 0.7 
+      }
+    });
+
+    const summary = response.text?.trim();
+
+    if (summary) {
+      return `문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.\n\n${summary}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com`;
+    }
+    
+    throw new Error("AI response empty");
+
+  } catch (e) {
+    console.error("Share caption generation failed, using fallback:", e);
+    
+    // Fallback: Manual Construction Logic
+    let fallbackSummary = "";
+    
+    // Attempt to construct points from available structured data
+    if (profile.tone && profile.tone.length > 0) {
+      fallbackSummary += `- 주요 분위기는 ${profile.tone.slice(0, 3).join(', ')}한 특징을 가집니다.\n`;
+    }
+    if (profile.keywords && profile.keywords.length > 0) {
+      fallbackSummary += `- 자주 사용하는 키워드는 '${profile.keywords.slice(0, 3).join("', '")}' 등입니다.\n`;
+    }
+    // Attempt to extract first sentence from analysisRaw if present
+    if (profile.analysisRaw) {
+       const sentences = profile.analysisRaw.split(/[.!?]/);
+       if (sentences.length > 0 && sentences[0].length > 10) {
+          fallbackSummary += `- ${sentences[0].trim()}.`;
+       } else {
+          fallbackSummary += `- 독창적이고 일관된 문체 스타일을 보여줍니다.`;
+       }
+    }
+    
+    // Ultimate fallback if everything is empty
+    if (!fallbackSummary.trim()) {
+       fallbackSummary = "- 분석된 스타일 특징을 불러오는 데 실패했습니다. 잠시 후 다시 시도해주세요.";
+    }
+
+    return `문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.\n\n${fallbackSummary.trim()}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com`;
+  }
 };
