@@ -367,38 +367,44 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
   return "";
 };
 
-// Optimized for speed and objectivity
+// Optimized for speed but with higher quality output (User Feedback: "Core Essence, Not just speed")
 export const generateShareCaption = async (profile: DigitalTwinProfile): Promise<string> => {
   const ai = getGenAI();
   
   const prompt = `
-    Analyze the provided writing style data and summarize it into a concise report (2-3 sentences max).
+    [역할]
+    당신은 텍스트의 미묘한 뉘앙스를 간파하는 '수석 문체 분석가'입니다.
     
-    [Input Data]
-    Analysis: ${profile.analysisRaw}
-    Keywords: ${profile.keywords.join(', ')}
+    [입력 데이터]
+    - 분석 요약: ${profile.analysisRaw}
+    - 키워드: ${profile.keywords.join(', ')}
+    - 특징: ${profile.tone.join(', ')}
     
-    [Instructions]
-    1. Language: Korean.
-    2. Tone: Objective, analytical, dry. (Do NOT use 1st person like "I" or "My". Do NOT pretend to be the user).
-    3. Content: Describe the key characteristics of the style (e.g., tone, sentence length, vocabulary).
-    4. Format: Plain text summary.
+    [임무]
+    이 사람의 글쓰기 스타일이 가진 **'고유한 매력'이나 '핵심적인 특징'**을 꿰뚫는 1~2문장의 '스타일 DNA 리포트'를 작성하세요.
     
-    Example Output:
-    "단문 위주의 간결한 문체와 직관적인 어휘를 사용하여 독자의 이해를 돕는 스타일입니다. '결국', '사실' 등의 접속사를 활용하여 논리적인 흐름을 강조합니다."
+    [제약 사항]
+    1. **절대 금지:** "문체 분석 결과입니다.", "이 글은~", "요약하자면" 같은 서두(Filler)를 절대 쓰지 마세요.
+    2. **필수:** 바로 본론으로 들어가서 특징을 묘사하세요.
+    3. **어조:** 전문적이지만 통찰력 있게.
+    4. **길이:** 150자 이내.
+    
+    [좋은 예시]
+    "냉소적인 유머와 단문 위주의 빠른 호흡이 특징입니다. '솔직히', '결국' 등의 접속사를 활용하여 독자와의 공감대를 형성하는 전략을 사용합니다."
+    "논리적인 구조 속에 감성적인 비유를 섞어 설득력을 높이는 스타일입니다. 전문 용어보다는 쉬운 일상 언어로 깊이 있는 통찰을 전달합니다."
   `;
 
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
     contents: prompt,
     config: {
-      maxOutputTokens: 150, // Limit tokens for speed
-      temperature: 0.5
+      maxOutputTokens: 250, // Increased to allow for substantive summary
+      temperature: 0.7      // Slight creativity for better expression
     }
   });
 
-  const summary = response.text?.trim() || "문체 분석 결과입니다.";
+  const summary = response.text?.trim() || "문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.";
   
-  // Appending the fixed watermark link manually to save tokens and ensure format
-  return `${summary}\n\nHuman Touch Engine™ https://seo-i.com`;
+  // Update Slogan to match OG Metadata
+  return `${summary}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오`;
 };
