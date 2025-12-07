@@ -4,18 +4,18 @@ import React from 'react';
 // 1. Hero Workspace Mockup (Real ContentGenerator UI Replica)
 export const HeroWorkspace = () => {
   return (
-    <div className="relative mx-auto w-full max-w-5xl perspective-1000 group">
+    <div className="relative mx-auto w-full max-w-5xl perspective-1000 group px-2 md:px-0">
       {/* Container matching ContentGenerator.tsx layout style */}
-      <div className="relative bg-white rounded-[1.5rem] border border-slate-200 shadow-2xl overflow-hidden transform transition-transform duration-700 hover:rotate-x-1 flex flex-col h-[500px] md:h-[600px]">
+      <div className="relative bg-white rounded-[1.5rem] border border-slate-200 shadow-2xl overflow-hidden transform transition-transform duration-700 hover:rotate-x-1 flex flex-col h-[450px] md:h-[600px]">
         
         {/* Editor Header (Replicating ContentGenerator.tsx) */}
-        <div className="flex-shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-100 flex justify-between items-start px-6 py-5 z-20">
+        <div className="flex-shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-100 flex justify-between items-start px-5 py-4 md:px-6 md:py-5 z-20">
            <div className="flex-1 w-full max-w-2xl">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
                  TOPIC
               </div>
-              <div className="text-2xl md:text-3xl font-extrabold text-brand-black truncate tracking-tight">
-                 AI 시대, 우리는 <span className="text-brand-sage decoration-brand-sage/30 underline underline-offset-4">무엇을 남겨야 하는가?</span>
+              <div className="text-xl md:text-3xl font-extrabold text-brand-black tracking-tight leading-tight break-keep">
+                 AI 시대, 우리는 <span className="text-brand-sage decoration-brand-sage/30 underline underline-offset-4 inline-block">무엇을 남겨야 하는가?</span>
               </div>
            </div>
            
@@ -41,20 +41,20 @@ export const HeroWorkspace = () => {
         </div>
 
         {/* Editor Body */}
-        <div className="flex-1 p-8 md:px-12 md:py-10 overflow-hidden relative bg-white">
-           <div className="max-w-3xl mx-auto space-y-8">
+        <div className="flex-1 p-6 md:px-12 md:py-10 overflow-hidden relative bg-white">
+           <div className="max-w-3xl mx-auto space-y-6 md:space-y-8">
               {/* Tiptap Editor Simulation */}
-              <div className="prose prose-lg max-w-none text-slate-600 leading-relaxed space-y-6">
-                 <p className="animate-[fadeIn_0.5s_ease-out]">
+              <div className="prose prose-base md:prose-lg max-w-none text-slate-600 leading-relaxed space-y-4 md:space-y-6">
+                 <p className="animate-[fadeIn_0.5s_ease-out] keep-all">
                     기술이 고도화될수록 역설적으로 <strong className="text-brand-black font-bold bg-brand-sage/10 px-1 rounded">결함(Imperfection)</strong>의 가치는 상승합니다. 
                     완벽한 문장은 누구나 만들 수 있습니다. 하지만 '떨림'이 있는 문장은 오직 인간, 혹은 인간을 닮은 불완전한 지능만이 가능합니다.
                  </p>
                  
-                 <h2 className="text-xl font-bold text-brand-black pt-4">
+                 <h2 className="text-lg md:text-xl font-bold text-brand-black pt-2 md:pt-4">
                     1. 예측 불가능성의 미학
                  </h2>
                  
-                 <p>
+                 <p className="keep-all">
                     우리의 목표는 정답을 맞히는 것이 아니라, 질문을 던지는 것입니다. 
                     SEO-i는 확률적으로 가장 안전한 단어 대신, 당신만이 선택할 법한 <span className="border-b-2 border-brand-sage/50">의외의 단어</span>를 찾아냅니다.
                  </p>
