@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -8,6 +7,7 @@ import { AiProvider } from '../types.ts';
 import { encryptData } from '../utils/secureStorage.ts';
 import { testApiConnection } from '../services/geminiService.ts';
 import { Link } from 'react-router-dom';
+import { supabase } from '../services/supabaseClient.ts';
 
 interface ProfileSettingsProps {
   isOpen: boolean;
@@ -41,6 +41,12 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<'SUCCESS' | 'FAILURE' | null>(null);
 
+  // Password Change State
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
       // Load Active Provider
@@ -50,6 +56,11 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
 
       // Load Key for current selected provider view
       loadKeyForProvider(selectedProvider);
+      
+      // Reset Password State
+      setIsChangingPassword(false);
+      setNewPassword('');
+      setConfirmPassword('');
     }
   }, [isOpen, selectedProvider]);
 
@@ -127,6 +138,37 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
     if (confirm("정말로 모든 앱 데이터를 초기화하시겠습니까? 이 작업은 로그아웃을 포함하며, 되돌릴 수 없습니다.")) {
       localStorage.clear();
       window.location.reload();
+    }
+  };
+
+  const handleUpdatePassword = async () => {
+    if (!newPassword || !confirmPassword) {
+      notify('warning', '새 비밀번호를 입력해주세요.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      notify('error', '비밀번호가 일치하지 않습니다.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      notify('warning', '비밀번호는 6자 이상이어야 합니다.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      
+      notify('success', '비밀번호가 성공적으로 변경되었습니다.');
+      setIsChangingPassword(false);
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error: any) {
+      console.error(error);
+      notify('error', `변경 실패: ${error.message}`);
+    } finally {
+      setIsUpdatingPassword(false);
     }
   };
 
@@ -245,9 +287,57 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                           
                           <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
                              <h3 className="text-xs font-bold text-slate-400 uppercase mb-3">Security</h3>
-                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-600">Password</span>
-                                <button className="text-xs text-brand-sage font-bold hover:underline" disabled>관리 (준비중)</button>
+                             <div className="flex flex-col gap-3">
+                                <div className="flex justify-between items-center">
+                                   <span className="text-sm text-slate-600">Password</span>
+                                   {!isChangingPassword && (
+                                      <button 
+                                        onClick={() => setIsChangingPassword(true)} 
+                                        className="text-xs text-brand-sage font-bold hover:underline"
+                                      >
+                                        비밀번호 변경
+                                      </button>
+                                   )}
+                                </div>
+                                
+                                {isChangingPassword && (
+                                   <div className="bg-white p-3 rounded-lg border border-slate-200 mt-1 space-y-3 animate-[fadeIn_0.2s_ease-out]">
+                                      <input 
+                                        type="password" 
+                                        placeholder="새 비밀번호 (6자 이상)" 
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        className="w-full text-sm px-3 py-2 border rounded outline-none focus:border-brand-sage"
+                                      />
+                                      <input 
+                                        type="password" 
+                                        placeholder="비밀번호 확인" 
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        className="w-full text-sm px-3 py-2 border rounded outline-none focus:border-brand-sage"
+                                      />
+                                      <div className="flex justify-end gap-2">
+                                         <button 
+                                            onClick={() => {
+                                              setIsChangingPassword(false);
+                                              setNewPassword('');
+                                              setConfirmPassword('');
+                                            }}
+                                            className="px-3 py-1.5 text-xs text-slate-500 font-bold hover:bg-slate-100 rounded"
+                                            disabled={isUpdatingPassword}
+                                         >
+                                            취소
+                                         </button>
+                                         <button 
+                                            onClick={handleUpdatePassword}
+                                            disabled={isUpdatingPassword}
+                                            className="px-3 py-1.5 bg-brand-black text-white text-xs font-bold rounded hover:bg-slate-800 disabled:opacity-50 flex items-center gap-1"
+                                         >
+                                            {isUpdatingPassword ? '변경 중...' : '저장하기'}
+                                         </button>
+                                      </div>
+                                   </div>
+                                )}
                              </div>
                           </div>
                        </div>

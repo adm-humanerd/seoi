@@ -334,13 +334,27 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           {/* 1. File Upload */}
           {activeTab === 'FILE' && (
             <div 
-              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center ${isDragging ? 'bg-brand-sage/5 border-brand-sage' : 'border-slate-200 hover:border-brand-sage/50 hover:bg-slate-50'}`}
-              onClick={() => !isStorageFull && fileInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center overflow-hidden ${isDragging ? 'bg-brand-sage/5 border-brand-sage' : 'border-slate-200 hover:border-brand-sage/50 hover:bg-slate-50'}`}
+              onClick={() => !isStorageFull && !processingStatus && fileInputRef.current?.click()}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-                <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull} />
+                {/* Processing Overlay */}
+                {processingStatus && (
+                   <div className="absolute inset-0 bg-white/95 z-20 flex flex-col items-center justify-center animate-[fadeIn_0.2s_ease-out] rounded-xl cursor-default">
+                      <div className="relative w-12 h-12 mb-3">
+                         <svg className="animate-spin w-full h-full text-brand-sage" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                         </svg>
+                      </div>
+                      <p className="text-sm font-bold text-brand-black animate-pulse">{processingStatus}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">AI가 문서를 분석하고 있습니다...</p>
+                   </div>
+                )}
+
+                <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull || !!processingStatus} />
                 <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
                   <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-sage group-hover:border-brand-sage/30 transition-colors shadow-sm">
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
