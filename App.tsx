@@ -75,6 +75,26 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Console Branding (SEO-i Logo)
+  useEffect(() => {
+    const logo = `
+   _____  ______  ____       _ 
+  / ____|/ __ \\ \\/ / /      (_)
+ | (___ | |  | |  | |____    _ 
+  \\___ \\| |  | |  | |____|  | |
+  ____) | |__| |  | |____   | |
+ |_____/ \\____/ \\_\\_\\____|  |_|
+    `;
+
+    console.log(
+      `%c${logo}%c\n\n:: SEO-i Content Studio :: (v1.4.0)\n\n%c ▶ Server Status: https://status.seo-i.com \n%c ▶ System Mode:   ACE (Agentic Workflow Active)`,
+      'color: #97A07C; font-weight: bold; font-family: monospace;',
+      'color: #333; font-weight: bold; font-size: 12px;',
+      'color: #0070f3; font-weight: bold;',
+      'color: #666; font-weight: bold;'
+    );
+  }, []);
+
   // Responsive Handler
   useEffect(() => {
     const handleResize = () => {
