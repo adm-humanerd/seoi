@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -54,7 +53,7 @@ const OSMU_OPTIONS = [
 
 export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, sources, activeProfileId, onContentCreated }) => {
   const { user } = useAuth();
-  const { incrementUsage } = useSubscription();
+  const { incrementUsage, subscription } = useSubscription();
   const navigate = useNavigate();
   
   const [state, setState] = useState<LongFormState>({
@@ -79,6 +78,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   const [showOutdatedWarning, setShowOutdatedWarning] = useState(true);
 
   const activeProfile = profiles.find(p => p.id === activeProfileId);
+
+  // --- Logic: ACE Mode Determination ---
+  // Personal (and Free) -> Standard Mode
+  // Pro, Business, Team, Admin, Enterprise -> ACE Mode
+  const isAceMode = ['PRO', 'TEAM', 'BUSINESS', 'ENTERPRISE', 'ADMIN'].includes(subscription.tier);
 
   // --- Logic: Check Analysis Status ---
   const isProfileAnalyzed = !!activeProfile?.analyzedAt;
@@ -300,7 +304,8 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
           completedText.slice(-2000), // Context: last 2000 chars
           fullSources, // Use the fetched FULL sources with content
           i === 0, // isFirstSection flag
-          experienceInput.trim() || undefined
+          experienceInput.trim() || undefined,
+          isAceMode // PASS AUTOMATICALLY DETERMINED MODE
         );
         generatedSections[item.id] = sectionContent;
         completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
@@ -634,6 +639,13 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
              <div>
                 <h3 className="text-2xl font-bold text-brand-black mb-2">글을 작성하고 있습니다...</h3>
                 <p className="text-slate-500 animate-pulse">{currentProcessingSection || "준비 중..."}</p>
+                {/* Engine Indicator */}
+                <div className="text-xs font-bold mt-2 flex items-center justify-center gap-2">
+                   <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
+                   <span className={`${isAceMode ? 'text-purple-600' : 'text-blue-600'}`}>
+                      Running Engine: {isAceMode ? 'ACE Mode (Gemini 3.0 Pro)' : 'Standard Mode (Gemini 2.5 Flash)'}
+                   </span>
+                </div>
              </div>
 
              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden max-w-sm mx-auto">

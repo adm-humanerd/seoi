@@ -321,7 +321,8 @@ export const generateBlogSection = async (
   prevContext: string, 
   sources: SourceMaterial[], 
   isFirst: boolean,
-  experience?: string
+  experience?: string,
+  isAceMode: boolean = false
 ): Promise<string> => {
   const ai = getGenAI();
   
@@ -349,9 +350,18 @@ export const generateBlogSection = async (
     - Use Markdown formatting.
   `;
 
+  // ACE Mode selection
+  const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
+  const systemInstruction = isAceMode 
+    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Critique your own draft for flow, logic, and style fidelity before outputting the final version."
+    : undefined;
+
   const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt
+    model: model,
+    contents: prompt,
+    config: {
+      systemInstruction: systemInstruction
+    }
   });
   
   return response.text || "";
