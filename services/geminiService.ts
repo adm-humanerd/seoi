@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type, Schema, FunctionDeclaration, Part } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier, GeneratedContent } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -75,6 +76,47 @@ export const processUploadedFile = async (file: File): Promise<{ title: string; 
   }
 };
 
+// --- HELPER: Data Sanitization ---
+// This ensures that the AI response strictly follows the expected schema, preventing crashes.
+const sanitizeProfileData = (data: any) => {
+  if (!data || typeof data !== 'object') return {};
+
+  // Helper to ensure value is an array
+  const forceArray = (val: any): string[] => {
+    if (Array.isArray(val)) return val;
+    if (typeof val === 'string') return val.split(',').map((s: string) => s.trim()).filter((s: string) => s);
+    return [];
+  };
+
+  // 1. Top Level Fields
+  data.tone = forceArray(data.tone);
+  data.keywords = forceArray(data.keywords);
+  
+  // 2. Deep Analysis Structure
+  if (!data.deepAnalysis) data.deepAnalysis = {};
+  
+  // Level 2: Style
+  if (!data.deepAnalysis.level2_style) data.deepAnalysis.level2_style = {};
+  if (!data.deepAnalysis.level2_style.diction) data.deepAnalysis.level2_style.diction = {};
+  data.deepAnalysis.level2_style.diction.preferredSemantics = forceArray(data.deepAnalysis.level2_style.diction.preferredSemantics);
+
+  // Level 3: Structure
+  if (!data.deepAnalysis.level3_structure) data.deepAnalysis.level3_structure = {};
+  data.deepAnalysis.level3_structure.persuasion = forceArray(data.deepAnalysis.level3_structure.persuasion);
+
+  // Level 5: Variance (Critical for Crash Prevention)
+  if (!data.deepAnalysis.level5_variance) data.deepAnalysis.level5_variance = {};
+  data.deepAnalysis.level5_variance.endingHabits = forceArray(data.deepAnalysis.level5_variance.endingHabits);
+  data.deepAnalysis.level5_variance.humanQuirks = forceArray(data.deepAnalysis.level5_variance.humanQuirks);
+
+  // Ensure Traits exist with defaults
+  if (!data.deepAnalysis.traits) {
+      data.deepAnalysis.traits = { analytical_emotional: 50, casual_formal: 50, brief_detailed: 50 };
+  }
+
+  return data;
+};
+
 // --- 2. Style Analysis ---
 export const analyzeStyle = async (sources: SourceMaterial[], tier: PlanTier): Promise<any> => {
   const ai = getGenAI();
@@ -116,9 +158,11 @@ export const analyzeStyle = async (sources: SourceMaterial[], tier: PlanTier): P
   });
 
   try {
-    return JSON.parse(response.text || "{}");
+    const rawData = JSON.parse(response.text || "{}");
+    // Apply sanitization to prevent data integrity issues
+    return sanitizeProfileData(rawData);
   } catch (e) {
-    console.error("JSON parsing failed", e);
+    console.error("JSON parsing or sanitization failed", e);
     throw new Error("Analysis failed to produce valid JSON");
   }
 };
@@ -152,6 +196,12 @@ export const generateContent = async (
   if (isRawInstruction) {
     prompt = topic; // In OSMU, topic contains the full prompt
   } else {
+    // Safe access for deep properties
+    const humanQuirks = profile.deepAnalysis?.level5_variance?.humanQuirks || [];
+    const endingHabits = profile.deepAnalysis?.level5_variance?.endingHabits || [];
+    const quirksStr = Array.isArray(humanQuirks) ? humanQuirks.join(', ') : '';
+    const endingsStr = Array.isArray(endingHabits) ? endingHabits.join(', ') : '';
+
     prompt = `
       Topic: ${topic}
       Content Type: ${type}
@@ -161,10 +211,10 @@ export const generateContent = async (
       Task: Write a piece of content about the topic, strictly adhering to the persona's style.
       
       Persona Analysis:
-      - Tone: ${profile.tone.join(', ')}
-      - Keywords: ${profile.keywords.join(', ')}
-      - Habits: ${profile.deepAnalysis?.level5_variance?.humanQuirks.join(', ') || ''}
-      - Ending Habits: ${profile.deepAnalysis?.level5_variance?.endingHabits.join(', ') || ''}
+      - Tone: ${Array.isArray(profile.tone) ? profile.tone.join(', ') : ''}
+      - Keywords: ${Array.isArray(profile.keywords) ? profile.keywords.join(', ') : ''}
+      - Habits: ${quirksStr}
+      - Ending Habits: ${endingsStr}
       
       Constraints:
       1. Mimic the sentence breathing and rhythm of the persona.
@@ -384,8 +434,8 @@ export const generateShareCaption = async (profile: DigitalTwinProfile): Promise
       
       [입력 데이터]
       - 분석 요약: ${profile.analysisRaw || "정보 없음"}
-      - 키워드: ${profile.keywords?.join(', ') || "정보 없음"}
-      - 특징: ${profile.tone?.join(', ') || "정보 없음"}
+      - 키워드: ${Array.isArray(profile.keywords) ? profile.keywords.join(', ') : "정보 없음"}
+      - 특징: ${Array.isArray(profile.tone) ? profile.tone.join(', ') : "정보 없음"}
       - 세부 분석: ${JSON.stringify(profile.deepAnalysis || {})}
       
       [임무]
@@ -427,10 +477,10 @@ export const generateShareCaption = async (profile: DigitalTwinProfile): Promise
     let fallbackSummary = "";
     
     // Attempt to construct points from available structured data
-    if (profile.tone && profile.tone.length > 0) {
+    if (Array.isArray(profile.tone) && profile.tone.length > 0) {
       fallbackSummary += `- 주요 분위기는 ${profile.tone.slice(0, 3).join(', ')}한 특징을 가집니다.\n`;
     }
-    if (profile.keywords && profile.keywords.length > 0) {
+    if (Array.isArray(profile.keywords) && profile.keywords.length > 0) {
       fallbackSummary += `- 자주 사용하는 키워드는 '${profile.keywords.slice(0, 3).join("', '")}' 등입니다.\n`;
     }
     // Attempt to extract first sentence from analysisRaw if present

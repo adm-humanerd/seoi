@@ -113,7 +113,7 @@ export const BlogPostPage: React.FC = () => {
     }
 
     // Keyword Map for fast lookup
-    const urlMap = new Map(keywords.map(k => [k.text, k.url]));
+    const urlMap = new Map<string, string>(keywords.map(k => [k.text, k.url]));
     
     // Build a master regex for all keywords
     // Escape regex characters in titles
@@ -123,7 +123,7 @@ export const BlogPostPage: React.FC = () => {
     const pattern = new RegExp(`(${keywords.map(k => escapeRegExp(k.text)).join('|')})`, 'g');
 
     nodesToProcess.forEach(node => {
-      const text = node.nodeValue;
+      const text = node.nodeValue || "";
       if (!text || !pattern.test(text)) return;
 
       const fragment = document.createDocumentFragment();
@@ -144,7 +144,8 @@ export const BlogPostPage: React.FC = () => {
 
         // Create Link
         const a = document.createElement('a');
-        a.href = urlMap.get(matchText) || '#';
+        const url = urlMap.get(matchText);
+        a.href = url || '#';
         a.textContent = matchText;
         a.className = 'text-brand-sage hover:underline font-medium transition-colors decoration-brand-sage/30 hover:decoration-brand-sage'; // Detailed styling
         fragment.appendChild(a);

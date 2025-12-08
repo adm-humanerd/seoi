@@ -412,7 +412,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                           <div>
                             <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Sentence Endings)</div>
                             <div className="flex flex-wrap gap-2">
-                                {level5.endingHabits.map((habit, i) => (
+                                {/* SAFE RENDER: Check if array before mapping to prevent crash */}
+                                {(Array.isArray(level5?.endingHabits) ? level5.endingHabits : []).map((habit, i) => (
                                   <span key={i} className="px-2 py-1 bg-rose-500/10 border border-rose-500/20 rounded text-xs text-rose-200 font-medium">
                                       {habit}
                                   </span>
@@ -423,7 +424,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                           <div>
                             <div className="text-[10px] text-slate-500 mb-2">감지된 습관 & 버릇 (Quirks)</div>
                             <div className="flex flex-wrap gap-2">
-                                {level5.humanQuirks.map((quirk, i) => (
+                                {/* SAFE RENDER */}
+                                {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).map((quirk, i) => (
                                   <span key={i} className="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-slate-300">
                                       {quirk}
                                   </span>
@@ -443,7 +445,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 <div>
                     <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 pl-1">Signature Keywords</div>
                     <div className="flex flex-wrap gap-2">
-                      {activeProfile.keywords.map((k, idx) => (
+                      {/* SAFE RENDER */}
+                      {(Array.isArray(activeProfile.keywords) ? activeProfile.keywords : []).map((k, idx) => (
                           <span key={idx} className="text-xs font-medium text-slate-300 bg-white/5 px-3 py-1.5 rounded-full border border-white/5 hover:border-brand-sage/50 hover:text-brand-sage hover:bg-brand-sage/10 transition-all cursor-default">
                             #{k}
                           </span>
@@ -512,10 +515,11 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
               <div className="bg-white/5 rounded-xl p-5 border border-white/5">
                  <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-3">Human Touch (Variance)</div>
                  <div className="flex flex-wrap gap-2">
-                    {level5?.humanQuirks.slice(0, 3).map((q, i) => (
+                    {/* SAFE RENDER */}
+                    {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).slice(0, 3).map((q, i) => (
                        <span key={i} className="px-2 py-1 bg-white/5 rounded text-xs text-slate-300">{q}</span>
                     ))}
-                    {level5?.endingHabits.slice(0, 2).map((h, i) => (
+                    {(Array.isArray(level5?.endingHabits) ? level5.endingHabits : []).slice(0, 2).map((h, i) => (
                        <span key={i} className="px-2 py-1 bg-rose-500/10 text-rose-200 rounded text-xs">{h}</span>
                     ))}
                  </div>
@@ -524,7 +528,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
               {/* Keywords */}
               <div>
                  <div className="flex flex-wrap gap-2">
-                    {activeProfile.keywords.slice(0, 6).map((k, i) => (
+                    {/* SAFE RENDER */}
+                    {(Array.isArray(activeProfile.keywords) ? activeProfile.keywords : []).slice(0, 6).map((k, i) => (
                        <span key={i} className="text-xs font-medium text-slate-400">#{k}</span>
                     ))}
                  </div>
