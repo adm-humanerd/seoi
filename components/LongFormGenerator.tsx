@@ -643,7 +643,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                 <div className="text-xs font-bold mt-2 flex items-center justify-center gap-2">
                    <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                    <span className={`${isAceMode ? 'text-purple-600' : 'text-blue-600'}`}>
-                      Running Engine: {isAceMode ? 'ACE Mode (Gemini 3.0 Pro)' : 'Standard Mode (Gemini 2.5 Flash)'}
+                      Running Engine: {isAceMode ? 'ACE Mode' : 'Standard Mode'}
                    </span>
                 </div>
              </div>
