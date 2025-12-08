@@ -1,8 +1,8 @@
-
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
 import { generateShareCaption } from '../services/geminiService.ts';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 import html2canvas from 'html2canvas';
 
 interface StyleAnalysisProps {
@@ -51,6 +51,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   isOutdated, 
   viewMode = 'full',
 }) => {
+  const { notify } = useNotification();
   const isWidget = viewMode === 'widget';
   const activeProfile = profiles.find(p => p.id === activeProfileId) || null;
   
@@ -67,6 +68,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   // Celebration State
   const [showCelebration, setShowCelebration] = useState(false);
   const prevIsAnalyzing = useRef(isAnalyzing);
+  const isReanalysis = useRef(false);
   
   // Ref for the hidden container used for image generation
   const exportContainerRef = useRef<HTMLDivElement>(null);
@@ -80,11 +82,28 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
   // Trigger Celebration on Analysis Completion
   useEffect(() => {
-    if (prevIsAnalyzing.current && !isAnalyzing && activeProfile?.analyzedAt) {
-      setShowCelebration(true);
+    if (prevIsAnalyzing.current && !isAnalyzing) {
+       // Analysis Just Finished
+       if (activeProfile?.analyzedAt) {
+          if (isReanalysis.current) {
+             notify('success', '스타일이 업데이트되었습니다.', 3000);
+          } else {
+             setShowCelebration(true);
+          }
+       }
+       isReanalysis.current = false; // Reset
     }
     prevIsAnalyzing.current = isAnalyzing;
-  }, [isAnalyzing, activeProfile]);
+  }, [isAnalyzing, activeProfile, notify]);
+
+  const handleAnalyzeClick = () => {
+     if (activeProfile?.analyzedAt) {
+        isReanalysis.current = true;
+     } else {
+        isReanalysis.current = false;
+     }
+     onAnalyze();
+  };
 
   const handleNameSave = () => {
     if (activeProfile && editedName.trim() && editedName !== activeProfile.name) {
@@ -288,7 +307,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 )}
                 <button
                   id="style-analyze-btn"
-                  onClick={onAnalyze}
+                  onClick={handleAnalyzeClick}
                   disabled={isAnalyzing}
                   className={`text-xs font-bold px-4 py-2.5 rounded-lg flex items-center gap-2 transition-all shadow-lg border border-white/10 shrink-0 ${
                       isAnalyzing 
@@ -332,7 +351,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                           상단의 <strong>분석 시작</strong> 버튼을 눌러주세요.
                       </p>
                       <button 
-                          onClick={onAnalyze}
+                          onClick={handleAnalyzeClick}
                           disabled={isAnalyzing}
                           className="px-8 py-3 bg-brand-sage text-brand-black rounded-full text-sm font-bold hover:bg-white hover:scale-105 transition-all shadow-xl flex items-center gap-2"
                       >
@@ -357,89 +376,94 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 )}
               </div>
           ) : (
-              <div className="flex flex-col h-full overflow-y-auto px-6 py-4 custom-scrollbar space-y-8">
+              <div className="flex flex-col h-full overflow-y-auto px-6 py-4 custom-scrollbar space-y-6">
                 
                 {/* 1. Executive Summary Card */}
-                <div className="relative bg-white/5 rounded-2xl p-6 border border-white/10 backdrop-blur-sm shadow-xl">
+                <div className="relative bg-white/5 rounded-2xl p-6 border border-white/10 backdrop-blur-sm shadow-xl flex-shrink-0">
                     <div className="text-[10px] font-bold text-brand-sage uppercase tracking-widest mb-3 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 bg-brand-sage rounded-full animate-pulse"></span>
                       Executive Summary
                     </div>
-                    <p className="text-base text-slate-200 font-serif leading-relaxed italic">
-                      "{activeProfile.analysisRaw}"
-                    </p>
+                    {/* Fixed Height with Scroll for consistency */}
+                    <div className="max-h-[120px] overflow-y-auto custom-scrollbar pr-2">
+                       <p className="text-base text-slate-200 font-serif leading-relaxed italic">
+                         "{activeProfile.analysisRaw}"
+                       </p>
+                    </div>
                 </div>
 
-                {/* 2. Visual Trait Bars */}
-                {traits && (
-                  <div className="space-y-1 pl-1">
-                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Personality Matrix</div>
-                      <TraitBar 
-                        label="Tone" 
-                        value={traits.emotion} 
-                        leftLabel="Logical (논리적)" 
-                        rightLabel="Emotional (감성적)" 
-                        color="#97A07C" 
-                      />
-                      <TraitBar 
-                        label="Formality" 
-                        value={traits.formality} 
-                        leftLabel="Casual (친근함)" 
-                        rightLabel="Formal (격식있음)" 
-                        color="#6366f1" 
-                      />
-                      <TraitBar 
-                        label="Density" 
-                        value={traits.length} 
-                        leftLabel="Concise (간결함)" 
-                        rightLabel="Detailed (상세함)" 
-                        color="#f43f5e" 
-                      />
-                  </div>
-                )}
+                <div className="grid lg:grid-cols-2 gap-6">
+                   {/* 2. Visual Trait Bars */}
+                   {traits && (
+                     <div className="space-y-1">
+                         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Personality Matrix</div>
+                         <TraitBar 
+                           label="Tone" 
+                           value={traits.emotion} 
+                           leftLabel="Logical" 
+                           rightLabel="Emotional" 
+                           color="#97A07C" 
+                         />
+                         <TraitBar 
+                           label="Formality" 
+                           value={traits.formality} 
+                           leftLabel="Casual" 
+                           rightLabel="Formal" 
+                           color="#6366f1" 
+                         />
+                         <TraitBar 
+                           label="Density" 
+                           value={traits.length} 
+                           leftLabel="Concise" 
+                           rightLabel="Detailed" 
+                           color="#f43f5e" 
+                         />
+                     </div>
+                   )}
 
-                {/* 3. Level 5: Variance */}
-                {level5 && (
-                    <div className="bg-gradient-to-br from-white/5 to-white/0 rounded-2xl p-5 border border-white/10 relative overflow-hidden flex flex-col max-h-[320px]">
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
-                      
-                      <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2 shrink-0 relative z-10">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
-                          Human Touch DNA (Variance)
-                      </div>
-                      
-                      <div className="space-y-4 overflow-y-auto pr-2 relative z-10 pb-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-rose-500/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-rose-500/40">
-                          <div>
-                            <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Sentence Endings)</div>
-                            <div className="flex flex-wrap gap-2">
-                                {/* SAFE RENDER: Check if array before mapping to prevent crash */}
-                                {(Array.isArray(level5?.endingHabits) ? level5.endingHabits : []).map((habit, i) => (
-                                  <span key={i} className="px-2 py-1 bg-rose-500/10 border border-rose-500/20 rounded text-xs text-rose-200 font-medium">
-                                      {habit}
-                                  </span>
-                                ))}
-                            </div>
-                          </div>
+                   {/* 3. Level 5: Variance */}
+                   {level5 && (
+                       <div className="bg-gradient-to-br from-white/5 to-white/0 rounded-2xl p-5 border border-white/10 relative overflow-hidden flex flex-col h-full min-h-[200px]">
+                         <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                         
+                         <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2 shrink-0 relative z-10">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
+                             Human Touch DNA (Variance)
+                         </div>
+                         
+                         <div className="space-y-4 overflow-y-auto pr-2 relative z-10 flex-1 custom-scrollbar">
+                             <div>
+                               <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Endings)</div>
+                               <div className="flex flex-wrap gap-2">
+                                   {/* SAFE RENDER */}
+                                   {(Array.isArray(level5?.endingHabits) ? level5.endingHabits : []).map((habit, i) => (
+                                     <span key={i} className="px-2 py-1 bg-rose-500/10 border border-rose-500/20 rounded text-xs text-rose-200 font-medium">
+                                         {habit}
+                                     </span>
+                                   ))}
+                               </div>
+                             </div>
 
-                          <div>
-                            <div className="text-[10px] text-slate-500 mb-2">감지된 습관 & 버릇 (Quirks)</div>
-                            <div className="flex flex-wrap gap-2">
-                                {/* SAFE RENDER */}
-                                {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).map((quirk, i) => (
-                                  <span key={i} className="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-slate-300">
-                                      {quirk}
-                                  </span>
-                                ))}
-                            </div>
-                          </div>
+                             <div>
+                               <div className="text-[10px] text-slate-500 mb-2">습관 & 버릇 (Quirks)</div>
+                               <div className="flex flex-wrap gap-2">
+                                   {/* SAFE RENDER */}
+                                   {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).map((quirk, i) => (
+                                     <span key={i} className="px-2 py-1 bg-white/5 border border-white/10 rounded text-xs text-slate-300">
+                                         {quirk}
+                                     </span>
+                                   ))}
+                               </div>
+                             </div>
 
-                          <div>
-                            <div className="text-[10px] text-slate-500 mb-1">문장 호흡 (Breathing)</div>
-                            <p className="text-xs text-slate-300 leading-relaxed opacity-80">{level5.sentenceBreathing}</p>
-                          </div>
-                      </div>
-                    </div>
-                )}
+                             <div>
+                               <div className="text-[10px] text-slate-500 mb-1">문장 호흡 (Breathing)</div>
+                               <p className="text-xs text-slate-300 leading-relaxed opacity-80">{level5.sentenceBreathing}</p>
+                             </div>
+                         </div>
+                       </div>
+                   )}
+                </div>
 
                 {/* 4. Signature Keywords Cloud */}
                 <div>

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types.ts';
@@ -289,12 +288,15 @@ function AppContent() {
         const updatedProfile = { 
            ...currentProfile, 
            ...analysisResult,
+           // Preserve existing name if user has already named it
+           name: currentProfile.name || analysisResult.name, 
            id: activeProfileId
         };
         
         setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
         await saveProfileToDB(user.id, updatedProfile);
-        notify('success', '스타일 DNA 분석이 완료되었습니다!');
+        
+        // Notify handled in component if re-analysis, but we set state here
       }
     } catch (error) {
       console.error(error);

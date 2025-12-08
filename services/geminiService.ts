@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Type, Schema, FunctionDeclaration, Part } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier, GeneratedContent } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -110,8 +109,15 @@ const sanitizeProfileData = (data: any) => {
   data.deepAnalysis.level5_variance.humanQuirks = forceArray(data.deepAnalysis.level5_variance.humanQuirks);
 
   // Ensure Traits exist with defaults
+  // IMPORTANT: The defaults should only be used if the AI fails. The prompt below is strict.
   if (!data.deepAnalysis.traits) {
       data.deepAnalysis.traits = { analytical_emotional: 50, casual_formal: 50, brief_detailed: 50 };
+  } else {
+      // Force constraints 0-100
+      const fix = (n: any) => Math.max(0, Math.min(100, Number(n) || 50));
+      data.deepAnalysis.traits.analytical_emotional = fix(data.deepAnalysis.traits.analytical_emotional);
+      data.deepAnalysis.traits.casual_formal = fix(data.deepAnalysis.traits.casual_formal);
+      data.deepAnalysis.traits.brief_detailed = fix(data.deepAnalysis.traits.brief_detailed);
   }
 
   return data;
@@ -144,8 +150,14 @@ export const analyzeStyle = async (sources: SourceMaterial[], tier: PlanTier): P
         level3_structure: { logic: "", narrative: "", persuasion: [] },
         level4_context: { situationalAdaptability: "", audienceDesign: "" },
         level5_variance: { sentenceBreathing: "", endingHabits: [], startPatterns: "", humanQuirks: [] },
-        traits: { analytical_emotional: number (0-100), casual_formal: number (0-100), brief_detailed: number (0-100) }
+        traits: { 
+            analytical_emotional: number (0=Pure Logic, 100=Pure Emotion), 
+            casual_formal: number (0=Slang/Casual, 100=Academic/Formal), 
+            brief_detailed: number (0=Concise/Short, 100=Verbose/Long) 
+        }
       }
+      
+    IMPORTANT: The 'traits' scores must be precise quantitative assessments based on the text analysis, NOT random values. Use the full 0-100 scale.
   `;
 
   const response = await ai.models.generateContent({
