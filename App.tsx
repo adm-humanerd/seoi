@@ -290,13 +290,12 @@ function AppContent() {
            ...analysisResult,
            // Preserve existing name if user has already named it
            name: currentProfile.name || analysisResult.name, 
-           id: activeProfileId
+           id: activeProfileId,
+           analyzedAt: Date.now() // Explicitly set analyzedAt to mark as complete
         };
         
         setProfiles(prev => prev.map(p => p.id === activeProfileId ? updatedProfile : p));
         await saveProfileToDB(user.id, updatedProfile);
-        
-        // Notify handled in component if re-analysis, but we set state here
       }
     } catch (error) {
       console.error(error);
