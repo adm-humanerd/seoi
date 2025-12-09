@@ -27,7 +27,7 @@ const OSMU_TARGETS = [
   { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: '비주얼 훅 + 해시태그 (요약형)' },
   { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: '전문적인 인사이트 (논리형)' },
   { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: '짧고 강렬한 스레드 (분절형)' },
-  { id: ContentType.THREADS, label: 'Threads', icon: '🧵', desc: '스레드 (연속형)' },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '편안한 대화형 (단일형)' },
   { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: '구조화된 아티클 (긴글형)' },
   { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: '구어체 대본 (스크립트)' },
   { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: '📱', desc: '숏폼 대본 (Reels/Shorts)' },
@@ -141,10 +141,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         case ContentType.THREADS:
             prompt += `
             [TARGET: THREADS APP POST]
-            - **Constraint**: Threads allows 500 characters per post.
-            - **Formatting**: DO NOT use numbering like (1/4) or (1/N) unless strictly necessary due to length.
-            - **Structure**: Create a single, impactful post. Only split if the core message absolutely exceeds 500 characters.
-            - **Tone**: Conversational, casual, engaging directly with followers. Like talking to a friend.
+            - **CRITICAL**: Do NOT add numbering like '(1/3)' or '1/'.
+            - **Length**: Keep it under 500 characters to fit in a SINGLE post.
+            - **Structure**: Write as one continuous block of text. Do not split into a thread chain unless specifically asked.
+            - **Formatting**: Use clean line breaks. Use conversational, casual tone.
             `;
             break;
         case ContentType.X_THREAD:
