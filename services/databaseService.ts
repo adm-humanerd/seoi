@@ -10,7 +10,7 @@ const dbConfig = {
   hasDeepAnalysis: true,   // profiles.deep_analysis 지원 여부
   
   // Data Type Capability
-  useIsoDate: false,        // Default to False (Epoch BigInt)
+  useIsoDate: true,        // Default to TRUE (ISO String) to match Postgres timestamptz standard
   
   // State
   isInitialized: false
@@ -168,7 +168,7 @@ const performDbOperation = async (
         }
       }
 
-      // 2. Type Mismatch
+      // 2. Type Mismatch (Timestamp issues)
       if (error.code === '22008' || error.message?.includes('date/time field value out of range')) {
         if (!dbConfig.useIsoDate) {
            dbConfig.useIsoDate = true;

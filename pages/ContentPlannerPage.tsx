@@ -159,10 +159,14 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
           });
           
           if (!error) {
+             console.log("Email sent successfully!");
              notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
+          } else {
+             console.error("Email API Error:", error);
+             // notify('warning', '작업은 완료되었으나 이메일 발송에 실패했습니다.');
           }
        } catch (e) {
-          console.error("Failed to send email:", e);
+          console.error("Failed to invoke email function:", e);
        }
     }
   };
@@ -365,7 +369,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                         </div>
                         <h4 className="font-bold text-slate-800 text-sm mb-1">{node.title}</h4>
                         {node.type === 'MOTHER' ? (
-                           <p className="text-[10px] text-slate-400 mb-2">Expanded to {nodes.filter(n => n.parentId === node.id).length} items</p>
+                           <p className="text-xs text-slate-400 mb-2">Expanded to {nodes.filter(n => n.parentId === node.id).length} items</p>
                         ) : (
                            <>
                               <p className="text-xs text-slate-500 line-clamp-2 mb-3">{node.outline}</p>
