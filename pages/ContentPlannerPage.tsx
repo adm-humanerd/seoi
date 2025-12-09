@@ -131,18 +131,31 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   };
 
   const checkCompletionAndNotify = async (currentNodes: ContentNode[]) => {
-    if (!user?.email || !activeCampaign) return;
+    console.log("🔍 [DEBUG] checkCompletionAndNotify started");
+
+    if (!user?.email) {
+       console.warn("⚠️ [DEBUG] User email missing. Cannot send notification.", user);
+       return;
+    }
+    if (!activeCampaign) {
+       console.warn("⚠️ [DEBUG] Active campaign missing.");
+       return;
+    }
 
     // Check if ALL Baby nodes are completed
     const babyNodes = currentNodes.filter(n => n.type === 'BABY');
-    if (babyNodes.length === 0) return;
+    if (babyNodes.length === 0) {
+       console.log("ℹ️ [DEBUG] No baby nodes found.");
+       return;
+    }
 
     const allCompleted = babyNodes.every(n => n.status === 'COMPLETED');
+    const completedCount = babyNodes.filter(n => n.status === 'COMPLETED').length;
     
-    console.log("Checking completion...", { babyNodesCount: babyNodes.length, allCompleted });
+    console.log(`📊 [DEBUG] Progress: ${completedCount}/${babyNodes.length} (All Completed: ${allCompleted})`);
 
     if (allCompleted) {
-       console.log("🎉 Campaign Completed! Sending email...");
+       console.log("🚀 [DEBUG] Campaign Completed! Triggering Email Edge Function...");
        
        // Generate Email Content
        const htmlBody = getCompletionEmailTemplate(
@@ -160,17 +173,17 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
              }
           });
           
-          console.log("[Email Function Response]:", { data, error });
+          console.log("📬 [DEBUG] Email Function Response:", { data, error });
 
           if (!error) {
-             console.log("Email sent successfully!");
+             console.log("✅ [DEBUG] Email sent successfully!");
              notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
           } else {
-             console.error("Email API Error:", error);
+             console.error("❌ [DEBUG] Email API Error:", error);
              notify('error', `이메일 전송 실패: ${error.message || 'Unknown Error'}`);
           }
        } catch (e) {
-          console.error("Failed to invoke email function:", e);
+          console.error("❌ [DEBUG] Failed to invoke email function (Network/Client Error):", e);
        }
     }
   };
@@ -178,6 +191,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const handleGenerateNode = async (node: ContentNode) => {
     if (!user || !activeProfile) return;
     
+    console.log(`▶️ [DEBUG] Starting generation for node: ${node.id} (${node.title})`);
     setGeneratingNodeId(node.id);
     try {
        await updateContentNodeStatus(node.id, 'GENERATING');
@@ -220,13 +234,14 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        const completedNodes = nodes.map(n => n.id === node.id ? { ...n, status: 'COMPLETED' as NodeStatus, generatedContentId: historyId } : n);
        setNodes(completedNodes);
        
+       console.log("✅ [DEBUG] Node generation completed.");
        notify('success', '콘텐츠 생성이 완료되었습니다.');
 
        // *** TRIGGER EMAIL CHECK ***
        checkCompletionAndNotify(completedNodes);
 
     } catch (e) {
-       console.error(e);
+       console.error("❌ [DEBUG] Generation Error:", e);
        await updateContentNodeStatus(node.id, 'ERROR');
        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'ERROR' as NodeStatus } : n));
        notify('error', '생성 중 오류 발생');
