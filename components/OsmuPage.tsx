@@ -5,7 +5,7 @@ import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } fro
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import { addHistoryToDB, triggerContentWebhook } from '../services/databaseService.ts'; // Import Webhook Trigger
+import { addHistoryToDB, triggerContentWebhook } from '../services/databaseService.ts';
 import { generateContent } from '../services/geminiService.ts';
 
 // Tiptap Imports
@@ -14,7 +14,6 @@ import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import LinkExtension from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
-import CharacterCount from '@tiptap/extension-character-count';
 
 interface OsmuPageProps {
   activeProfile: DigitalTwinProfile | null;
@@ -77,15 +76,15 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "변환된 결과가 실시간으로 작성됩니다..." }),
-      CharacterCount.configure({ limit: null }), // Limit handled visually
     ],
     editorProps: {
       attributes: {
-        class: 'prose max-w-none focus:outline-none min-h-[150px] text-sm leading-relaxed bg-transparent',
+        class: 'prose max-w-none focus:outline-none min-h-[100px] text-sm leading-relaxed bg-transparent',
       },
     },
     onUpdate: ({ editor }) => {
-      setCharCount(editor.storage.characterCount.characters());
+      // Manual character count
+      setCharCount(editor.getText().length);
     },
   });
 
@@ -274,7 +273,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     const isOverLimit = percentage > 100;
 
     return (
-      <div className={`text-[10px] font-mono font-bold mt-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
+      <div className={`text-[10px] font-mono font-bold px-3 py-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
         {charCount} / {limit}
       </div>
     );
@@ -286,32 +285,44 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 1. THREADS SKIN
     if (targetType === ContentType.THREADS) {
       return (
-        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-4 font-sans text-[15px]">
-          <div className="flex gap-3">
+        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px]">
+          {/* Header */}
+          <div className="p-4 pb-0 flex gap-3">
             <div className="flex flex-col items-center gap-2">
                <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
                   {profileInitials}
                </div>
-               <div className="w-[2px] flex-1 bg-slate-200 rounded-full my-1"></div>
-               <div className="w-4 h-4 rounded-full bg-brand-black/20 shrink-0"></div>
+               <div className="w-[2px] flex-1 bg-slate-100 rounded-full my-1"></div>
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 pb-4">
                <div className="flex justify-between items-center mb-1">
                   <span className="font-bold text-brand-black text-sm">{activeProfile?.name || 'username'}</span>
-                  <span className="text-slate-400 text-xs">now</span>
+                  <div className="flex items-center gap-3">
+                     <span className="text-slate-400 text-xs">now</span>
+                     <button className="text-brand-black">•••</button>
+                  </div>
                </div>
                <div className="text-brand-black leading-relaxed">
                   {children}
                </div>
-               <div className="flex gap-4 mt-3 text-slate-400">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+               <div className="flex gap-4 mt-3 text-brand-black">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                </div>
             </div>
           </div>
-          {renderCharacterCount()}
+          {/* Footer - small loop for visual consistency */}
+          <div className="flex gap-3 px-4 pb-4">
+             <div className="flex flex-col items-center gap-2">
+               <div className="w-4 h-4 rounded-full bg-slate-100 shrink-0"></div>
+             </div>
+             <div className="text-slate-400 text-sm">Add to thread...</div>
+          </div>
+          <div className="border-t border-slate-100">
+             {renderCharacterCount()}
+          </div>
         </div>
       );
     }
@@ -319,31 +330,35 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 2. LINKEDIN SKIN
     if (targetType === ContentType.LINKEDIN) {
       return (
-        <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-xl shadow-sm font-sans">
-           <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-[#F3F2EF] rounded-t-xl">
+        <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-lg shadow-sm font-sans">
+           <div className="p-3 border-b border-slate-100 flex items-center justify-between bg-[#F3F2EF] rounded-t-lg">
               <h4 className="font-bold text-slate-600 text-sm">Create a post</h4>
               <button className="text-slate-500 hover:bg-slate-200 p-1 rounded-full"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
            </div>
            <div className="p-4">
               <div className="flex items-center gap-3 mb-4">
-                 <div className="w-12 h-12 rounded-full bg-brand-black text-white flex items-center justify-center font-bold">
+                 <div className="w-12 h-12 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-lg">
                     {profileInitials}
                  </div>
                  <div>
-                    <div className="font-bold text-sm text-slate-800">{activeProfile?.name || 'Name'}</div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500 font-bold border border-slate-400 rounded-full px-2 py-0.5 mt-0.5 w-fit">
-                       <span>🌐 Anyone</span>
-                       <span>▼</span>
+                    <div className="font-bold text-sm text-slate-800 flex items-center gap-1">
+                        {activeProfile?.name || 'Name'} 
+                        <span className="text-xs font-normal text-slate-500">• You</span>
                     </div>
+                    <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
+                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                       <span>Anyone</span>
+                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
                  </div>
               </div>
-              <div className="min-h-[200px] text-slate-800 leading-relaxed text-[15px]">
+              <div className="min-h-[150px] text-slate-800 leading-relaxed text-[15px] linkedin-content">
                  {children}
               </div>
               <div className="flex items-center gap-4 mt-6 pt-2 border-t border-slate-100 text-slate-500">
-                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                 <button className="p-2 hover:bg-slate-100 rounded-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+                 <button className="p-2 hover:bg-slate-100 rounded-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
+                 <button className="p-2 hover:bg-slate-100 rounded-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></button>
                  <div className="flex-1"></div>
                  {renderCharacterCount()}
               </div>
@@ -355,7 +370,8 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 3. INSTAGRAM SKIN
     if (targetType === ContentType.INSTAGRAM) {
       return (
-        <div className="w-full max-w-[400px] mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm font-sans overflow-hidden">
+        <div className="w-full max-w-[400px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm font-sans overflow-hidden">
+           {/* Header */}
            <div className="flex items-center justify-between p-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500 p-[2px]">
@@ -367,25 +383,27 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                  </div>
                  <span className="font-bold text-sm text-brand-black">{activeProfile?.name || 'username'}</span>
               </div>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
            </div>
            
            {/* Visual Placeholder for Image */}
-           <div className="w-full aspect-square bg-slate-100 flex items-center justify-center text-slate-300">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+           <div className="w-full aspect-square bg-slate-100 flex flex-col items-center justify-center text-slate-300 gap-2">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span className="text-xs font-bold text-slate-300">Image Preview</span>
            </div>
 
+           {/* Actions */}
            <div className="p-3">
               <div className="flex justify-between mb-3">
-                 <div className="flex gap-4">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                 <div className="flex gap-4 text-brand-black">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                  </div>
-                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
               </div>
-              <div className="font-bold text-sm mb-1 text-brand-black">128 likes</div>
-              <div className="text-sm">
+              <div className="font-bold text-sm mb-2 text-brand-black">128 likes</div>
+              <div className="text-sm leading-snug">
                  <span className="font-bold mr-2 text-brand-black">{activeProfile?.name || 'user'}</span>
                  <span className="text-brand-black inline-block w-full">
                     {children}
@@ -397,11 +415,67 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       );
     }
 
+    // 4. X (TWITTER) SKIN
+    if (targetType === ContentType.X_THREAD) {
+      return (
+        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 font-sans">
+           <div className="flex gap-3">
+              <div className="w-10 h-10 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
+                 {profileInitials}
+              </div>
+              <div className="flex-1 min-w-0">
+                 <div className="flex items-center gap-1 mb-0.5">
+                    <span className="font-bold text-brand-black text-[15px]">{activeProfile?.name || 'Name'}</span>
+                    <span className="text-slate-500 text-[15px]">@{activeProfile?.name?.replace(/\s+/g, '').toLowerCase() || 'handle'}</span>
+                    <span className="text-slate-500 text-[15px]">· 1m</span>
+                 </div>
+                 <div className="text-[15px] text-brand-black leading-normal mb-3">
+                    {children}
+                 </div>
+                 
+                 {/* Tweet Actions */}
+                 <div className="flex justify-between text-slate-500 max-w-[80%]">
+                    <div className="flex items-center gap-1 group cursor-pointer hover:text-blue-500">
+                       <div className="p-2 rounded-full group-hover:bg-blue-50">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                       </div>
+                       <span className="text-xs">2</span>
+                    </div>
+                    <div className="flex items-center gap-1 group cursor-pointer hover:text-green-500">
+                       <div className="p-2 rounded-full group-hover:bg-green-50">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                       </div>
+                       <span className="text-xs">5</span>
+                    </div>
+                    <div className="flex items-center gap-1 group cursor-pointer hover:text-pink-500">
+                       <div className="p-2 rounded-full group-hover:bg-pink-50">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                       </div>
+                       <span className="text-xs">24</span>
+                    </div>
+                    <div className="flex items-center gap-1 group cursor-pointer hover:text-blue-500">
+                       <div className="p-2 rounded-full group-hover:bg-blue-50">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+                       </div>
+                       <span className="text-xs">120</span>
+                    </div>
+                 </div>
+              </div>
+           </div>
+           <div className="border-t border-slate-100 mt-2">
+              {renderCharacterCount()}
+           </div>
+        </div>
+      );
+    }
+
     // Default (Blog, Email etc.)
     return (
-      <div className="w-full h-full relative">
-         {children}
-         <div className="absolute bottom-2 right-2 bg-white/80 backdrop-blur px-2 rounded">
+      <div className="w-full h-full relative flex flex-col">
+         <div className="flex-1">
+            {children}
+         </div>
+         <div className="border-t border-slate-100 mt-4">
             {renderCharacterCount()}
          </div>
       </div>
@@ -428,7 +502,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       </div>
 
       {showHelp && (
-         <div className="bg-brand-sage/10 px-6 py-3 text-xs text-brand-black font-medium border-b border-brand-sage/20 flex justify-between items-center">
+         <div className="bg-brand-sage/10 px-6 py-3 text-xs text-brand-black font-medium border-b border-brand-sage/20 flex justify-between items-center animate-[slideDown_0.2s_ease-out]">
             <span>💡 <strong>Tip:</strong> 긴 블로그 글을 넣으면, 플랫폼에 맞는 포맷(길이, 톤, 해시태그)으로 자동 변환해줍니다.</span>
             <button onClick={() => setShowHelp(false)} className="text-brand-sage hover:text-brand-black">✕</button>
          </div>
@@ -525,10 +599,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                 )}
             </div>
             
-            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar relative flex items-center justify-center">
-                <NativeSkinWrapper>
-                   <EditorContent editor={editor} />
-                </NativeSkinWrapper>
+            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar relative flex flex-col items-center">
+                <div className="w-full max-w-[600px] transition-all">
+                   <NativeSkinWrapper>
+                      <EditorContent editor={editor} />
+                   </NativeSkinWrapper>
+                </div>
                 
                 {/* Empty State / Generating Overlay */}
                 {localIsGenerating && (
