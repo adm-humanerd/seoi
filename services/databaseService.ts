@@ -19,7 +19,7 @@ const dbConfig = {
 const MISSING_PLANNER_TABLE_SQL = `
 -- [Supabase SQL Editor에서 실행하여 Planner 기능을 활성화하세요]
 
--- 1. Campaign Table
+-- 1. Campaign Table (기존 테이블이 있으면 profile_id 추가)
 create table if not exists public.campaigns (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id),
@@ -30,6 +30,14 @@ create table if not exists public.campaigns (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now())
 );
+
+-- profile_id 컬럼 안전 추가 (이미 존재하면 무시)
+do $$ 
+begin 
+  if not exists (select 1 from information_schema.columns where table_name='campaigns' and column_name='profile_id') then 
+    alter table public.campaigns add column profile_id text; 
+  end if; 
+end $$;
 
 -- 2. Content Nodes Table (Tree)
 create table if not exists public.content_nodes (
@@ -51,9 +59,11 @@ create table if not exists public.content_nodes (
 alter table public.campaigns enable row level security;
 alter table public.content_nodes enable row level security;
 
+drop policy if exists "Users can manage own campaigns" on public.campaigns;
 create policy "Users can manage own campaigns" on public.campaigns 
   for all using (auth.uid() = user_id);
 
+drop policy if exists "Users can manage own content nodes" on public.content_nodes;
 create policy "Users can manage own content nodes" on public.content_nodes 
   for all using (
     exists (
@@ -747,8 +757,14 @@ export const fetchCampaigns = async (userId: string, profileId?: string): Promis
   const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
+    // Check specifically for missing column error
+    if (error.code === 'PGRST204' || error.message?.includes('profile_id')) {
+       console.warn("%c⚠️ [Planner Table Missing Column] Run SQL below.", "color: #ff4b4b; font-weight: bold;");
+       console.log(MISSING_PLANNER_TABLE_SQL);
+       throw new Error("MISSING_PROFILE_ID_COLUMN");
+    }
     if (error.code === '42P01') {
-       console.warn("%c⚠️ [Planner Table Missing] Run SQL in console.", "color: #ff4b4b; font-weight: bold;");
+       console.warn("%c⚠️ [Planner Table Missing] Run SQL below.", "color: #ff4b4b; font-weight: bold;");
        console.log(MISSING_PLANNER_TABLE_SQL);
        throw new Error("PLANNER_TABLE_MISSING");
     }
