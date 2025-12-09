@@ -138,6 +138,8 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     if (babyNodes.length === 0) return;
 
     const allCompleted = babyNodes.every(n => n.status === 'COMPLETED');
+    
+    console.log("Checking completion...", { babyNodesCount: babyNodes.length, allCompleted });
 
     if (allCompleted) {
        console.log("🎉 Campaign Completed! Sending email...");
@@ -150,7 +152,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        );
 
        try {
-          const { error } = await supabase.functions.invoke('send-email', {
+          const { data, error } = await supabase.functions.invoke('send-email', {
              body: {
                 to: user.email,
                 subject: `[SEO-i] 콘텐츠 생성 완료: ${activeCampaign.title}`,
@@ -158,12 +160,14 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
              }
           });
           
+          console.log("[Email Function Response]:", { data, error });
+
           if (!error) {
              console.log("Email sent successfully!");
              notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
           } else {
              console.error("Email API Error:", error);
-             // notify('warning', '작업은 완료되었으나 이메일 발송에 실패했습니다.');
+             notify('error', `이메일 전송 실패: ${error.message || 'Unknown Error'}`);
           }
        } catch (e) {
           console.error("Failed to invoke email function:", e);

@@ -10,7 +10,7 @@ const dbConfig = {
   hasDeepAnalysis: true,   // profiles.deep_analysis 지원 여부
   
   // Data Type Capability
-  useIsoDate: true,        // Default to TRUE (ISO String) to match Postgres timestamptz standard
+  useIsoDate: true,        // Default to TRUE to fix Postgres timestamp 22008 error (milliseconds -> ISO String)
   
   // State
   isInitialized: false
