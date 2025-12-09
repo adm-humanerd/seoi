@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -14,6 +14,7 @@ import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import LinkExtension from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
+import CharacterCount from '@tiptap/extension-character-count';
 
 interface OsmuPageProps {
   activeProfile: DigitalTwinProfile | null;
@@ -24,16 +25,16 @@ interface OsmuPageProps {
 }
 
 const OSMU_TARGETS = [
-  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: '비주얼 훅 + 해시태그 (요약형)' },
-  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: '전문적인 인사이트 (논리형)' },
-  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: '짧고 강렬한 스레드 (분절형)' },
-  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '편안한 대화형 (단일형)' },
-  { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: '구조화된 아티클 (긴글형)' },
-  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: '구어체 대본 (스크립트)' },
-  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: '📱', desc: '숏폼 대본 (Reels/Shorts)' },
-  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: '🎙️', desc: '팟캐스트 (대화형)' },
-  { id: ContentType.EMAIL, label: 'Email', icon: '✉️', desc: '개인화된 뉴스레터 (서신형)' },
-  { id: ContentType.PRESS_RELEASE, label: 'Press Release', icon: '📰', desc: '공식 보도자료 (건조체)' },
+  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: '비주얼 훅 + 해시태그 (요약형)', limit: 2200 },
+  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: '전문적인 인사이트 (논리형)', limit: 3000 },
+  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: '짧고 강렬한 스레드 (분절형)', limit: 280 },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '편안한 대화형 (단일형)', limit: 500 },
+  { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: '구조화된 아티클 (긴글형)', limit: 0 },
+  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: '구어체 대본 (스크립트)', limit: 0 },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: '📱', desc: '숏폼 대본 (Reels/Shorts)', limit: 0 },
+  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: '🎙️', desc: '팟캐스트 (대화형)', limit: 0 },
+  { id: ContentType.EMAIL, label: 'Email', icon: '✉️', desc: '개인화된 뉴스레터 (서신형)', limit: 0 },
+  { id: ContentType.PRESS_RELEASE, label: 'Press Release', icon: '📰', desc: '공식 보도자료 (건조체)', limit: 0 },
 ];
 
 export const OsmuPage: React.FC<OsmuPageProps> = ({ 
@@ -51,6 +52,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const [targetType, setTargetType] = useState<ContentType>(ContentType.INSTAGRAM);
   const [localIsGenerating, setLocalIsGenerating] = useState(false);
   const [showHelp, setShowHelp] = useState(true);
+  const [charCount, setCharCount] = useState(0);
 
   // Load initial state
   useEffect(() => {
@@ -58,13 +60,15 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       setSourceContent(location.state.sourceContent);
     }
     if (location.state?.targetType) {
-      // Logic: If source was BLOG, target Insta. Else default Insta.
       const passedType = location.state.targetType;
+      // Default mapping logic if needed
       if (passedType === ContentType.BLOG) setTargetType(ContentType.INSTAGRAM);
       else if (passedType === ContentType.INSTAGRAM) setTargetType(ContentType.BLOG);
-      else setTargetType(ContentType.INSTAGRAM);
+      else setTargetType(passedType);
     }
   }, [location.state]);
+
+  const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
   // Tiptap Editor
   const editor = useEditor({
@@ -73,11 +77,15 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "변환된 결과가 실시간으로 작성됩니다..." }),
+      CharacterCount.configure({ limit: null }), // Limit handled visually
     ],
     editorProps: {
       attributes: {
-        class: 'prose max-w-none focus:outline-none min-h-[400px] text-sm leading-relaxed',
+        class: 'prose max-w-none focus:outline-none min-h-[150px] text-sm leading-relaxed bg-transparent',
       },
+    },
+    onUpdate: ({ editor }) => {
+      setCharCount(editor.storage.characterCount.characters());
     },
   });
 
@@ -200,8 +208,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
     let contentAccumulator = "";
     try {
-        // We use isRawInstruction=true to bypass the "Write about:" wrapping in generateContent
-        // This ensures the model treats our prompt as a direct engineering instruction.
         await generateContent(
             activeProfile,
             [], 
@@ -209,11 +215,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             targetType,
             (chunk) => {
                 contentAccumulator += chunk;
-                // Real-time update logic
                 if (editor && !editor.isDestroyed) {
-                   const html = markdownToHtml(contentAccumulator);
-                   // Only update if significantly different to avoid flicker during fast stream
+                   // Simple progressive update
                    if (contentAccumulator.length % 20 === 0 || chunk.includes('\n')) {
+                      const html = markdownToHtml(contentAccumulator);
                       editor.commands.setContent(html);
                    }
                 }
@@ -229,12 +234,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             editor.commands.setContent(html);
         }
         
-        // Save to DB automatically
         if (user) {
             const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
             const historyItem: GeneratedContent = {
                 id: newId,
-                originalTopic: `[OSMU] ${OSMU_TARGETS.find(t => t.id === targetType)?.label} 변환`,
+                originalTopic: `[OSMU] ${currentConfig.label} 변환`,
                 contentType: targetType,
                 content: contentAccumulator,
                 createdAt: Date.now(),
@@ -242,8 +246,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             };
             await addHistoryToDB(user.id, historyItem);
             incrementUsage();
-            
-            // Trigger Webhook
             triggerContentWebhook(user.id, historyItem);
             
             if (onContentCreated) onContentCreated(historyItem);
@@ -259,6 +261,151 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   const handleSaveAndExit = async () => {
       navigate('/app/history');
+  };
+
+  // --- NATIVE SKIN RENDERERS ---
+
+  const renderCharacterCount = () => {
+    const limit = currentConfig.limit;
+    if (limit === 0) return null; // No limit
+
+    const percentage = (charCount / limit) * 100;
+    const isNearLimit = percentage >= 90;
+    const isOverLimit = percentage > 100;
+
+    return (
+      <div className={`text-[10px] font-mono font-bold mt-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
+        {charCount} / {limit}
+      </div>
+    );
+  };
+
+  const NativeSkinWrapper = ({ children }: { children: React.ReactNode }) => {
+    const profileInitials = activeProfile?.name?.slice(0, 1).toUpperCase() || 'M';
+    
+    // 1. THREADS SKIN
+    if (targetType === ContentType.THREADS) {
+      return (
+        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-4 font-sans text-[15px]">
+          <div className="flex gap-3">
+            <div className="flex flex-col items-center gap-2">
+               <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
+                  {profileInitials}
+               </div>
+               <div className="w-[2px] flex-1 bg-slate-200 rounded-full my-1"></div>
+               <div className="w-4 h-4 rounded-full bg-brand-black/20 shrink-0"></div>
+            </div>
+            <div className="flex-1 min-w-0">
+               <div className="flex justify-between items-center mb-1">
+                  <span className="font-bold text-brand-black text-sm">{activeProfile?.name || 'username'}</span>
+                  <span className="text-slate-400 text-xs">now</span>
+               </div>
+               <div className="text-brand-black leading-relaxed">
+                  {children}
+               </div>
+               <div className="flex gap-4 mt-3 text-slate-400">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+               </div>
+            </div>
+          </div>
+          {renderCharacterCount()}
+        </div>
+      );
+    }
+
+    // 2. LINKEDIN SKIN
+    if (targetType === ContentType.LINKEDIN) {
+      return (
+        <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-xl shadow-sm font-sans">
+           <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-[#F3F2EF] rounded-t-xl">
+              <h4 className="font-bold text-slate-600 text-sm">Create a post</h4>
+              <button className="text-slate-500 hover:bg-slate-200 p-1 rounded-full"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+           </div>
+           <div className="p-4">
+              <div className="flex items-center gap-3 mb-4">
+                 <div className="w-12 h-12 rounded-full bg-brand-black text-white flex items-center justify-center font-bold">
+                    {profileInitials}
+                 </div>
+                 <div>
+                    <div className="font-bold text-sm text-slate-800">{activeProfile?.name || 'Name'}</div>
+                    <div className="flex items-center gap-1 text-xs text-slate-500 font-bold border border-slate-400 rounded-full px-2 py-0.5 mt-0.5 w-fit">
+                       <span>🌐 Anyone</span>
+                       <span>▼</span>
+                    </div>
+                 </div>
+              </div>
+              <div className="min-h-[200px] text-slate-800 leading-relaxed text-[15px]">
+                 {children}
+              </div>
+              <div className="flex items-center gap-4 mt-6 pt-2 border-t border-slate-100 text-slate-500">
+                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                 <div className="flex-1"></div>
+                 {renderCharacterCount()}
+              </div>
+           </div>
+        </div>
+      );
+    }
+
+    // 3. INSTAGRAM SKIN
+    if (targetType === ContentType.INSTAGRAM) {
+      return (
+        <div className="w-full max-w-[400px] mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm font-sans overflow-hidden">
+           <div className="flex items-center justify-between p-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500 p-[2px]">
+                    <div className="w-full h-full bg-white rounded-full p-[2px]">
+                       <div className="w-full h-full bg-slate-200 rounded-full flex items-center justify-center text-[10px] font-bold">
+                          {profileInitials}
+                       </div>
+                    </div>
+                 </div>
+                 <span className="font-bold text-sm text-brand-black">{activeProfile?.name || 'username'}</span>
+              </div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+           </div>
+           
+           {/* Visual Placeholder for Image */}
+           <div className="w-full aspect-square bg-slate-100 flex items-center justify-center text-slate-300">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+           </div>
+
+           <div className="p-3">
+              <div className="flex justify-between mb-3">
+                 <div className="flex gap-4">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                 </div>
+                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div className="font-bold text-sm mb-1 text-brand-black">128 likes</div>
+              <div className="text-sm">
+                 <span className="font-bold mr-2 text-brand-black">{activeProfile?.name || 'user'}</span>
+                 <span className="text-brand-black inline-block w-full">
+                    {children}
+                 </span>
+              </div>
+              {renderCharacterCount()}
+           </div>
+        </div>
+      );
+    }
+
+    // Default (Blog, Email etc.)
+    return (
+      <div className="w-full h-full relative">
+         {children}
+         <div className="absolute bottom-2 right-2 bg-white/80 backdrop-blur px-2 rounded">
+            {renderCharacterCount()}
+         </div>
+      </div>
+    );
   };
 
   return (
@@ -282,7 +429,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
       {showHelp && (
          <div className="bg-brand-sage/10 px-6 py-3 text-xs text-brand-black font-medium border-b border-brand-sage/20 flex justify-between items-center">
-            <span>💡 <strong>Tip:</strong> 긴 블로그 글을 넣으면, 인스타용 '카드뉴스 텍스트'나 트위터용 '스레드'로 핵심만 요약해 다시 써줍니다.</span>
+            <span>💡 <strong>Tip:</strong> 긴 블로그 글을 넣으면, 플랫폼에 맞는 포맷(길이, 톤, 해시태그)으로 자동 변환해줍니다.</span>
             <button onClick={() => setShowHelp(false)} className="text-brand-sage hover:text-brand-black">✕</button>
          </div>
       )}
@@ -334,7 +481,8 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                           <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">▼</div>
                       </div>
                       <p className="text-[11px] text-slate-500 px-1 mt-1 leading-tight">
-                         {OSMU_TARGETS.find(t => t.id === targetType)?.desc}
+                         {currentConfig.desc}
+                         {currentConfig.limit > 0 && <span className="block mt-1 text-slate-400">Max {currentConfig.limit} chars</span>}
                       </p>
                    </div>
                 </div>
@@ -359,12 +507,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             </button>
         </div>
 
-        {/* COL 3: Result (Editor) */}
-        <div className="flex-1 flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 bg-white m-0 lg:m-4 lg:rounded-2xl shadow-sm overflow-hidden">
+        {/* COL 3: Result (Native Preview) */}
+        <div className="flex-1 flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-100/50 m-0 lg:m-4 lg:rounded-2xl shadow-inner overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10">
                 <div className="flex items-center gap-2">
                    <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">3</div>
-                   <span className="text-sm font-bold text-slate-700">결과물 (Result)</span>
+                   <span className="text-sm font-bold text-slate-700">미리보기 (Preview)</span>
                 </div>
                 {editor && !editor.isEmpty && (
                    <button 
@@ -376,14 +524,19 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                    </button>
                 )}
             </div>
-            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar relative">
-                <EditorContent editor={editor} />
+            
+            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar relative flex items-center justify-center">
+                <NativeSkinWrapper>
+                   <EditorContent editor={editor} />
+                </NativeSkinWrapper>
                 
                 {/* Empty State / Generating Overlay */}
                 {localIsGenerating && (
-                   <div className="absolute bottom-6 right-6 bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg animate-pulse flex items-center gap-2 z-20">
-                      <span className="w-2 h-2 bg-green-400 rounded-full"></span>
-                      구조 재설계 중...
+                   <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-20 flex items-center justify-center">
+                      <div className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg animate-pulse flex items-center gap-2">
+                         <span className="w-2 h-2 bg-green-400 rounded-full"></span>
+                         {targetType} 스타일로 변환 중...
+                      </div>
                    </div>
                 )}
             </div>
