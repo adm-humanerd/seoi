@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -137,13 +138,21 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
               6. HASHTAGS (Block of 15 relevant tags)
             `;
             break;
-        case ContentType.X_THREAD:
         case ContentType.THREADS:
             prompt += `
-            [TARGET: THREAD (Twitter/Threads)]
-            - **Constraint**: Separate posts clearly.
+            [TARGET: THREADS APP POST]
+            - **Constraint**: Threads allows 500 characters per post.
+            - **Formatting**: DO NOT use numbering like (1/4) or (1/N) unless strictly necessary due to length.
+            - **Structure**: Create a single, impactful post. Only split if the core message absolutely exceeds 500 characters.
+            - **Tone**: Conversational, casual, engaging directly with followers. Like talking to a friend.
+            `;
+            break;
+        case ContentType.X_THREAD:
+            prompt += `
+            [TARGET: TWITTER/X THREAD]
+            - **Constraint**: 280 characters limit per post.
             - **Structure**: Break the content into a thread of 5-7 distinct posts.
-            - **Format**: Start each post with (1/N), (2/N)...
+            - **Format**: Start each post with (1/N), (2/N)... or similar indicators.
             - **Post 1 (The Hook)**: Under 50 chars. Punchy, contrarian.
             - **Body Posts**: One single insight per post. Short sentences. High burstiness.
             `;
