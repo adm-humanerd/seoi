@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Campaign, ContentNode, DigitalTwinProfile, SourceMaterial, ContentType, NodeStatus } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { 
   fetchCampaigns, createCampaign, fetchContentNodes, createContentNode, updateContentNodeStatus, deleteContentNode 
 } from '../services/databaseService.ts';
@@ -32,6 +33,7 @@ const OSMU_PLATFORMS = [
 export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activeProfile, sources, onGenerate }) => {
   const { user } = useAuth();
   const { notify } = useNotification();
+  const { subscription } = useSubscription();
   const navigate = useNavigate();
 
   // State
@@ -52,6 +54,28 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     ContentType.LINKEDIN, 
     ContentType.X_THREAD
   ]);
+
+  // Access Control: Only ADMIN allowed
+  if (subscription.tier !== 'ADMIN') {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-slate-50 text-center px-6">
+        <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-sm mb-6 border border-slate-200">
+          <span className="text-3xl">🚧</span>
+        </div>
+        <h2 className="text-2xl font-bold text-brand-black mb-3">준비 중인 기능입니다</h2>
+        <p className="text-slate-500 mb-8 max-w-md leading-relaxed">
+          콘텐츠 기획소(Planner) 기능은 현재 비공개 베타 테스트 중입니다.<br/>
+          더 완벽한 모습으로 곧 찾아뵙겠습니다.
+        </p>
+        <button 
+          onClick={() => navigate('/app')}
+          className="px-6 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-colors shadow-lg"
+        >
+          대시보드로 돌아가기
+        </button>
+      </div>
+    );
+  }
 
   // Load Campaigns (Filtered by Profile)
   useEffect(() => {
