@@ -1,4 +1,3 @@
-
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry, WebhookConfig, ApiKey, WebhookLog, Campaign, ContentNode } from '../types.ts';
 import { hashApiKey } from '../utils/secureStorage.ts';
@@ -24,6 +23,7 @@ const MISSING_PLANNER_TABLE_SQL = `
 create table if not exists public.campaigns (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id),
+  profile_id text, -- Added for persona separation
   title text,
   goal text,
   status text, -- 'PLANNING', 'ACTIVE', 'COMPLETED'
@@ -734,12 +734,17 @@ export const deleteApiKeyFromDB = async (userId: string, keyId: string) => {
 
 // --- CONTENT PLANNER (CAMPAIGNS & NODES) ---
 
-export const fetchCampaigns = async (userId: string): Promise<Campaign[]> => {
-  const { data, error } = await supabase
+export const fetchCampaigns = async (userId: string, profileId?: string): Promise<Campaign[]> => {
+  let query = supabase
     .from('campaigns')
     .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .eq('user_id', userId);
+
+  if (profileId) {
+    query = query.eq('profile_id', profileId);
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
     if (error.code === '42P01') {
@@ -753,6 +758,7 @@ export const fetchCampaigns = async (userId: string): Promise<Campaign[]> => {
 
   return data.map((item: any) => ({
     id: item.id,
+    profileId: item.profile_id,
     title: item.title,
     goal: item.goal,
     status: item.status,
@@ -761,9 +767,10 @@ export const fetchCampaigns = async (userId: string): Promise<Campaign[]> => {
   }));
 };
 
-export const createCampaign = async (userId: string, title: string, goal?: string): Promise<Campaign> => {
+export const createCampaign = async (userId: string, title: string, goal?: string, profileId?: string): Promise<Campaign> => {
   const payload = {
     user_id: userId,
+    profile_id: profileId,
     title: title,
     goal: goal,
     status: 'PLANNING',
@@ -773,6 +780,7 @@ export const createCampaign = async (userId: string, title: string, goal?: strin
   const data = result[0];
   return {
     id: data.id,
+    profileId: data.profile_id,
     title: data.title,
     goal: data.goal,
     status: data.status,

@@ -235,6 +235,7 @@ export type NodeType = 'MOTHER' | 'BABY';
 
 export interface Campaign {
   id: string;
+  profileId?: string; // Separates campaigns by persona
   title: string;
   goal?: string;
   status: CampaignStatus;

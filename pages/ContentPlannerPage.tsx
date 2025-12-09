@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Campaign, ContentNode, DigitalTwinProfile, SourceMaterial, ContentType, NodeStatus } from '../types.ts';
@@ -34,20 +35,25 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
 
-  // Load Campaigns
+  // Load Campaigns (Filtered by Profile)
   useEffect(() => {
-    if (user) {
-      fetchCampaigns(user.id).then(data => {
+    if (user && activeProfile?.id) {
+      // Clear previous state when profile changes
+      setCampaigns([]);
+      setActiveCampaign(null);
+      setNodes([]);
+
+      fetchCampaigns(user.id, activeProfile.id).then(data => {
         setCampaigns(data);
         // Default to first campaign if exists
-        if (data.length > 0 && !activeCampaign) {
+        if (data.length > 0) {
            handleSelectCampaign(data[0]);
         }
       }).catch(() => {
          // Silently fail or handled by DB service log
       });
     }
-  }, [user]);
+  }, [user, activeProfile?.id]);
 
   const handleSelectCampaign = async (campaign: Campaign) => {
     setActiveCampaign(campaign);
@@ -56,35 +62,33 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   };
 
   const handleCreateCampaign = async () => {
-    if (!user || !newCampaignGoal.trim()) return;
+    if (!user || !newCampaignGoal.trim() || !activeProfile?.id) return;
     
     setIsAiLoading(true);
     try {
       // 1. Create Campaign
       const title = `${newCampaignGoal.substring(0, 20)}...`;
-      const newCampaign = await createCampaign(user.id, title, newCampaignGoal);
+      const newCampaign = await createCampaign(user.id, title, newCampaignGoal, activeProfile.id);
       setCampaigns([newCampaign, ...campaigns]);
       setActiveCampaign(newCampaign);
       setIsCreatingCampaign(false);
       setNewCampaignGoal('');
 
       // 2. AI Strategy Generation (Mother Nodes)
-      if (activeProfile) {
-         const strategies = await generateCampaignStrategy(newCampaign.goal || '', activeProfile, sources);
-         
-         // Insert Strategy Nodes
-         const newNodes = await Promise.all(strategies.map(async (strat) => {
-            return await createContentNode({
-               campaignId: newCampaign.id,
-               type: 'MOTHER',
-               title: strat.title,
-               outline: strat.outline,
-               contentType: ContentType.BLOG, // Default Mother Type
-               status: 'DRAFT'
-            });
-         }));
-         setNodes(newNodes);
-      }
+      const strategies = await generateCampaignStrategy(newCampaign.goal || '', activeProfile, sources);
+      
+      // Insert Strategy Nodes
+      const newNodes = await Promise.all(strategies.map(async (strat) => {
+        return await createContentNode({
+            campaignId: newCampaign.id,
+            type: 'MOTHER',
+            title: strat.title,
+            outline: strat.outline,
+            contentType: ContentType.BLOG, // Default Mother Type
+            status: 'DRAFT'
+        });
+      }));
+      setNodes(newNodes);
       
       notify('success', '새로운 기획안이 생성되었습니다.');
 
