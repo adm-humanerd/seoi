@@ -558,20 +558,25 @@ export const generateCampaignStrategy = async (goal: string, profile: DigitalTwi
   }
 };
 
-export const generateContentPlan = async (motherTopic: string, profile: DigitalTwinProfile): Promise<{ platform: string; title: string; outline: string; contentType: ContentType }[]> => {
+export const generateContentPlan = async (motherTopic: string, profile: DigitalTwinProfile, targetPlatforms: ContentType[]): Promise<{ platform: string; title: string; outline: string; contentType: ContentType }[]> => {
   const ai = getGenAI();
+  
+  const platformsString = targetPlatforms.join(', ');
+
   const prompt = `
     You are an OSMU (One Source Multi Use) Planner.
-    Given the "Mother Topic": "${motherTopic}", plan 3 "Baby Content" pieces for different platforms to create a content tree.
+    Given the "Mother Topic": "${motherTopic}", plan "Baby Content" pieces specifically for the requested platforms to create a content tree.
     
     Persona: ${profile.name}
+    Target Platforms: ${platformsString}
     
-    Platforms to consider: LinkedIn, Instagram, X (Twitter), YouTube Shorts.
+    Task: For EACH requested platform, create a specific plan.
+    - Fragment the long-form idea into bite-sized, platform-native formats.
+    - Adjust hooks and tone to match the platform culture (e.g. LinkedIn=Professional, Insta=Visual/Emotional).
     
     Output JSON:
     [
-      { "platform": "LinkedIn", "title": "Professional Insight...", "outline": "Focus on...", "contentType": "LINKEDIN" },
-      { "platform": "Instagram", "title": "Visual Hook...", "outline": "Carousel idea...", "contentType": "INSTAGRAM" },
+      { "platform": "Platform Name", "title": "Specific Hook Title...", "outline": "Structure/Angle description...", "contentType": "ENUM_VALUE" },
       ...
     ]
   `;

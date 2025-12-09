@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Campaign, ContentNode, DigitalTwinProfile, SourceMaterial, ContentType, NodeStatus } from '../types.ts';
@@ -19,6 +18,17 @@ interface ContentPlannerPageProps {
   onGenerate: (topic: string, type: ContentType) => Promise<boolean>;
 }
 
+const OSMU_PLATFORMS = [
+  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸' },
+  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼' },
+  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵' },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀' },
+  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬' },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: '📱' },
+  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: '🎙️' },
+  { id: ContentType.EMAIL, label: 'Newsletter', icon: '✉️' },
+];
+
 export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activeProfile, sources, onGenerate }) => {
   const { user } = useAuth();
   const { notify } = useNotification();
@@ -34,6 +44,14 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const [newCampaignGoal, setNewCampaignGoal] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
+
+  // Strategy Modal State
+  const [selectedMotherNode, setSelectedMotherNode] = useState<ContentNode | null>(null);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<ContentType[]>([
+    ContentType.INSTAGRAM, 
+    ContentType.LINKEDIN, 
+    ContentType.X_THREAD
+  ]);
 
   // Load Campaigns (Filtered by Profile)
   useEffect(() => {
@@ -100,15 +118,36 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     }
   };
 
-  const handleApproveMother = async (node: ContentNode) => {
-    if (!activeProfile) return;
+  const handleOpenStrategyModal = (node: ContentNode) => {
+    setSelectedMotherNode(node);
+  };
+
+  const togglePlatformSelection = (type: ContentType) => {
+    setSelectedPlatforms(prev => 
+      prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]
+    );
+  };
+
+  const handleGeneratePlanFromModal = async () => {
+    if (!activeProfile || !selectedMotherNode) return;
+    if (selectedPlatforms.length === 0) {
+      notify('warning', '하나 이상의 플랫폼을 선택해주세요.');
+      return;
+    }
+
     setIsAiLoading(true);
+    const node = selectedMotherNode;
+    
+    // Close modal immediately to show loading on card
+    setSelectedMotherNode(null);
+
     try {
-       // 1. Update status
+       // 1. Update status of Mother Node
        await updateContentNodeStatus(node.id, 'APPROVED');
        
-       // 2. Generate Baby Nodes
-       const plan = await generateContentPlan(node.title, activeProfile);
+       // 2. Generate Baby Nodes using selected platforms
+       const plan = await generateContentPlan(node.title, activeProfile, selectedPlatforms);
+       
        const babyNodes = await Promise.all(plan.map(async (item) => {
           return await createContentNode({
              campaignId: node.campaignId,
@@ -124,7 +163,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        
        // Update Local State
        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'APPROVED' as NodeStatus } : n).concat(babyNodes));
-       notify('success', '파생 콘텐츠 아이디어가 생성되었습니다.');
+       notify('success', '선택한 플랫폼으로 기획안이 확장되었습니다.');
 
     } catch (e) {
        console.error(e);
@@ -135,59 +174,31 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   };
 
   const checkCompletionAndNotify = async (currentNodes: ContentNode[]) => {
-    console.log("🔍 [DEBUG] checkCompletionAndNotify started");
+    if (!user?.email || !activeCampaign) return;
 
-    if (!user?.email) {
-       console.warn("⚠️ [DEBUG] User email missing. Cannot send notification.", user);
-       return;
-    }
-    if (!activeCampaign) {
-       console.warn("⚠️ [DEBUG] Active campaign missing.");
-       return;
-    }
-
-    // Check if ALL Baby nodes are completed
     const babyNodes = currentNodes.filter(n => n.type === 'BABY');
-    if (babyNodes.length === 0) {
-       console.log("ℹ️ [DEBUG] No baby nodes found.");
-       return;
-    }
+    if (babyNodes.length === 0) return;
 
     const allCompleted = babyNodes.every(n => n.status === 'COMPLETED');
-    const completedCount = babyNodes.filter(n => n.status === 'COMPLETED').length;
-    
-    console.log(`📊 [DEBUG] Progress: ${completedCount}/${babyNodes.length} (All Completed: ${allCompleted})`);
 
     if (allCompleted) {
-       console.log("🚀 [DEBUG] Campaign Completed! Triggering Email Edge Function...");
-       
-       // Generate Email Content
        const htmlBody = getCompletionEmailTemplate(
           activeCampaign.title, 
           babyNodes.length, 
-          `${window.location.origin}/app/history` // Link to result
+          `${window.location.origin}/app/history`
        );
 
        try {
-          const { data, error } = await supabase.functions.invoke('send-email', {
+          await supabase.functions.invoke('send-email', {
              body: {
                 to: user.email,
                 subject: `[SEO-i] 콘텐츠 생성 완료: ${activeCampaign.title}`,
                 html: htmlBody
              }
           });
-          
-          console.log("📬 [DEBUG] Email Function Response:", { data, error });
-
-          if (!error) {
-             console.log("✅ [DEBUG] Email sent successfully!");
-             notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
-          } else {
-             console.error("❌ [DEBUG] Email API Error:", error);
-             notify('error', `이메일 전송 실패: ${error.message || 'Unknown Error'}`);
-          }
+          notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
        } catch (e) {
-          console.error("❌ [DEBUG] Failed to invoke email function (Network/Client Error):", e);
+          console.error("Email trigger failed", e);
        }
     }
   };
@@ -195,18 +206,15 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const handleGenerateNode = async (node: ContentNode) => {
     if (!user || !activeProfile) return;
     
-    console.log(`▶️ [DEBUG] Starting generation for node: ${node.id} (${node.title})`);
     setGeneratingNodeId(node.id);
     try {
        await updateContentNodeStatus(node.id, 'GENERATING');
        
-       // Optimistic Update
        const generatingNodes = nodes.map(n => n.id === node.id ? { ...n, status: 'GENERATING' as NodeStatus } : n);
        setNodes(generatingNodes);
 
        let generatedText = "";
        
-       // Mimic generateContent logic streamlined for batch
        await generateContent(
           activeProfile,
           sources, 
@@ -219,7 +227,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
           false 
        );
 
-       // Save to History
        const historyId = crypto.randomUUID();
        const historyItem = {
           id: historyId,
@@ -232,20 +239,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        await addHistoryToDB(user.id, historyItem);
        await triggerContentWebhook(user.id, historyItem);
 
-       // Update Node & Local State
        await updateContentNodeStatus(node.id, 'COMPLETED', historyId);
        
        const completedNodes = nodes.map(n => n.id === node.id ? { ...n, status: 'COMPLETED' as NodeStatus, generatedContentId: historyId } : n);
        setNodes(completedNodes);
        
-       console.log("✅ [DEBUG] Node generation completed.");
        notify('success', '콘텐츠 생성이 완료되었습니다.');
-
-       // *** TRIGGER EMAIL CHECK ***
        checkCompletionAndNotify(completedNodes);
 
     } catch (e) {
-       console.error("❌ [DEBUG] Generation Error:", e);
+       console.error(e);
        await updateContentNodeStatus(node.id, 'ERROR');
        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'ERROR' as NodeStatus } : n));
        notify('error', '생성 중 오류 발생');
@@ -261,7 +264,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
      }
   };
 
-  // --- KANBAN COLUMNS ---
   const motherNodes = nodes.filter(n => n.type === 'MOTHER' && n.status === 'DRAFT');
   const planningNodes = nodes.filter(n => (n.type === 'MOTHER' && n.status === 'APPROVED') || (n.type === 'BABY' && n.status === 'DRAFT'));
   const queueNodes = nodes.filter(n => n.type === 'BABY' && (n.status === 'APPROVED' || n.status === 'GENERATING' || n.status === 'ERROR'));
@@ -280,7 +282,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   }
 
   return (
-    <div className="h-full flex flex-col bg-slate-50">
+    <div className="h-full flex flex-col bg-slate-50 relative">
       {/* Header */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm z-10">
          <div>
@@ -354,19 +356,28 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                   {motherNodes.length === 0 && !isAiLoading && <div className="text-center text-slate-400 text-xs py-10">새 주제를 입력하면<br/>AI가 전략을 제안합니다.</div>}
                   {motherNodes.map(node => (
-                     <div key={node.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group relative">
+                     <div 
+                        key={node.id} 
+                        className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group relative cursor-pointer hover:border-orange-300"
+                        onClick={() => handleOpenStrategyModal(node)}
+                     >
                         <div className="flex justify-between items-start mb-2">
                            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded border border-orange-100">MOTHER</span>
-                           <button onClick={() => handleDeleteNode(node.id)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100">✕</button>
+                           <button 
+                              onClick={(e) => { e.stopPropagation(); handleDeleteNode(node.id); }} 
+                              className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100"
+                           >
+                              ✕
+                           </button>
                         </div>
                         <h4 className="font-bold text-slate-800 text-sm mb-2">{node.title}</h4>
                         <p className="text-xs text-slate-500 line-clamp-3 mb-3">{node.outline}</p>
                         <button 
-                           onClick={() => handleApproveMother(node)}
+                           onClick={(e) => { e.stopPropagation(); handleOpenStrategyModal(node); }}
                            disabled={isAiLoading}
                            className="w-full py-2 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors flex justify-center items-center gap-1"
                         >
-                           {isAiLoading ? "아이디어 확장 중..." : "이 주제로 확장하기 →"}
+                           {isAiLoading ? "확장 중..." : "이 기획 상세 및 확장 →"}
                         </button>
                      </div>
                   ))}
@@ -478,6 +489,73 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
          </div>
       </div>
+
+      {/* STRATEGY DETAIL MODAL */}
+      {selectedMotherNode && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+           <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setSelectedMotherNode(null)}></div>
+           <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full flex flex-col max-h-[85vh] animate-[scaleIn_0.2s_ease-out]">
+              
+              <div className="p-6 border-b border-slate-100 flex justify-between items-start">
+                 <div>
+                    <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded border border-orange-100 mb-2 inline-block">MOTHER STRATEGY</span>
+                    <h3 className="text-xl font-bold text-brand-black leading-tight">{selectedMotherNode.title}</h3>
+                 </div>
+                 <button onClick={() => setSelectedMotherNode(null)} className="text-slate-400 hover:text-brand-black p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                 </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
+                 <div className="mb-8">
+                    <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Strategy Outline</h4>
+                    <div className="bg-white p-4 rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap shadow-sm">
+                       {selectedMotherNode.outline}
+                    </div>
+                 </div>
+
+                 <div>
+                    <h4 className="text-xs font-bold text-slate-500 uppercase mb-3 flex justify-between items-center">
+                       <span>Select Platforms to Expand (Baby Nodes)</span>
+                       <span className="text-brand-sage">{selectedPlatforms.length} Selected</span>
+                    </h4>
+                    
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                       {OSMU_PLATFORMS.map(platform => (
+                          <button
+                             key={platform.id}
+                             onClick={() => togglePlatformSelection(platform.id)}
+                             className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all ${selectedPlatforms.includes(platform.id) ? 'bg-brand-sage/10 border-brand-sage text-brand-black shadow-md' : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'}`}
+                          >
+                             <div className="text-xl mb-1">{platform.icon}</div>
+                             <span className="text-[10px] font-bold">{platform.label}</span>
+                             {selectedPlatforms.includes(platform.id) && (
+                                <div className="absolute top-2 right-2 w-2 h-2 bg-brand-sage rounded-full"></div>
+                             )}
+                          </button>
+                       ))}
+                    </div>
+                 </div>
+              </div>
+
+              <div className="p-6 border-t border-slate-100 flex gap-3 justify-end bg-white rounded-b-2xl">
+                 <button 
+                    onClick={() => setSelectedMotherNode(null)}
+                    className="px-5 py-2.5 text-slate-500 font-bold hover:bg-slate-50 rounded-xl transition-colors text-sm"
+                 >
+                    닫기
+                 </button>
+                 <button 
+                    onClick={handleGeneratePlanFromModal}
+                    className="px-6 py-2.5 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-colors shadow-lg text-sm flex items-center gap-2"
+                 >
+                    <span>기획 확장하기</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                 </button>
+              </div>
+           </div>
+        </div>
+      )}
     </div>
   );
 };
