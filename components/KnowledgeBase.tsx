@@ -334,7 +334,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           {/* 1. File Upload */}
           {activeTab === 'FILE' && (
             <div 
-              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center overflow-hidden ${isDragging ? 'bg-brand-sage/5 border-brand-sage' : 'border-slate-200 hover:border-brand-sage/50 hover:bg-slate-50'}`}
+              className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors group relative h-full flex flex-col items-center justify-center overflow-hidden 
+                ${isDragging ? 'bg-brand-sage/5 border-brand-sage' : 
+                  isStorageFull ? 'border-red-200 bg-red-50 hover:bg-red-50 cursor-not-allowed' : 
+                  'border-slate-200 hover:border-brand-sage/50 hover:bg-slate-50'}`}
               onClick={() => !isStorageFull && !processingStatus && fileInputRef.current?.click()}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -356,12 +359,20 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
                 <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileUpload} disabled={isStorageFull || !!processingStatus} />
                 <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
-                  <div className="p-3 bg-white border border-slate-100 rounded-full text-slate-400 group-hover:text-brand-sage group-hover:border-brand-sage/30 transition-colors shadow-sm">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div className={`p-3 border rounded-full transition-colors shadow-sm ${isStorageFull ? 'bg-red-100 border-red-200 text-red-500' : 'bg-white border-slate-100 text-slate-400 group-hover:text-brand-sage group-hover:border-brand-sage/30'}`}>
+                      {isStorageFull ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                      ) : (
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                      )}
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-bold text-slate-700 group-hover:text-brand-black transition-colors">{isStorageFull ? '저장 용량 가득 참' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}</p>
-                    <p className="text-[10px] text-slate-400 mt-1">PDF, Word, PPT, JSON, 이미지 (Max 10MB)</p>
+                    <p className={`text-sm font-bold transition-colors ${isStorageFull ? 'text-red-600' : 'text-slate-700 group-hover:text-brand-black'}`}>
+                      {isStorageFull ? '저장 용량 가득 참' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}
+                    </p>
+                    <p className={`text-[10px] mt-1 ${isStorageFull ? 'text-red-400' : 'text-slate-400'}`}>
+                      {isStorageFull ? '파일을 추가하려면 플랜을 업그레이드하세요.' : 'PDF, Word, PPT, JSON, 이미지 (Max 10MB)'}
+                    </p>
                   </div>
                 </div>
             </div>
@@ -378,13 +389,22 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-brand-black focus:ring-1 focus:ring-brand-black transition-colors" 
                   disabled={isStorageFull && !editingId}
                 />
-                <textarea 
-                  placeholder="내용을 붙여넣거나 직접 작성하세요..." 
-                  value={textInput} 
-                  onChange={(e) => setTextInput(e.target.value)} 
-                  className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm font-medium h-32 resize-none outline-none focus:border-brand-black focus:ring-1 focus:ring-brand-black transition-colors custom-scrollbar" 
-                  disabled={isStorageFull && !editingId}
-                />
+                <div className="relative">
+                  <textarea 
+                    placeholder="내용을 붙여넣거나 직접 작성하세요..." 
+                    value={textInput} 
+                    onChange={(e) => setTextInput(e.target.value)} 
+                    className={`w-full px-4 py-3 border rounded-xl text-sm font-medium h-32 resize-none outline-none transition-colors custom-scrollbar ${isStorageFull && !editingId ? 'bg-slate-50 border-slate-200' : 'border-slate-200 focus:border-brand-black focus:ring-1 focus:ring-brand-black'}`}
+                    disabled={isStorageFull && !editingId}
+                  />
+                  {isStorageFull && !editingId && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-white/50 backdrop-blur-[1px] rounded-xl">
+                       <Link to="/pricing" className="text-xs font-bold text-red-500 bg-white border border-red-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-red-50">
+                          용량 부족! 업그레이드하기 →
+                       </Link>
+                    </div>
+                  )}
+                </div>
                 <div className="flex justify-end gap-2">
                    {editingId && <button onClick={handleCancelEdit} className="px-4 py-2 text-xs text-slate-500 font-bold hover:text-brand-black">취소</button>}
                    <button 
@@ -457,6 +477,25 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
         )}
 
         <div className={`${isWidget ? 'p-5' : ''} flex-1 flex flex-col min-h-0`}>
+          
+          {/* Storage Full Banner */}
+          {isStorageFull && !isWidget && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3 animate-[pulse_3s_infinite]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center text-red-500 shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div className="text-center sm:text-left">
+                  <h4 className="text-sm font-bold text-red-800">저장 공간이 가득 찼습니다!</h4>
+                  <p className="text-xs text-red-600 mt-0.5">더 많은 지식을 학습시키려면 플랜을 업그레이드하세요.</p>
+                </div>
+              </div>
+              <Link to="/pricing" className="px-5 py-2.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 shadow-sm transition-colors whitespace-nowrap">
+                지금 업그레이드
+              </Link>
+            </div>
+          )}
+
           {errorMessage && (
             <div className="mb-4 p-3 bg-red-50 text-red-600 text-xs font-medium rounded-lg border border-red-100 flex items-center justify-between animate-[shake_0.3s_ease-in-out]">
                <div className="flex items-center gap-2">

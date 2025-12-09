@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type, Schema, FunctionDeclaration, Part } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier, GeneratedContent } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
@@ -284,7 +285,7 @@ export const testApiConnection = async (provider: AiProvider, key: string): Prom
   return true; 
 };
 
-// --- 5. Long Form Generator Helpers ---
+// --- 5. Long Form & Planner Helpers ---
 
 export const generateBlogOutline = async (topic: string, profile: DigitalTwinProfile, context?: string): Promise<OutlineItem[]> => {
   const ai = getGenAI();
@@ -521,5 +522,69 @@ export const generateShareCaption = async (profile: DigitalTwinProfile): Promise
     }
 
     return `문체 분석이 완료되었습니다. 나만의 고유한 스타일을 확인해보세요.\n\n${fallbackSummary.trim()}\n\nSEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오\nhttps://seo-i.com`;
+  }
+};
+
+// --- PLANNER AI HELPERS ---
+
+export const generateCampaignStrategy = async (goal: string, profile: DigitalTwinProfile, sources: SourceMaterial[]): Promise<{ title: string; outline: string }[]> => {
+  const ai = getGenAI();
+  const sourceText = sources.slice(0, 5).map(s => s.title).join(", ");
+  
+  const prompt = `
+    You are a Content Strategist. Based on the user's goal and their persona, generate 3 strategic "Mother Content" ideas (Long-form/Blog topics).
+    
+    User Goal: "${goal}"
+    Persona: ${profile.name} (Tone: ${profile.tone.join(', ')})
+    Knowledge Base Context: ${sourceText}
+    
+    Output JSON:
+    [
+      { "title": "Catchy Title 1", "outline": "Brief description of the angle and value proposition." },
+      ...
+    ]
+  `;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: prompt,
+    config: { responseMimeType: 'application/json' }
+  });
+
+  try {
+    return JSON.parse(response.text || "[]");
+  } catch (e) {
+    return [];
+  }
+};
+
+export const generateContentPlan = async (motherTopic: string, profile: DigitalTwinProfile): Promise<{ platform: string; title: string; outline: string; contentType: ContentType }[]> => {
+  const ai = getGenAI();
+  const prompt = `
+    You are an OSMU (One Source Multi Use) Planner.
+    Given the "Mother Topic": "${motherTopic}", plan 3 "Baby Content" pieces for different platforms to create a content tree.
+    
+    Persona: ${profile.name}
+    
+    Platforms to consider: LinkedIn, Instagram, X (Twitter), YouTube Shorts.
+    
+    Output JSON:
+    [
+      { "platform": "LinkedIn", "title": "Professional Insight...", "outline": "Focus on...", "contentType": "LINKEDIN" },
+      { "platform": "Instagram", "title": "Visual Hook...", "outline": "Carousel idea...", "contentType": "INSTAGRAM" },
+      ...
+    ]
+  `;
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: prompt,
+    config: { responseMimeType: 'application/json' }
+  });
+
+  try {
+    return JSON.parse(response.text || "[]");
+  } catch (e) {
+    return [];
   }
 };

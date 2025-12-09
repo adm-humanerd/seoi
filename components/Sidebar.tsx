@@ -15,7 +15,7 @@ interface SidebarProps {
   onProfileChange: (id: string) => void;
   onAddProfile: () => void;
   onDeleteProfile: (id: string) => void; 
-  onUpdateProfileName: (id: string, name: string) => void; // Added prop
+  onUpdateProfileName: (id: string, name: string) => void;
   onShowProfile: () => void;
   onShowTutorial: () => void;
   onShowFeedback: () => void;
@@ -210,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ref={setupTooltip(link.label)}
                   to={link.path}
                   onClick={handleNavClick}
-                  className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === link.path ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
+                  className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === link.path || location.pathname.startsWith(link.path + '/') ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
                >
                   <div className="w-8 h-8 flex items-center justify-center shrink-0">
                      {link.icon}
