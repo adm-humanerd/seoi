@@ -86,11 +86,11 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
          setNodes(newNodes);
       }
       
-      notify('success', '캠페인 전략이 수립되었습니다.');
+      notify('success', '새로운 기획안이 생성되었습니다.');
 
     } catch (e) {
       console.error(e);
-      notify('error', '캠페인 생성 실패');
+      notify('error', '기획 생성 실패');
     } finally {
       setIsAiLoading(false);
     }
@@ -120,7 +120,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        
        // Update Local State
        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'APPROVED' as NodeStatus } : n).concat(babyNodes));
-       notify('success', 'OSMU 기획안이 생성되었습니다.');
+       notify('success', '파생 콘텐츠 아이디어가 생성되었습니다.');
 
     } catch (e) {
        console.error(e);
@@ -159,7 +159,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
           });
           
           if (!error) {
-             notify('success', '캠페인 완료! 이메일로 알림을 보냈습니다.');
+             notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
           }
        } catch (e) {
           console.error("Failed to send email:", e);
@@ -258,9 +258,9 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       <div className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm z-10">
          <div>
             <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-               <span className="text-2xl">🗓️</span> Content Planner
+               <span className="text-2xl">💡</span> 아이디어 기획소 (Idea Lab)
             </h2>
-            <p className="text-xs text-slate-500 mt-1">Mother 콘텐츠에서 파생되는 콘텐츠 트리 관리</p>
+            <p className="text-xs text-slate-500 mt-1">하나의 주제를 다양한 콘텐츠로 확장해보세요.</p>
          </div>
          
          <div className="flex gap-3">
@@ -272,7 +272,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                   if(camp) handleSelectCampaign(camp);
                }}
             >
-               {campaigns.length === 0 && <option value="">캠페인 없음</option>}
+               {campaigns.length === 0 && <option value="">저장된 기획 없음</option>}
                {campaigns.map(c => (
                   <option key={c.id} value={c.id}>{c.title}</option>
                ))}
@@ -281,7 +281,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                onClick={() => setIsCreatingCampaign(true)}
                className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md flex items-center gap-2"
             >
-               <span>+ New Campaign</span>
+               <span>+ 새 주제 기획하기</span>
             </button>
          </div>
       </div>
@@ -289,23 +289,25 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       {/* Campaign Creation Modal */}
       {isCreatingCampaign && (
          <div className="p-6 bg-brand-sage/10 border-b border-brand-sage/20 animate-[slideIn_0.2s_ease-out]">
-            <div className="max-w-2xl mx-auto flex gap-3">
+            <div className="max-w-3xl mx-auto flex gap-3 flex-col md:flex-row">
                <input 
                   type="text" 
                   value={newCampaignGoal}
                   onChange={(e) => setNewCampaignGoal(e.target.value)}
-                  placeholder="이번 캠페인의 목표는 무엇인가요? (예: AI 글쓰기 툴 홍보 및 가입 유도)"
+                  placeholder="이번에 다루고 싶은 주제는 무엇인가요? (예: 'AI 글쓰기 팁' 시리즈, 신규 서비스 홍보)"
                   className="flex-1 px-4 py-3 rounded-xl border border-brand-sage/30 focus:outline-none focus:ring-2 focus:ring-brand-sage"
                   autoFocus
                />
-               <button 
-                  onClick={handleCreateCampaign} 
-                  disabled={isAiLoading}
-                  className="px-6 py-3 bg-brand-sage text-brand-black font-bold rounded-xl hover:bg-white transition-colors shadow-sm whitespace-nowrap flex items-center gap-2"
-               >
-                  {isAiLoading ? <span className="animate-spin w-4 h-4 border-2 border-brand-black border-t-transparent rounded-full"></span> : "전략 수립"}
-               </button>
-               <button onClick={() => setIsCreatingCampaign(false)} className="px-4 text-slate-500 font-bold hover:text-slate-700">취소</button>
+               <div className="flex gap-2">
+                  <button 
+                     onClick={handleCreateCampaign} 
+                     disabled={isAiLoading}
+                     className="px-6 py-3 bg-brand-sage text-brand-black font-bold rounded-xl hover:bg-white transition-colors shadow-sm whitespace-nowrap flex items-center gap-2"
+                  >
+                     {isAiLoading ? <span className="animate-spin w-4 h-4 border-2 border-brand-black border-t-transparent rounded-full"></span> : "AI 제안 받기"}
+                  </button>
+                  <button onClick={() => setIsCreatingCampaign(false)} className="px-4 text-slate-500 font-bold hover:text-slate-700">취소</button>
+               </div>
             </div>
          </div>
       )}
@@ -318,12 +320,12 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
             <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
                <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
-                     <span className="w-2 h-2 rounded-full bg-orange-400"></span> Strategy (Mother)
+                     <span className="w-2 h-2 rounded-full bg-orange-400"></span> 핵심 전략 (Mother)
                   </h3>
                   <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{motherNodes.length}</span>
                </div>
                <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-                  {motherNodes.length === 0 && !isAiLoading && <div className="text-center text-slate-400 text-xs py-10">새 캠페인을 시작하여<br/>전략을 제안받으세요.</div>}
+                  {motherNodes.length === 0 && !isAiLoading && <div className="text-center text-slate-400 text-xs py-10">새 주제를 입력하면<br/>AI가 전략을 제안합니다.</div>}
                   {motherNodes.map(node => (
                      <div key={node.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group relative">
                         <div className="flex justify-between items-start mb-2">
@@ -337,7 +339,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                            disabled={isAiLoading}
                            className="w-full py-2 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors flex justify-center items-center gap-1"
                         >
-                           {isAiLoading ? "Processing..." : "승인 & 확장하기 →"}
+                           {isAiLoading ? "아이디어 확장 중..." : "이 주제로 확장하기 →"}
                         </button>
                      </div>
                   ))}
@@ -348,7 +350,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
             <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
                <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
-                     <span className="w-2 h-2 rounded-full bg-blue-400"></span> OSMU Planning
+                     <span className="w-2 h-2 rounded-full bg-blue-400"></span> 파생 아이디어 (Baby)
                   </h3>
                   <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{planningNodes.length}</span>
                </div>
@@ -368,7 +370,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                            <>
                               <p className="text-xs text-slate-500 line-clamp-2 mb-3">{node.outline}</p>
                               <div className="flex gap-2">
-                                 <button onClick={() => handleDeleteNode(node.id)} className="flex-1 py-1.5 border border-slate-200 text-slate-500 text-xs font-bold rounded hover:bg-slate-50">반려</button>
+                                 <button onClick={() => handleDeleteNode(node.id)} className="flex-1 py-1.5 border border-slate-200 text-slate-500 text-xs font-bold rounded hover:bg-slate-50">삭제</button>
                                  <button 
                                     onClick={() => {
                                        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'APPROVED' as NodeStatus } : n));
@@ -376,7 +378,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                                     }}
                                     className="flex-[2] py-1.5 bg-blue-600 text-white text-xs font-bold rounded hover:bg-blue-700"
                                  >
-                                    제작 승인 →
+                                    제작 큐에 추가 →
                                  </button>
                               </div>
                            </>
@@ -390,7 +392,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
             <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
                <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
-                     <span className="w-2 h-2 rounded-full bg-purple-400"></span> Production Queue
+                     <span className="w-2 h-2 rounded-full bg-purple-400"></span> 제작 대기 (Queue)
                   </h3>
                   <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{queueNodes.length}</span>
                </div>
@@ -410,7 +412,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                            className="w-full py-2 bg-purple-600 text-white text-xs font-bold rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex justify-center items-center gap-2"
                         >
                            {generatingNodeId === node.id ? (
-                              <><span className="animate-spin w-3 h-3 border-2 border-white/30 border-t-white rounded-full"></span> Writing...</>
+                              <><span className="animate-spin w-3 h-3 border-2 border-white/30 border-t-white rounded-full"></span> 작성 중...</>
                            ) : (
                               <><span>✨ AI 생성 시작</span></>
                            )}
@@ -424,7 +426,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
             <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
                <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
-                     <span className="w-2 h-2 rounded-full bg-green-400"></span> Completed
+                     <span className="w-2 h-2 rounded-full bg-green-400"></span> 완료 (Done)
                   </h3>
                   <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{doneNodes.length}</span>
                </div>
