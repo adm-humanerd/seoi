@@ -492,7 +492,7 @@ function AppContent() {
                        location.pathname.startsWith('/blog');
 
   return (
-    <div className="flex h-screen bg-brand-light overflow-hidden">
+    <div className={`flex bg-brand-light ${isPublicPage ? 'min-h-screen' : 'h-screen overflow-hidden'}`}>
       {!isPublicPage && user && (
         <>
           {/* Desktop Sidebar */}
@@ -519,7 +519,7 @@ function AppContent() {
                 { id: 'nav-planner', path: '/app/planner', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>, label: '기획소' },
                 { id: 'nav-osmu', path: '/app/osmu', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/><path d="m21 2-2 2 4 4"/></svg>, label: 'OSMU 변환' },
                 { id: 'nav-history', path: '/app/history', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>, label: '히스토리' },
-                // Admin only link (Changed)
+                // Admin only link
                 ...( subscription.tier === 'ADMIN' ? [{ id: 'nav-kit', path: '/app/design-kit', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>, label: 'Design Kit' }] : [])
               ]}
             />
@@ -532,7 +532,7 @@ function AppContent() {
         </>
       )}
 
-      <div className="flex-1 flex flex-col min-w-0 relative overflow-hidden">
+      <div className={`flex-1 flex flex-col min-w-0 relative ${isPublicPage ? '' : 'overflow-hidden'}`}>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
