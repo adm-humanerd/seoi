@@ -1,5 +1,3 @@
-
-
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -27,6 +25,8 @@ import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { apiBaseUrl } from '../services/supabaseClient.ts';
 import { markdownToHtml, editorStyles } from '../utils/editorUtils.ts';
+import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
+import { uploadBlogImage } from '../services/blogService.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -66,6 +66,23 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   const activeProfile = profiles.find(p => p.id === activeProfileId);
   const isAceMode = ['PRO', 'TEAM', 'BUSINESS', 'ENTERPRISE', 'ADMIN'].includes(subscription.tier);
 
+  // Slash Command Image Upload Handler
+  const onSlashImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && resultEditor) {
+      try {
+         const url = await uploadBlogImage(file);
+         if (url) {
+           const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+           (resultEditor.chain().focus() as any).setImage({ src: url, alt }).run();
+         }
+      } catch (error) {
+         notify('error', "이미지 업로드에 실패했습니다.");
+      }
+    }
+    e.target.value = '';
+  };
+
   // Result Editor Setup
   const resultEditor = useEditor({
     extensions: [
@@ -73,6 +90,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "내용을 불러오는 중..." }),
+      createSlashCommandExtension('hidden-slash-image-input-longform'),
     ],
     content: '',
     editorProps: {
@@ -184,7 +202,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
           ...prev, 
           step: 'COMPLETED', 
           resultId: newId, 
-          progress: 100,
+          progress: 100, 
           finalContent: finalHtml 
       }));
       notify('success', '글 작성이 완료되었습니다.');
@@ -305,6 +323,15 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden relative">
       <style>{editorStyles}</style>
+      
+      {/* Hidden Input for Image Upload via Slash Command */}
+      <input 
+        type="file" 
+        id="hidden-slash-image-input-longform" 
+        className="hidden" 
+        accept="image/*"
+        onChange={onSlashImageUpload}
+      />
       
       {/* Header */}
       {state.step !== 'GENERATING' && state.step !== 'COMPLETED' && (
