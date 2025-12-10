@@ -1,6 +1,4 @@
 
-
-
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import parse from 'html-react-parser';
@@ -10,6 +8,9 @@ import { useAuth } from '../contexts/AuthContext.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
 import { fetchHistoryItem, triggerContentWebhook } from '../services/databaseService.ts';
 import { useConfirm } from '../contexts/ConfirmContext.tsx';
+import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
+import { uploadBlogImage } from '../services/blogService.ts';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -30,11 +31,40 @@ interface HistoryPageProps {
 
 // --- Inline Editor Component ---
 const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange: (html: string) => void }) => {
+  const { notify } = useNotification();
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleImageUpload = useCallback(async (file: File) => {
+    setIsUploading(true);
+    try {
+      const url = await uploadBlogImage(file);
+      return url;
+    } catch (error) {
+      notify('error', "이미지 업로드에 실패했습니다.");
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  }, [notify]);
+
+  const onSlashImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editor) {
+      const url = await handleImageUpload(file);
+      if (url) {
+        const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+        (editor.chain().focus() as any).setImage({ src: url, alt }).run();
+      }
+    }
+    e.target.value = '';
+  };
+
   const editor = useEditor({
     extensions: [
       StarterKit,
       LinkExtension.configure({ openOnClick: false }),
       ImageExtension.configure({ inline: true }),
+      createSlashCommandExtension('hidden-slash-image-input-history'),
     ],
     content: content,
     onUpdate: ({ editor }) => {
@@ -43,6 +73,26 @@ const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange:
     editorProps: {
       attributes: {
         class: 'prose max-w-none focus:outline-none min-h-[300px] text-sm leading-relaxed p-4',
+      },
+      handleDrop: (view, event, slice, moved) => {
+        if (moved) return false;
+        if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+          const file = event.dataTransfer.files[0];
+          if (file.type.startsWith('image/')) {
+            event.preventDefault();
+            handleImageUpload(file).then(url => {
+              if (url) {
+                const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+                const { schema } = view.state;
+                const node = schema.nodes.image.create({ src: url, alt });
+                const transaction = view.state.tr.replaceSelectionWith(node);
+                view.dispatch(transaction);
+              }
+            });
+            return true;
+          }
+        }
+        return false;
       },
     },
   });
@@ -67,6 +117,21 @@ const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange:
     <div className="relative bg-white border border-slate-200 rounded-xl shadow-inner overflow-visible"> 
       <style>{editorStyles}</style>
       
+      {/* Hidden Input for Image Upload */}
+      <input 
+        type="file" 
+        id="hidden-slash-image-input-history" 
+        className="hidden" 
+        accept="image/*"
+        onChange={onSlashImageUpload}
+      />
+
+      {isUploading && (
+        <div className="absolute top-2 right-2 bg-white/90 px-3 py-1 rounded-full text-xs font-bold text-brand-sage shadow-sm z-50 animate-pulse">
+          이미지 업로드 중...
+        </div>
+      )}
+      
       {/* Bubble Menu (Selection) */}
       {editor && (
         <BubbleMenu editor={editor} tippyOptions={{ duration: 100 }} className="flex items-center gap-1 bg-white border border-slate-200 shadow-xl rounded-lg p-1 z-50">
@@ -85,6 +150,9 @@ const InlineHistoryEditor = ({ content, onChange }: { content: string, onChange:
           <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 2 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H2</button>
           <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 3 }).run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}>H3</button>
           <button onClick={() => (editor.chain().focus() as any).toggleBulletList().run()} className={`p-1.5 rounded hover:bg-slate-100 text-slate-600`}><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+          <button onClick={() => document.getElementById('hidden-slash-image-input-history')?.click()} className="p-1.5 rounded hover:bg-slate-100 text-slate-600">
+             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
         </FloatingMenu>
       )}
 

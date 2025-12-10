@@ -169,13 +169,16 @@ serve(async (req) => {
         Write the blog section: "${item.title}"
         Description: ${item.description}
         Topic: ${topic}
+        Language: Korean (한국어)
         
         Previous Context: ${completedText.slice(-1000)}
         Sources: ${sourceText}
         Experience: ${experienceContext || ''}
         Persona Tone: ${profile.tone.join(', ')}
         
-        Output only the body text for this section in Markdown.
+        Instructions:
+        - Output strictly in Korean (한국어). Do not write in English.
+        - Output only the body text for this section in Markdown.
       `;
       
       try {
@@ -197,6 +200,7 @@ serve(async (req) => {
     // 3. Generate Metadata
     const metaPrompt = `
       Based on this content, generate JSON with title, intro, outro, summary.
+      Language: Korean (한국어)
       Content: ${completedText.substring(0, 5000)}...
     `;
     let meta = { title: topic, intro: "", outro: "", summary: "" };

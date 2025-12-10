@@ -218,6 +218,7 @@ export const generateContent = async (
     prompt = `
       Topic: ${topic}
       Content Type: ${type}
+      Language: Korean (한국어)
       
       ${context}
       
@@ -230,9 +231,10 @@ export const generateContent = async (
       - Ending Habits: ${endingsStr}
       
       Constraints:
-      1. Mimic the sentence breathing and rhythm of the persona.
-      2. Use the specific ending habits (e.g. ~다, ~요) defined in the analysis.
-      3. If 'Experience/Episode' is provided, start with it as a hook.
+      1. Write strictly in Korean (한국어).
+      2. Mimic the sentence breathing and rhythm of the persona.
+      3. Use the specific ending habits (e.g. ~다, ~요) defined in the analysis.
+      4. If 'Experience/Episode' is provided, start with it as a hook.
     `;
   }
 
@@ -242,8 +244,8 @@ export const generateContent = async (
   if (isAceMode && onProgress) onProgress("Agent: Planning content structure...");
 
   const systemInstruction = isAceMode 
-    ? "You are an expert writer with a Critic and Editor agent. Plan, Draft, Critique, and Refine the content internally before outputting the final result. Output ONLY the final refined result." 
-    : "You are a Digital Twin AI. Write strictly in the style of the analyzed persona.";
+    ? "You are an expert writer with a Critic and Editor agent. Plan, Draft, Critique, and Refine the content internally before outputting the final result. Write strictly in Korean. Output ONLY the final refined result." 
+    : "You are a Digital Twin AI. Write strictly in the style of the analyzed persona. Output must be in Korean.";
 
   try {
     const responseStream = await ai.models.generateContentStream({
@@ -291,6 +293,7 @@ export const generateBlogOutline = async (topic: string, profile: DigitalTwinPro
   const ai = getGenAI();
   const prompt = `
     Create a detailed blog post outline for the topic: "${topic}".
+    Language: Korean (한국어)
     
     Persona: ${profile.name}
     Context/Episode: ${context || 'None'}
@@ -333,6 +336,7 @@ export const generateBlogSection = async (
     Write the blog section: "${item.title}"
     Description: ${item.description}
     Topic: ${topic}
+    Language: Korean (한국어)
     
     Previous Context (Last few paragraphs):
     ${prevContext}
@@ -345,6 +349,7 @@ export const generateBlogSection = async (
     Persona: ${profile.analysisRaw}
     
     Instructions:
+    - Write strictly in Korean (한국어). Absolutely NO English paragraphs unless explaining a term.
     - Write in the persona's exact style/tone.
     - ${isFirst ? "This is the Introduction. Hook the reader immediately." : "Maintain flow from previous section."}
     - Do NOT output the section title again. Just the body text.
@@ -354,7 +359,7 @@ export const generateBlogSection = async (
   // ACE Mode selection
   const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
   const systemInstruction = isAceMode 
-    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Critique your own draft for flow, logic, and style fidelity before outputting the final version."
+    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity before outputting the final version."
     : undefined;
 
   const response = await ai.models.generateContent({
@@ -377,6 +382,7 @@ export const generateBlogMetadata = async (content: string, profile: DigitalTwin
     3. A short Outro (Conclusion/CTA).
     4. A one-paragraph Summary.
     
+    Language: Korean (한국어)
     Content: ${content.substring(0, 10000)}
     
     Output JSON: { "title": "", "intro": "", "outro": "", "summary": "" }
@@ -534,6 +540,7 @@ export const generateCampaignStrategy = async (goal: string, profile: DigitalTwi
   const prompt = `
     You are a Content Strategist. Based on the user's goal and their persona, generate 3 strategic "Mother Content" ideas (Long-form/Blog topics).
     
+    Language: Korean (한국어)
     User Goal: "${goal}"
     Persona: ${profile.name} (Tone: ${profile.tone.join(', ')})
     Knowledge Base Context: ${sourceText}
@@ -567,6 +574,7 @@ export const generateContentPlan = async (motherTopic: string, profile: DigitalT
     You are an OSMU (One Source Multi Use) Planner.
     Given the "Mother Topic": "${motherTopic}", plan "Baby Content" pieces specifically for the requested platforms to create a content tree.
     
+    Language: Korean (한국어)
     Persona: ${profile.name}
     Target Platforms: ${platformsString}
     
