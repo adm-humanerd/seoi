@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DigitalTwinProfile } from '../types.ts';
@@ -287,7 +288,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 <div className="flex items-center gap-2">
                     <span className={`w-1.5 h-1.5 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-400 shadow-[0_0_8px_#4ade80]' : 'bg-red-400'}`}></span>
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-widest">
-                      {activeProfile?.analyzedAt ? 'DNA Active' : 'Not Analyzed'}
+                      {activeProfile?.analyzedAt ? 'DNA 활성' : '분석 전'}
                     </span>
                 </div>
               </div>
@@ -318,7 +319,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                   }`}
                 >
                   {isAnalyzing ? (
-                      <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-full"></span> analyzing...</>
+                      <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-full"></span> 분석 중...</>
                   ) : (
                       <>
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -382,7 +383,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 <div className="relative bg-white/5 rounded-2xl p-6 border border-white/10 backdrop-blur-sm shadow-xl flex-shrink-0">
                     <div className="text-[10px] font-bold text-brand-sage uppercase tracking-widest mb-3 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 bg-brand-sage rounded-full animate-pulse"></span>
-                      Executive Summary
+                      분석 요약 (Executive Summary)
                     </div>
                     {/* Fixed Height with Scroll for consistency */}
                     <div className="max-h-[120px] overflow-y-auto custom-scrollbar pr-2">
@@ -396,26 +397,26 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                    {/* 2. Visual Trait Bars */}
                    {traits && (
                      <div className="space-y-1">
-                         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Personality Matrix</div>
+                         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">성향 매트릭스 (Personality Matrix)</div>
                          <TraitBar 
-                           label="Tone" 
+                           label="어조 (Tone)" 
                            value={traits.emotion} 
-                           leftLabel="Logical" 
-                           rightLabel="Emotional" 
+                           leftLabel="논리적" 
+                           rightLabel="감성적" 
                            color="#97A07C" 
                          />
                          <TraitBar 
-                           label="Formality" 
+                           label="격식 (Formality)" 
                            value={traits.formality} 
-                           leftLabel="Casual" 
-                           rightLabel="Formal" 
+                           leftLabel="캐주얼" 
+                           rightLabel="포멀" 
                            color="#6366f1" 
                          />
                          <TraitBar 
-                           label="Density" 
+                           label="밀도 (Density)" 
                            value={traits.length} 
-                           leftLabel="Concise" 
-                           rightLabel="Detailed" 
+                           leftLabel="간결" 
+                           rightLabel="상세" 
                            color="#f43f5e" 
                          />
                      </div>
@@ -428,7 +429,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                          
                          <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2 shrink-0 relative z-10">
                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
-                             Human Touch DNA (Variance)
+                             인간미 DNA (변칙성)
                          </div>
                          
                          <div className="space-y-4 overflow-y-auto pr-2 relative z-10 flex-1 custom-scrollbar">
@@ -467,7 +468,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
                 {/* 4. Signature Keywords Cloud */}
                 <div>
-                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 pl-1">Signature Keywords</div>
+                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 pl-1">주요 키워드 (Signature Keywords)</div>
                     <div className="flex flex-wrap gap-2">
                       {/* SAFE RENDER */}
                       {(Array.isArray(activeProfile.keywords) ? activeProfile.keywords : []).map((k, idx) => (
@@ -485,7 +486,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                         onClick={() => onDeleteProfile(activeProfile.id || '')}
                         className="text-[10px] text-red-400 hover:text-red-300 transition-colors flex items-center gap-2 border-b border-transparent hover:border-red-400 pb-0.5"
                       >
-                        Delete Profile DNA
+                        프로필 삭제 (Delete Profile DNA)
                       </button>
                   </div>
                 )}
@@ -495,11 +496,6 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
       </div>
 
       {/* --- HIDDEN EXPORT CONTAINER (FOR HTML2CANVAS) --- */}
-      {/* 
-          This container replicates the style card but without scrollbars.
-          It's positioned off-screen.
-          On mobile, we enforce a 4:5 ratio via fixed width/height class logic.
-      */}
       {activeProfile && traits && (
         <div 
           ref={exportContainerRef}
@@ -529,15 +525,15 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
               {/* Personality Matrix */}
               <div className="space-y-2">
-                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Personality Matrix</div>
-                 <TraitBar label="Tone" value={traits.emotion} leftLabel="Logical" rightLabel="Emotional" color="#97A07C" />
-                 <TraitBar label="Formality" value={traits.formality} leftLabel="Casual" rightLabel="Formal" color="#6366f1" />
-                 <TraitBar label="Density" value={traits.length} leftLabel="Concise" rightLabel="Detailed" color="#f43f5e" />
+                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">성향 매트릭스</div>
+                 <TraitBar label="어조" value={traits.emotion} leftLabel="논리적" rightLabel="감성적" color="#97A07C" />
+                 <TraitBar label="격식" value={traits.formality} leftLabel="캐주얼" rightLabel="포멀" color="#6366f1" />
+                 <TraitBar label="밀도" value={traits.length} leftLabel="간결" rightLabel="상세" color="#f43f5e" />
               </div>
 
               {/* Human Touch (Simplified for Card) */}
               <div className="bg-white/5 rounded-xl p-5 border border-white/5">
-                 <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-3">Human Touch (Variance)</div>
+                 <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-3">인간미 (변칙성)</div>
                  <div className="flex flex-wrap gap-2">
                     {/* SAFE RENDER */}
                     {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).slice(0, 3).map((q, i) => (
@@ -562,7 +558,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
            {/* Footer */}
            <div className="relative z-10 pt-8 mt-auto border-t border-white/5 flex justify-between items-center">
-              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Generated by SEO-i</span>
+              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">SEO-i 생성</span>
               <div className="flex items-center gap-1">
                  <div className="w-2 h-2 bg-brand-sage rounded-full"></div>
                  <span className="text-[10px] text-white">seo-i.com</span>
@@ -621,7 +617,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
            <div className="relative bg-[#1A1D21] border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] animate-[scaleIn_0.2s_ease-out]">
               
               <div className="p-4 border-b border-white/10 flex justify-between items-center">
-                 <h3 className="text-white font-bold text-lg">Share DNA</h3>
+                 <h3 className="text-white font-bold text-lg">DNA 공유 (Share DNA)</h3>
                  <button onClick={() => setIsShareModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
               </div>
 
@@ -633,7 +629,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                     ) : (
                        <div className="flex flex-col items-center gap-2 text-slate-500">
                           <span className="w-5 h-5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin"></span>
-                          <span className="text-xs">Generating Image...</span>
+                          <span className="text-xs">이미지 생성 중...</span>
                        </div>
                     )}
                  </div>
@@ -641,8 +637,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                  {/* Caption Input */}
                  <div>
                     <div className="flex justify-between items-center mb-2">
-                       <label className="text-xs font-bold text-slate-400 uppercase">Analysis Summary</label>
-                       {isGeneratingCaption && <span className="text-[10px] text-brand-sage animate-pulse">Analyzing...</span>}
+                       <label className="text-xs font-bold text-slate-400 uppercase">분석 요약</label>
+                       {isGeneratingCaption && <span className="text-[10px] text-brand-sage animate-pulse">분석 중...</span>}
                     </div>
                     <textarea 
                        value={shareCaption}

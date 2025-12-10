@@ -108,7 +108,7 @@ export const renderItems = () => {
 export const getSuggestionItems = (query: string, imageInputId: string) => {
   return [
     {
-      title: 'Heading 2',
+      title: '제목 2 (H2)',
       description: '섹션 제목 (대)',
       icon: <span className="font-bold">H2</span>,
       command: ({ editor, range }: any) => {
@@ -116,7 +116,7 @@ export const getSuggestionItems = (query: string, imageInputId: string) => {
       },
     },
     {
-      title: 'Heading 3',
+      title: '제목 3 (H3)',
       description: '섹션 제목 (중)',
       icon: <span className="font-bold">H3</span>,
       command: ({ editor, range }: any) => {
@@ -124,55 +124,55 @@ export const getSuggestionItems = (query: string, imageInputId: string) => {
       },
     },
     {
-      title: 'Text',
-      description: '일반 텍스트',
+      title: '텍스트 (Text)',
+      description: '일반 본문',
       icon: <span className="text-xs">Aa</span>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).setParagraph().run();
       },
     },
     {
-      title: 'Bullet List',
-      description: '글머리 기호 목록',
+      title: '글머리 기호 목록',
+      description: 'Bullet List',
       icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).toggleBulletList().run();
       },
     },
     {
-      title: 'Ordered List',
-      description: '번호 매기기 목록',
+      title: '번호 매기기 목록',
+      description: 'Ordered List',
       icon: <span className="text-xs font-bold">1.</span>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).toggleOrderedList().run();
       },
     },
     {
-      title: 'Quote',
-      description: '인용구',
+      title: '인용구',
+      description: 'Quote',
       icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).toggleBlockquote().run();
       },
     },
     {
-      title: 'Code Block',
-      description: '코드 블록',
+      title: '코드 블록',
+      description: 'Code Block',
       icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).toggleCodeBlock().run();
       },
     },
     {
-      title: 'Divider',
-      description: '구분선',
+      title: '구분선',
+      description: 'Divider',
       icon: <span className="text-xs">---</span>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).setHorizontalRule().run();
       },
     },
     {
-      title: 'Image',
+      title: '이미지',
       description: '이미지 업로드',
       icon: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>,
       command: ({ editor, range }: any) => {

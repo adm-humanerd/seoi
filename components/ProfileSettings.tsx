@@ -268,28 +268,28 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                     <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                        <div className="space-y-4">
                           <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                             <h3 className="text-xs font-bold text-slate-400 uppercase mb-3">Basic Info</h3>
+                             <h3 className="text-xs font-bold text-slate-400 uppercase mb-3">기본 정보 (Basic Info)</h3>
                              <div className="space-y-3">
                                 <div className="flex flex-col">
-                                   <span className="text-xs text-slate-500">Email</span>
+                                   <span className="text-xs text-slate-500">이메일</span>
                                    <span className="text-sm font-medium text-brand-black">{user?.email}</span>
                                 </div>
                                 <div className="flex flex-col">
-                                   <span className="text-xs text-slate-500">Member Since</span>
+                                   <span className="text-xs text-slate-500">가입일</span>
                                    <span className="text-sm font-medium text-brand-black">{memberSince}</span>
                                 </div>
                                 <div className="flex flex-col">
-                                   <span className="text-xs text-slate-500">Last Login</span>
+                                   <span className="text-xs text-slate-500">마지막 로그인</span>
                                    <span className="text-sm font-medium text-brand-black">{lastLogin}</span>
                                 </div>
                              </div>
                           </div>
                           
                           <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                             <h3 className="text-xs font-bold text-slate-400 uppercase mb-3">Security</h3>
+                             <h3 className="text-xs font-bold text-slate-400 uppercase mb-3">보안 (Security)</h3>
                              <div className="flex flex-col gap-3">
                                 <div className="flex justify-between items-center">
-                                   <span className="text-sm text-slate-600">Password</span>
+                                   <span className="text-sm text-slate-600">비밀번호</span>
                                    {!isChangingPassword && (
                                       <button 
                                         onClick={() => setIsChangingPassword(true)} 
@@ -352,7 +352,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                           <div className="relative z-10">
                              <div className="flex justify-between items-start mb-4">
                                 <div>
-                                   <h3 className="text-sm font-bold opacity-80">Current Plan</h3>
+                                   <h3 className="text-sm font-bold opacity-80">현재 플랜 (Current Plan)</h3>
                                    <div className="text-2xl font-bold">{subscription.tier}</div>
                                 </div>
                                 {subscription.tier !== 'FREE' && (
@@ -364,7 +364,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                   onClick={() => { onClose(); upgradeToPlan('PRO'); }}
                                   className="w-full py-2 bg-white text-brand-black text-xs font-bold rounded hover:bg-slate-200 transition-colors"
                                 >
-                                  Upgrade to Pro
+                                  Pro 플랜으로 업그레이드
                                 </button>
                              )}
                           </div>
@@ -372,7 +372,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
 
                        <div className="bg-white border border-slate-200 rounded-xl p-5">
                           <div className="flex items-center justify-between mb-2">
-                             <h3 className="text-sm font-bold text-brand-black">Usage This Month</h3>
+                             <h3 className="text-sm font-bold text-brand-black">이번 달 사용량 (Usage This Month)</h3>
                              <span className="text-xs font-medium text-slate-500">
                                 {subscription.usageCount} / {subscription.tier === 'ADMIN' || subscription.tier === 'BUSINESS' || subscription.tier === 'PRO' || subscription.tier === 'PERSONAL' ? '∞' : subscription.usageLimit}
                              </span>
@@ -398,7 +398,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                  {activeTab === 'SETTINGS' && (
                     <div className="space-y-6 animate-[fadeIn_0.2s_ease-out]">
                        <div className="space-y-3">
-                          <label className="block text-xs font-bold text-slate-500 uppercase">Active AI Model</label>
+                          <label className="block text-xs font-bold text-slate-500 uppercase">사용 중인 AI 모델</label>
                           <select 
                              value={selectedProvider} 
                              onChange={(e) => setSelectedProvider(e.target.value as AiProvider)}
@@ -412,7 +412,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
 
                        <div className="space-y-3">
                           <label className="block text-xs font-bold text-slate-500 uppercase">
-                             {selectedProvider === 'OLLAMA' ? 'Host URL' : 'API Key'}
+                             {selectedProvider === 'OLLAMA' ? '호스트 URL' : 'API 키'}
                           </label>
                           <div className="flex gap-2">
                              <input 
@@ -428,14 +428,14 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                   onClick={handleRemoveApiKey}
                                   className="px-3 py-2 bg-slate-100 text-slate-500 border border-slate-200 rounded-lg text-xs font-bold hover:bg-red-50 hover:text-red-600 whitespace-nowrap"
                                 >
-                                  Remove
+                                  삭제
                                 </button>
                              ) : (
                                 <button 
                                   onClick={handleSaveApiKey}
                                   className="px-3 py-2 bg-brand-black text-white rounded-lg text-xs font-bold hover:bg-slate-800 whitespace-nowrap"
                                 >
-                                  Save
+                                  저장
                                 </button>
                              )}
                           </div>
@@ -446,10 +446,10 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                 {isKeySaved ? (
                                    <span className="text-green-600 font-bold flex items-center gap-1">
                                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                                      Saved
+                                      저장됨
                                    </span>
                                 ) : (
-                                   <span className="text-slate-400">Not configured</span>
+                                   <span className="text-slate-400">설정되지 않음</span>
                                 )}
                              </div>
                              
@@ -459,14 +459,14 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                                    disabled={isTesting || (!apiKeyInput && !isKeySaved)}
                                    className={`text-xs px-3 py-1.5 rounded font-bold border ${testResult === 'SUCCESS' ? 'text-green-600 border-green-200 bg-green-50' : 'text-slate-500 border-slate-200 hover:bg-slate-50'}`}
                                 >
-                                   {isTesting ? 'Testing...' : (testResult === 'SUCCESS' ? 'Connected' : 'Test')}
+                                   {isTesting ? '테스트 중...' : (testResult === 'SUCCESS' ? '연결됨' : '테스트')}
                                 </button>
                                 <button
                                    onClick={handleSetActiveProvider}
                                    disabled={activeProvider === selectedProvider}
                                    className={`text-xs px-3 py-1.5 rounded font-bold ${activeProvider === selectedProvider ? 'bg-slate-100 text-slate-400 cursor-default' : 'bg-brand-sage text-brand-black hover:bg-white border border-transparent hover:border-brand-sage'}`}
                                 >
-                                   {activeProvider === selectedProvider ? 'Active' : 'Activate'}
+                                   {activeProvider === selectedProvider ? '사용 중' : '활성화'}
                                 </button>
                              </div>
                           </div>
@@ -475,12 +475,12 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                        <hr className="border-slate-100" />
                        
                        <div className="pt-2">
-                          <h3 className="text-xs font-bold text-red-500 uppercase mb-2">Danger Zone</h3>
+                          <h3 className="text-xs font-bold text-red-500 uppercase mb-2">위험 구역 (Danger Zone)</h3>
                           <button 
                             onClick={handleClearData}
                             className="w-full py-2 border border-red-200 text-red-600 bg-red-50 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors"
                           >
-                            Reset All App Data
+                            앱 데이터 전체 초기화
                           </button>
                        </div>
                     </div>

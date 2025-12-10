@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -547,7 +548,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
             <div className="bg-brand-sage/5 p-4 rounded-xl border border-brand-sage/20 flex items-center gap-3">
                <div className="w-10 h-10 rounded-full bg-brand-sage text-white flex items-center justify-center font-bold text-sm">DNA</div>
                <div>
-                  <div className="text-xs font-bold text-brand-sage uppercase">Writing As</div>
+                  <div className="text-xs font-bold text-brand-sage uppercase">작성자 페르소나 (Writing As)</div>
                   <div className="font-bold text-brand-black">{activeProfile.name}</div>
                </div>
             </div>
@@ -643,7 +644,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                 <div className="text-xs font-bold mt-2 flex items-center justify-center gap-2">
                    <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                    <span className={`${isAceMode ? 'text-purple-600' : 'text-blue-600'}`}>
-                      Running Engine: {isAceMode ? 'ACE Mode' : 'Standard Mode'}
+                      작동 엔진: {isAceMode ? 'ACE 모드' : '표준 모드'}
                    </span>
                 </div>
              </div>

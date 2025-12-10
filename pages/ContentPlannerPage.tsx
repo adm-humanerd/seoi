@@ -53,49 +53,8 @@ const getPlatformIcon = (type: string) => {
     case 'X_THREAD': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg>;
     case 'BLOG': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
     case 'YOUTUBE_SCRIPT': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>;
-    default: return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>;
+    default: return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>;
   }
-};
-
-// --- Inline Node Editor Component ---
-const NodeEditor = ({ content, onSave, onClose, isSaving }: { content: string, onSave: (html: string) => void, onClose: () => void, isSaving: boolean }) => {
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      LinkExtension.configure({ openOnClick: false }),
-      ImageExtension.configure({ inline: true }),
-      Placeholder.configure({ placeholder: "내용을 입력하세요..." }),
-    ],
-    content: content,
-    editorProps: {
-      attributes: {
-        class: 'prose max-w-none focus:outline-none min-h-[400px] text-sm leading-relaxed p-4',
-      },
-    },
-  });
-
-  if (!editor) return null;
-
-  return (
-    <div className="flex flex-col h-full">
-       <style>{editorStyles}</style>
-       <div className="flex-1 overflow-y-auto border border-slate-200 rounded-xl bg-white shadow-inner custom-scrollbar">
-          <EditorContent editor={editor} />
-       </div>
-       <div className="flex justify-end gap-3 mt-4 pt-4 border-t border-slate-100">
-          <button onClick={onClose} className="px-4 py-2 text-slate-500 font-bold hover:bg-slate-100 rounded-lg text-sm transition-colors">
-             취소
-          </button>
-          <button 
-             onClick={() => onSave(editor.getHTML())} 
-             disabled={isSaving}
-             className="px-6 py-2 bg-brand-black text-white font-bold rounded-lg hover:bg-slate-800 transition-colors text-sm shadow-md flex items-center gap-2"
-          >
-             {isSaving ? '저장 중...' : '저장 완료'}
-          </button>
-       </div>
-    </div>
-  );
 };
 
 export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ 
@@ -105,632 +64,359 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
 }) => {
   const { user } = useAuth();
   const { notify } = useNotification();
-  const navigate = useNavigate();
-
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [activeCampaignId, setActiveCampaignId] = useState<string | null>(null);
-  const [nodes, setNodes] = useState<ContentNode[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
   
-  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
+  // Create Campaign Modal
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newCampaignTitle, setNewCampaignTitle] = useState('');
   const [newCampaignGoal, setNewCampaignGoal] = useState('');
-  const [isAiLoading, setIsAiLoading] = useState(false);
-  
-  // Cascade Generation State
-  const [processingNodes, setProcessingNodes] = useState<Set<string>>(new Set());
-  const [cascadeStatus, setCascadeStatus] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
-  // Modal State
-  const [viewingNode, setViewingNode] = useState<ContentNode | null>(null);
-  const [nodeContent, setNodeContent] = useState('');
-  const [isLoadingContent, setIsLoadingContent] = useState(false);
-  const [isSavingContent, setIsSavingContent] = useState(false);
+  // Nodes for selected campaign
+  const [nodes, setNodes] = useState<ContentNode[]>([]);
+  const [isNodesLoading, setIsNodesLoading] = useState(false);
 
-  // Fetch Campaigns
   useEffect(() => {
     if (user) {
-      fetchCampaigns(user.id, activeProfile?.id).then(setCampaigns);
+      setIsLoading(true);
+      fetchCampaigns(user.id, activeProfile?.id).then(data => {
+        setCampaigns(data);
+        setIsLoading(false);
+      });
     }
   }, [user, activeProfile]);
 
-  // Fetch Nodes for Active Campaign
   useEffect(() => {
-    if (activeCampaignId) {
-      fetchContentNodes(activeCampaignId).then(setNodes);
+    if (selectedCampaignId) {
+      setIsNodesLoading(true);
+      fetchContentNodes(selectedCampaignId).then(data => {
+        setNodes(data);
+        setIsNodesLoading(false);
+      });
     } else {
       setNodes([]);
     }
-  }, [activeCampaignId]);
+  }, [selectedCampaignId]);
 
   const handleCreateCampaign = async () => {
-    if (!user || !newCampaignGoal.trim() || !activeProfile) {
-        notify('warning', '프로필 선택 및 주제 입력이 필요합니다.');
-        return;
-    }
-
-    setIsAiLoading(true);
+    if (!user || !newCampaignTitle.trim()) return;
+    setIsCreating(true);
     try {
-        // 1. Create Campaign Shell
-        const newCampaign = await createCampaign(user.id, newCampaignGoal, newCampaignGoal, activeProfile.id);
-        setCampaigns(prev => [newCampaign, ...prev]);
-        setActiveCampaignId(newCampaign.id);
-
-        // 2. AI Strategy Generation (Mother Nodes)
-        const ideas = await generateCampaignStrategy(newCampaignGoal, activeProfile, sources);
-        
-        // 3. Save Mother Nodes
-        const createdNodes: ContentNode[] = [];
-        for (const idea of ideas) {
-            const node = await createContentNode({
-                campaignId: newCampaign.id,
-                parentId: null, // Mother nodes have no parent
-                type: 'MOTHER',
-                title: idea.title,
-                outline: idea.outline,
-                contentType: ContentType.BLOG,
-                status: 'DRAFT'
-            });
-            createdNodes.push(node);
-        }
-        setNodes(createdNodes);
-        
-        setIsCreatingCampaign(false);
-        setNewCampaignGoal('');
-        notify('success', '캠페인 기획이 완료되었습니다.');
+      const newCampaign = await createCampaign(user.id, newCampaignTitle, newCampaignGoal, activeProfile?.id);
+      setCampaigns(prev => [newCampaign, ...prev]);
+      setShowCreateModal(false);
+      setNewCampaignTitle('');
+      setNewCampaignGoal('');
+      notify('success', '새 캠페인이 생성되었습니다.');
+      
+      // Auto-select and suggest strategy
+      setSelectedCampaignId(newCampaign.id);
+      
+      if (activeProfile && newCampaignGoal) {
+         // Auto-generate suggestions? (Optional)
+         // handleGenerateStrategy(newCampaign.id, newCampaignGoal);
+      }
 
     } catch (e) {
-        console.error(e);
-        notify('error', '기획 생성 중 오류가 발생했습니다.');
+      console.error(e);
+      notify('error', '캠페인 생성 실패');
     } finally {
-        setIsAiLoading(false);
+      setIsCreating(false);
     }
   };
 
-  const handleGeneratePlan = async (motherNode: ContentNode) => {
+  const handleGenerateStrategy = async (campaignId: string, goal: string) => {
     if (!activeProfile) return;
     
-    // Mark as processing
-    setProcessingNodes(prev => new Set(prev).add(motherNode.id));
-
-    try {
-        // Target platforms for OSMU
-        const targets = [ContentType.INSTAGRAM, ContentType.LINKEDIN, ContentType.X_THREAD];
-        
-        const babyPlans = await generateContentPlan(motherNode.title, activeProfile, targets);
-        
-        const newNodes: ContentNode[] = [];
-        for (const plan of babyPlans) {
-            const node = await createContentNode({
-                campaignId: motherNode.campaignId,
-                parentId: motherNode.id,
-                type: 'BABY',
-                title: plan.title,
-                outline: plan.outline,
-                contentType: plan.contentType,
-                status: 'DRAFT',
-                platform: plan.platform
-            });
-            newNodes.push(node);
-        }
-        
-        setNodes(prev => [...prev, ...newNodes]);
-        notify('success', 'OSMU 콘텐츠 계획이 생성되었습니다.');
-
-    } catch (e) {
-        console.error(e);
-        notify('error', '계획 생성 실패');
-    } finally {
-        setProcessingNodes(prev => {
-            const next = new Set(prev);
-            next.delete(motherNode.id);
-            return next;
-        });
-    }
-  };
-
-  // --- THE CASCADE WORKFLOW ---
-  const handleCascadeGeneration = async (motherNode: ContentNode) => {
-    if (!user || !activeProfile) return;
-
-    const babies = nodes.filter(n => n.parentId === motherNode.id);
+    // Use gemini to suggest mother nodes
+    notify('info', 'AI가 전략을 구상 중입니다...');
+    const suggestions = await generateCampaignStrategy(goal, activeProfile, sources);
     
-    // UI Feedback
-    setCascadeStatus("Initializing Cascade...");
-    const allInvolvedIds = [motherNode.id, ...babies.map(b => b.id)];
-    setProcessingNodes(new Set(allInvolvedIds));
-
-    try {
-        // 1. MOTHER GENERATION (Anchor)
-        let motherContentText = "";
-        let motherContentId = motherNode.generatedContentId;
-
-        // If Mother already exists, fetch it. If not, generate it.
-        if (motherContentId) {
-            setCascadeStatus("Fetching Mother Context...");
-            const existing = await fetchHistoryItem(motherContentId);
-            if (existing) {
-                // Strip HTML for context
-                const tempDiv = document.createElement("div");
-                tempDiv.innerHTML = existing.content;
-                motherContentText = tempDiv.textContent || existing.content;
-            }
-        } 
-        
-        if (!motherContentText) {
-            setCascadeStatus("Writing Mother Content...");
-            
-            // Generate Mother
-            await generateContent(
-                activeProfile,
-                sources, // Use global sources for Mother
-                motherNode.title,
-                motherNode.contentType,
-                (chunk) => { motherContentText += chunk; },
-                undefined, // specificSourceIds
-                undefined, // experience
-                false, // raw
-                true // ACE Mode for Mother (Quality first)
-            );
-
-            // Save Mother
-            const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
-            motherContentId = newId;
-            
-            const historyItem: GeneratedContent = {
-                id: newId,
-                originalTopic: motherNode.title,
-                contentType: motherNode.contentType,
-                content: markdownToHtml(motherContentText),
-                createdAt: Date.now(),
-                profileId: activeProfile.id
-            };
-
-            await addHistoryToDB(user.id, historyItem);
-            await triggerContentWebhook(user.id, historyItem);
-            
-            // Update Mother Node
-            await updateContentNodeStatus(motherNode.id, 'COMPLETED', newId);
-            setNodes(prev => prev.map(n => n.id === motherNode.id ? { ...n, status: 'COMPLETED', generatedContentId: newId } : n));
-        }
-
-        // 2. BABY GENERATION (Parallel Sprawl)
-        if (babies.length > 0) {
-            setCascadeStatus(`Sprouting ${babies.length} variations...`);
-            
-            // Create Context from Mother Content
-            const contextSource: SourceMaterial = {
-                id: 'cascade-context',
-                title: `[Original Context] ${motherNode.title}`,
-                content: motherContentText, // Plain text from Mother
-                type: 'text',
-                category: 'KNOWLEDGE',
-                dateAdded: Date.now()
-            };
-
-            const babyPromises = babies.map(async (baby) => {
-                let babyContentText = "";
-                
-                // Prompt engineering: Explicitly ask to repurpose the source
-                const osmuPrompt = `
-                    TASK: Repurpose the provided [Reference Content] into a ${baby.contentType} post.
-                    PLATFORM: ${baby.platform || baby.contentType}
-                    GOAL: ${baby.outline || baby.title}
-                    
-                    CRITICAL: Maintain the persona's voice but adapt the structure for the target platform.
-                `;
-
-                await generateContent(
-                    activeProfile,
-                    [contextSource], // Pass Mother as ONLY source to ensure alignment
-                    osmuPrompt,
-                    baby.contentType,
-                    (chunk) => { babyContentText += chunk; },
-                    undefined,
-                    undefined,
-                    true // Raw instruction mode
-                );
-
-                // Save Baby
-                const babyContentId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
-                const babyHistoryItem: GeneratedContent = {
-                    id: babyContentId,
-                    originalTopic: `[OSMU] ${baby.title}`,
-                    contentType: baby.contentType,
-                    content: markdownToHtml(babyContentText),
-                    createdAt: Date.now(),
-                    profileId: activeProfile.id
-                };
-
-                await addHistoryToDB(user.id, babyHistoryItem);
-                
-                // Update Node
-                await updateContentNodeStatus(baby.id, 'COMPLETED', babyContentId);
-                
-                return { id: baby.id, contentId: babyContentId };
-            });
-
-            const results = await Promise.all(babyPromises);
-            
-            // Update Local State
-            setNodes(prev => prev.map(n => {
-                const res = results.find(r => r.id === n.id);
-                if (res) return { ...n, status: 'COMPLETED', generatedContentId: res.contentId };
-                return n;
-            }));
-        }
-
-        notify('success', 'Cascade Generation Complete!');
-
-    } catch (e) {
-        console.error("Cascade Failed", e);
-        notify('error', '생성 중 오류가 발생했습니다.');
-    } finally {
-        setProcessingNodes(new Set());
-        setCascadeStatus(null);
+    // Add suggested nodes
+    for (const sugg of suggestions) {
+       const node: Omit<ContentNode, 'id'> = {
+          campaignId,
+          type: 'MOTHER',
+          title: sugg.title,
+          outline: sugg.outline,
+          contentType: ContentType.BLOG,
+          status: 'DRAFT'
+       };
+       await createContentNode(node);
     }
+    
+    // Refresh nodes
+    const updatedNodes = await fetchContentNodes(campaignId);
+    setNodes(updatedNodes);
+    notify('success', '전략 제안이 완료되었습니다.');
   };
 
-  const handleDeleteNode = async (id: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      if(confirm('삭제하시겠습니까? 하위 콘텐츠도 함께 삭제될 수 있습니다.')) {
-          await deleteContentNode(id);
-          setNodes(prev => prev.filter(n => n.id !== id && n.parentId !== id));
-      }
+  const handleGenerateBabyNodes = async (motherNode: ContentNode) => {
+     if (!activeProfile) return;
+     notify('info', 'OSMU 계획을 수립 중입니다...');
+     
+     const targetPlatforms = [ContentType.INSTAGRAM, ContentType.LINKEDIN, ContentType.X_THREAD];
+     const plan = await generateContentPlan(motherNode.title, activeProfile, targetPlatforms);
+     
+     for (const p of plan) {
+        const node: Omit<ContentNode, 'id'> = {
+           campaignId: motherNode.campaignId,
+           parentId: motherNode.id,
+           type: 'BABY',
+           title: p.title,
+           outline: p.outline,
+           contentType: p.contentType,
+           status: 'DRAFT',
+           platform: p.platform
+        };
+        await createContentNode(node);
+     }
+     
+     // Refresh
+     const updatedNodes = await fetchContentNodes(motherNode.campaignId);
+     setNodes(updatedNodes);
+     notify('success', '콘텐츠 계획이 수립되었습니다.');
   };
 
-  // --- Modal Logic ---
-  const handleNodeClick = async (node: ContentNode) => {
-      if (!node.generatedContentId) {
-          return;
-      }
+  const handleExecuteNode = async (node: ContentNode) => {
+     notify('info', '콘텐츠 생성을 시작합니다...');
+     await updateContentNodeStatus(node.id, 'GENERATING');
+     
+     // Update UI optimistic
+     setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'GENERATING' } : n));
 
-      setIsLoadingContent(true);
-      setViewingNode(node);
-      
-      try {
-          const historyItem = await fetchHistoryItem(node.generatedContentId);
-          if (historyItem) {
-              setNodeContent(historyItem.content);
-          } else {
-              setNodeContent('');
-              notify('error', '원본 콘텐츠를 찾을 수 없습니다.');
-          }
-      } catch (e) {
-          console.error(e);
-          notify('error', '콘텐츠 로딩 실패');
-      } finally {
-          setIsLoadingContent(false);
-      }
-  };
+     const success = await onGenerate(
+        node.title + (node.outline ? `\n\nOutline/Context: ${node.outline}` : ""),
+        node.contentType
+     );
 
-  const handleSaveNodeContent = async (newHtml: string) => {
-      if (!user || !viewingNode?.generatedContentId) return;
-      
-      setIsSavingContent(true);
-      try {
-          await updateHistoryInDB(user.id, {
-              id: viewingNode.generatedContentId,
-              content: newHtml,
-              originalTopic: viewingNode.title, 
-              contentType: viewingNode.contentType,
-              createdAt: Date.now()
-          });
-          
-          setNodeContent(newHtml);
-          notify('success', '내용이 수정되었습니다.');
-          setViewingNode(null); 
-          
-      } catch (e) {
-          console.error(e);
-          notify('error', '저장 실패');
-      } finally {
-          setIsSavingContent(false);
-      }
-  };
-
-  // --- ZEN TREE RENDERER ---
-  const renderCascadeTree = () => {
-      const mothers = nodes.filter(n => n.type === 'MOTHER');
-      
-      return (
-          <div className="space-y-20 pb-20">
-              {mothers.map(mother => {
-                  const babies = nodes.filter(n => n.parentId === mother.id);
-                  const isMotherProcessing = processingNodes.has(mother.id);
-                  const isMotherCompleted = !!mother.generatedContentId;
-
-                  return (
-                      <div key={mother.id} className="relative group/tree">
-                          {/* 1. Mother Node (Header Style) */}
-                          <div className={`relative z-10 mx-auto max-w-4xl bg-white border-2 rounded-2xl p-6 shadow-sm transition-all duration-500 ${isMotherProcessing ? 'border-brand-sage ring-4 ring-brand-sage/10' : 'border-slate-100 hover:border-slate-300'}`}>
-                              <div className="flex justify-between items-center gap-6">
-                                  <div className="flex-1">
-                                      <div className="flex items-center gap-2 mb-2">
-                                          <span className="bg-brand-black text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Root</span>
-                                          {isMotherCompleted && <span className="text-green-600 text-[10px] font-bold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>Ready</span>}
-                                      </div>
-                                      <h3 className="text-xl font-extrabold text-brand-black leading-tight cursor-pointer hover:text-brand-sage transition-colors" onClick={() => isMotherCompleted && handleNodeClick(mother)}>
-                                          {mother.title}
-                                      </h3>
-                                      <p className="text-xs text-slate-400 mt-1 line-clamp-1">{mother.outline}</p>
-                                  </div>
-
-                                  <div className="flex items-center gap-3 shrink-0">
-                                      {/* View Button */}
-                                      {isMotherCompleted && (
-                                          <button 
-                                              onClick={() => handleNodeClick(mother)}
-                                              className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-50 rounded-full transition-colors"
-                                              title="View Content"
-                                          >
-                                              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                                          </button>
-                                      )}
-
-                                      {/* Cascade Trigger Button */}
-                                      <button 
-                                          onClick={() => handleCascadeGeneration(mother)}
-                                          disabled={isMotherProcessing}
-                                          className={`
-                                              px-5 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 transition-all
-                                              ${isMotherProcessing 
-                                                  ? 'bg-slate-100 text-slate-400 cursor-wait' 
-                                                  : 'bg-brand-sage text-brand-black hover:bg-brand-black hover:text-white hover:scale-105'
-                                              }
-                                          `}
-                                      >
-                                          {isMotherProcessing ? (
-                                              <><span className="animate-spin w-3 h-3 border-2 border-slate-400 border-t-transparent rounded-full"></span> Processing...</>
-                                          ) : (
-                                              <>{isMotherCompleted ? '⚡ Re-Cascade' : '⚡ Start Cascade'}</>
-                                          )}
-                                      </button>
-                                      
-                                      {/* Delete */}
-                                      <button onClick={(e) => handleDeleteNode(mother.id, e)} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
-                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                      </button>
-                                  </div>
-                              </div>
-                              
-                              {/* Add Baby Plan Button if empty */}
-                              {!isMotherCompleted && babies.length === 0 && (
-                                  <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
-                                      <button 
-                                          onClick={() => handleGeneratePlan(mother)}
-                                          className="px-3 py-1 bg-white border border-slate-200 text-slate-500 font-bold rounded-full text-[10px] hover:border-brand-sage hover:text-brand-sage transition-all shadow-sm"
-                                      >
-                                          + Add Plan
-                                      </button>
-                                  </div>
-                              )}
-                          </div>
-
-                          {/* 2. Connection Lines */}
-                          {babies.length > 0 && (
-                              <div className="relative mt-8">
-                                  {/* Vertical Line from Mother */}
-                                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 h-8 w-px bg-slate-200"></div>
-                                  
-                                  {/* Horizontal Line for Babies */}
-                                  <div className="absolute top-0 left-4 right-4 h-px bg-slate-200"></div>
-
-                                  {/* Baby Grid */}
-                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-2 pt-6">
-                                      {babies.map(baby => {
-                                          const isBabyProcessing = processingNodes.has(baby.id);
-                                          const isBabyCompleted = !!baby.generatedContentId;
-
-                                          return (
-                                              <div key={baby.id} className="relative flex flex-col items-center group/baby">
-                                                  {/* Vertical Line to Baby */}
-                                                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-px h-6 bg-slate-200 group-hover/baby:bg-brand-sage/50 transition-colors"></div>
-
-                                                  {/* Baby Chip Card */}
-                                                  <div 
-                                                      onClick={() => isBabyCompleted && handleNodeClick(baby)}
-                                                      className={`
-                                                          w-full relative p-3 rounded-xl border transition-all duration-200 cursor-pointer flex flex-col gap-2
-                                                          ${isBabyCompleted 
-                                                              ? 'bg-white border-slate-200 hover:border-brand-sage hover:shadow-md' 
-                                                              : 'bg-slate-50 border-slate-100 border-dashed text-slate-400'
-                                                          }
-                                                          ${isBabyProcessing ? 'scale-95 opacity-80 border-brand-sage animate-pulse' : ''}
-                                                      `}
-                                                  >
-                                                      <div className="flex justify-between items-center">
-                                                          <div className={`p-1.5 rounded-lg ${isBabyCompleted ? 'bg-brand-sage/10 text-brand-sage' : 'bg-slate-200 text-slate-400'}`}>
-                                                              {getPlatformIcon(baby.contentType)}
-                                                          </div>
-                                                          {isBabyCompleted ? (
-                                                              <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_5px_#4ade80]"></div>
-                                                          ) : isBabyProcessing ? (
-                                                              <div className="w-2 h-2 rounded-full bg-brand-sage animate-ping"></div>
-                                                          ) : (
-                                                              <div className="w-2 h-2 rounded-full bg-slate-300"></div>
-                                                          )}
-                                                      </div>
-                                                      
-                                                      <div className="min-w-0">
-                                                          <h4 className={`text-xs font-bold truncate ${isBabyCompleted ? 'text-slate-700' : 'text-slate-400'}`}>
-                                                              {baby.title}
-                                                          </h4>
-                                                          <p className="text-[10px] text-slate-400 truncate opacity-70">
-                                                              {baby.contentType}
-                                                          </p>
-                                                      </div>
-
-                                                      {/* Hover Tooltip for Outline (Desktop) */}
-                                                      <div className="absolute left-0 bottom-full mb-2 w-full bg-brand-black text-white text-[10px] p-2 rounded-lg shadow-xl opacity-0 group-hover/baby:opacity-100 pointer-events-none transition-opacity z-20 hidden md:block">
-                                                          {baby.outline}
-                                                          <div className="absolute bottom-[-4px] left-1/2 -translate-x-1/2 w-2 h-2 bg-brand-black rotate-45"></div>
-                                                      </div>
-                                                  </div>
-                                                  
-                                                  {/* Delete Baby Button (Hover only) */}
-                                                  <button 
-                                                      onClick={(e) => handleDeleteNode(baby.id, e)}
-                                                      className="absolute -top-2 -right-2 bg-white rounded-full p-1 text-slate-300 hover:text-red-500 shadow-sm border border-slate-100 opacity-0 group-hover/baby:opacity-100 transition-opacity scale-75 hover:scale-100"
-                                                  >
-                                                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                                  </button>
-                                              </div>
-                                          );
-                                      })}
-                                  </div>
-                              </div>
-                          )}
-                      </div>
-                  );
-              })}
-          </div>
-      );
+     if (success) {
+        // Assume the last item in history is the one we just made. 
+        // Ideally onGenerate returns the ID or object.
+        // For now, we just mark completed.
+        await updateContentNodeStatus(node.id, 'COMPLETED');
+        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'COMPLETED' } : n));
+        notify('success', '생성 완료!');
+     } else {
+        await updateContentNodeStatus(node.id, 'ERROR');
+        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'ERROR' } : n));
+     }
   };
 
   return (
-    <div className="h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative">
-      {/* Header */}
-      <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-        <div>
-          <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">🗺️</span> 콘텐츠 기획소 (Zen Planner)
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">하나의 주제에서 파생되는 콘텐츠 트리를 한눈에 관리하세요.</p>
-        </div>
-        <button 
-            onClick={() => setIsCreatingCampaign(true)}
-            className="px-4 py-2 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-colors shadow-lg flex items-center gap-2 text-sm"
-        >
-            <span>+ 새 주제 기획하기</span>
-        </button>
-      </div>
+    <div className="h-full flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+       {/* Header */}
+       <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <div>
+             <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
+                <span className="text-2xl">🗺️</span> 콘텐츠 기획소 (Planner)
+             </h2>
+             <p className="text-xs text-slate-500 mt-1">캠페인 단위로 콘텐츠를 기획하고 실행하세요.</p>
+          </div>
+          <button 
+             onClick={() => setShowCreateModal(true)}
+             className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition-all shadow-md flex items-center gap-2"
+          >
+             <span>+ 새 캠페인</span>
+          </button>
+       </div>
 
-      <div className="flex-1 flex flex-col min-h-0">
-          {/* Campaign Creation Modal (Inline) */}
-          {isCreatingCampaign && (
-             <div className="p-6 bg-brand-sage/10 border-b border-brand-sage/20 animate-[slideIn_0.2s_ease-out]">
-                <div className="max-w-3xl mx-auto flex gap-3 flex-col md:flex-row">
-                   <input 
-                      type="text" 
-                      value={newCampaignGoal}
-                      onChange={(e) => setNewCampaignGoal(e.target.value)}
-                      onKeyDown={(e) => {
-                         if (e.key === 'Enter') {
-                            handleCreateCampaign();
-                         }
-                      }}
-                      placeholder="이번에 다루고 싶은 주제는 무엇인가요? (예: 'AI 글쓰기 팁' 시리즈, 신규 서비스 홍보)"
-                      className="flex-1 px-4 py-3 rounded-xl border border-brand-sage/30 focus:outline-none focus:ring-2 focus:ring-brand-sage"
-                      autoFocus
-                   />
-                   <div className="flex gap-2">
-                      <button 
-                         onClick={handleCreateCampaign} 
-                         disabled={isAiLoading}
-                         className="px-6 py-3 bg-brand-sage text-brand-black font-bold rounded-xl hover:bg-white transition-colors shadow-sm whitespace-nowrap flex items-center gap-2"
+       <div className="flex-1 flex min-h-0">
+          {/* Sidebar: Campaign List */}
+          <div className="w-64 border-r border-slate-200 flex flex-col bg-white">
+             <div className="p-4 border-b border-slate-100">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Campaigns</h3>
+             </div>
+             <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {isLoading ? (
+                   <div className="text-center py-4 text-slate-400 text-xs">로딩 중...</div>
+                ) : campaigns.length === 0 ? (
+                   <div className="text-center py-8 text-slate-400 text-xs">캠페인이 없습니다.</div>
+                ) : (
+                   campaigns.map(campaign => (
+                      <button
+                         key={campaign.id}
+                         onClick={() => setSelectedCampaignId(campaign.id)}
+                         className={`w-full text-left p-3 rounded-xl transition-all ${selectedCampaignId === campaign.id ? 'bg-brand-sage/10 text-brand-black font-bold ring-1 ring-brand-sage' : 'text-slate-600 hover:bg-slate-50'}`}
                       >
-                         {isAiLoading ? <span className="animate-spin w-4 h-4 border-2 border-brand-black border-t-transparent rounded-full"></span> : "기획안 생성"}
+                         <div className="truncate text-sm">{campaign.title}</div>
+                         <div className="text-[10px] text-slate-400 mt-1 truncate">{new Date(campaign.createdAt).toLocaleDateString()}</div>
                       </button>
-                      <button onClick={() => setIsCreatingCampaign(false)} className="px-4 text-slate-500 font-bold hover:text-slate-700">취소</button>
+                   ))
+                )}
+             </div>
+          </div>
+
+          {/* Main Area: Content Tree */}
+          <div className="flex-1 bg-slate-50 overflow-y-auto p-8">
+             {selectedCampaignId ? (
+                <div>
+                   {/* Campaign Header */}
+                   <div className="mb-8 flex justify-between items-start">
+                      <div>
+                         <h2 className="text-2xl font-bold text-brand-black mb-2">
+                            {campaigns.find(c => c.id === selectedCampaignId)?.title}
+                         </h2>
+                         <p className="text-sm text-slate-500">
+                            {campaigns.find(c => c.id === selectedCampaignId)?.goal || '목표가 설정되지 않았습니다.'}
+                         </p>
+                      </div>
+                      <div className="flex gap-2">
+                         <button 
+                            onClick={() => {
+                               const camp = campaigns.find(c => c.id === selectedCampaignId);
+                               if (camp?.goal) handleGenerateStrategy(camp.id, camp.goal);
+                               else notify('warning', '목표가 설정되지 않아 전략을 제안할 수 없습니다.');
+                            }}
+                            className="text-xs font-bold bg-white border border-slate-200 px-3 py-1.5 rounded-lg text-slate-600 hover:text-brand-sage hover:border-brand-sage transition-colors"
+                         >
+                            ⚡️ AI 전략 제안
+                         </button>
+                      </div>
+                   </div>
+
+                   {/* Nodes Tree */}
+                   <div className="space-y-8">
+                      {isNodesLoading ? (
+                         <div className="text-center py-20 text-slate-400">데이터 로딩 중...</div>
+                      ) : nodes.filter(n => n.type === 'MOTHER').length === 0 ? (
+                         <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-slate-200">
+                            <p className="text-slate-400 mb-4">아직 기획된 콘텐츠가 없습니다.</p>
+                            <button 
+                               onClick={() => {
+                                  const camp = campaigns.find(c => c.id === selectedCampaignId);
+                                  if (camp?.goal) handleGenerateStrategy(camp.id, camp.goal);
+                               }}
+                               className="px-4 py-2 bg-brand-sage text-white text-sm font-bold rounded-lg hover:bg-brand-black transition-colors"
+                            >
+                               AI로 시작하기
+                            </button>
+                         </div>
+                      ) : (
+                         nodes.filter(n => n.type === 'MOTHER').map(mother => (
+                            <div key={mother.id} className="relative pl-8 border-l-2 border-slate-200">
+                               {/* Mother Node */}
+                               <div className="absolute -left-[9px] top-0 w-4 h-4 bg-brand-black rounded-full border-4 border-slate-50"></div>
+                               <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-4 group hover:border-brand-black transition-colors">
+                                  <div className="flex justify-between items-start">
+                                     <div>
+                                        <div className="flex items-center gap-2 mb-2">
+                                           <span className="text-[10px] font-bold bg-brand-black text-white px-2 py-0.5 rounded">MAIN</span>
+                                           <h4 className="font-bold text-lg text-brand-black">{mother.title}</h4>
+                                        </div>
+                                        <p className="text-sm text-slate-600">{mother.outline}</p>
+                                     </div>
+                                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button 
+                                           onClick={() => handleExecuteNode(mother)}
+                                           className="px-3 py-1.5 bg-brand-sage text-white text-xs font-bold rounded hover:bg-brand-black"
+                                        >
+                                           생성
+                                        </button>
+                                        <button 
+                                           onClick={() => handleGenerateBabyNodes(mother)}
+                                           className="px-3 py-1.5 border border-slate-200 text-slate-600 text-xs font-bold rounded hover:bg-slate-50"
+                                        >
+                                           OSMU 기획
+                                        </button>
+                                     </div>
+                                  </div>
+                               </div>
+
+                               {/* Baby Nodes */}
+                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4 pl-4">
+                                  {nodes.filter(n => n.parentId === mother.id).map(baby => (
+                                     <div key={baby.id} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow relative">
+                                        <div className="absolute top-4 right-4 text-slate-300">
+                                           {getPlatformIcon(baby.contentType)}
+                                        </div>
+                                        <div className="mb-2">
+                                           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{baby.contentType.replace('_', ' ')}</span>
+                                        </div>
+                                        <h5 className="font-bold text-sm text-slate-800 mb-2 line-clamp-2">{baby.title}</h5>
+                                        <p className="text-xs text-slate-500 line-clamp-2 mb-4">{baby.outline}</p>
+                                        
+                                        <div className="flex justify-between items-center mt-auto">
+                                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                              baby.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 
+                                              baby.status === 'GENERATING' ? 'bg-yellow-100 text-yellow-700 animate-pulse' : 
+                                              baby.status === 'ERROR' ? 'bg-red-100 text-red-700' :
+                                              'bg-slate-100 text-slate-500'
+                                           }`}>
+                                              {baby.status}
+                                           </span>
+                                           {baby.status !== 'COMPLETED' && baby.status !== 'GENERATING' && (
+                                              <button 
+                                                 onClick={() => handleExecuteNode(baby)}
+                                                 className="text-xs font-bold text-brand-sage hover:text-brand-black"
+                                              >
+                                                 생성하기 →
+                                              </button>
+                                           )}
+                                        </div>
+                                     </div>
+                                  ))}
+                               </div>
+                            </div>
+                         ))
+                      )}
                    </div>
                 </div>
-             </div>
-          )}
-
-          <div className="flex-1 flex overflow-hidden">
-              {/* Campaign List Sidebar */}
-              <div className="w-64 bg-slate-50 border-r border-slate-100 overflow-y-auto p-4 hidden md:block custom-scrollbar">
-                  <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Campaigns</h3>
-                  <div className="space-y-2">
-                      {campaigns.map(camp => (
-                          <button
-                              key={camp.id}
-                              onClick={() => setActiveCampaignId(camp.id)}
-                              className={`w-full text-left p-3 rounded-xl transition-all ${activeCampaignId === camp.id ? 'bg-white shadow-sm ring-1 ring-brand-sage text-brand-black' : 'text-slate-500 hover:bg-slate-100'}`}
-                          >
-                              <div className="font-bold text-sm truncate mb-1">{camp.title}</div>
-                              <div className="text-[10px] text-slate-400">{new Date(camp.createdAt).toLocaleDateString()}</div>
-                          </button>
-                      ))}
-                      {campaigns.length === 0 && (
-                          <div className="text-xs text-slate-400 text-center py-4">
-                              등록된 캠페인이 없습니다.
-                          </div>
-                      )}
-                  </div>
-              </div>
-
-              {/* Main Content Area (Tree) */}
-              <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30 custom-scrollbar relative">
-                  {activeCampaignId ? (
-                      nodes.length > 0 ? (
-                          renderCascadeTree()
-                      ) : (
-                          <div className="flex flex-col items-center justify-center h-full text-slate-400">
-                              <p>생성된 기획이 없습니다.</p>
-                          </div>
-                      )
-                  ) : (
-                      <div className="flex flex-col items-center justify-center h-full text-slate-400 opacity-50">
-                          <div className="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mb-6 text-4xl">🌱</div>
-                          <p>좌측에서 캠페인을 선택하거나 새로 만드세요.</p>
-                      </div>
-                  )}
-              </div>
+             ) : (
+                <div className="h-full flex flex-col items-center justify-center text-slate-400">
+                   <div className="text-4xl mb-4">🗺️</div>
+                   <p className="text-sm">왼쪽에서 캠페인을 선택하거나<br/>새 캠페인을 만들어주세요.</p>
+                </div>
+             )}
           </div>
-      </div>
+       </div>
 
-      {/* Floating Status Bar (Always Visible During Generation) */}
-      {processingNodes.size > 0 && (
-         <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 bg-brand-black/90 backdrop-blur-md text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-4 animate-[slideUp_0.3s_ease-out] border border-white/10 pointer-events-none">
-            <div className="flex gap-1.5">
-               <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite]"></span>
-               <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.2s]"></span>
-               <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.4s]"></span>
-            </div>
-            <span className="font-bold text-sm tracking-wide">{cascadeStatus || 'Processing...'}</span>
-         </div>
-      )}
-
-      {/* VIEW & EDIT MODAL */}
-      {viewingNode && (
-         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingNode(null)}></div>
-            <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full flex flex-col max-h-[85vh] animate-[scaleIn_0.2s_ease-out]">
-               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50 rounded-t-2xl">
-                  <div>
-                     <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-[10px] font-bold text-brand-sage bg-brand-sage/10 px-2 py-0.5 rounded uppercase tracking-wide border border-brand-sage/20">
-                           {viewingNode.contentType}
-                        </span>
-                        <span className="text-[10px] font-bold text-slate-400">
-                           {viewingNode.type === 'MOTHER' ? 'Mother Node' : 'Baby Node'}
-                        </span>
-                     </div>
-                     <h3 className="text-lg font-extrabold text-brand-black line-clamp-1">{viewingNode.title}</h3>
-                  </div>
-                  <button onClick={() => setViewingNode(null)} className="p-2 text-slate-400 hover:text-brand-black rounded-full hover:bg-slate-200 transition-colors">
-                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-               </div>
-               
-               <div className="flex-1 overflow-hidden p-0 bg-white">
-                  {isLoadingContent ? (
-                     <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-400">
-                        <span className="animate-spin w-8 h-8 border-2 border-brand-sage border-t-transparent rounded-full"></span>
-                        <span className="text-sm font-bold">콘텐츠 불러오는 중...</span>
-                     </div>
-                  ) : (
-                     <NodeEditor 
-                        content={nodeContent} 
-                        onSave={handleSaveNodeContent} 
-                        onClose={() => setViewingNode(null)} 
-                        isSaving={isSavingContent}
-                     />
-                  )}
-               </div>
-            </div>
-         </div>
-      )}
+       {/* Create Modal */}
+       {showCreateModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/50 backdrop-blur-sm">
+             <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl animate-[scaleIn_0.2s_ease-out]">
+                <h3 className="text-lg font-bold text-brand-black mb-4">새 캠페인 만들기</h3>
+                <div className="space-y-4">
+                   <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1">캠페인 이름</label>
+                      <input 
+                         type="text" 
+                         value={newCampaignTitle}
+                         onChange={(e) => setNewCampaignTitle(e.target.value)}
+                         className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-sage outline-none"
+                         placeholder="예: 2024 신년 마케팅"
+                      />
+                   </div>
+                   <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1">목표 (Goal)</label>
+                      <textarea 
+                         value={newCampaignGoal}
+                         onChange={(e) => setNewCampaignGoal(e.target.value)}
+                         className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-sage outline-none h-24 resize-none"
+                         placeholder="이 캠페인으로 달성하고 싶은 목표나 타겟 독자를 적어주세요. AI가 이를 바탕으로 전략을 제안합니다."
+                      />
+                   </div>
+                </div>
+                <div className="flex gap-3 mt-6">
+                   <button 
+                      onClick={() => setShowCreateModal(false)}
+                      className="flex-1 py-3 text-slate-500 font-bold hover:bg-slate-50 rounded-xl transition-colors"
+                   >
+                      취소
+                   </button>
+                   <button 
+                      onClick={handleCreateCampaign}
+                      disabled={isCreating || !newCampaignTitle.trim()}
+                      className="flex-1 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                   >
+                      {isCreating ? '생성 중...' : '생성하기'}
+                   </button>
+                </div>
+             </div>
+          </div>
+       )}
     </div>
   );
 };

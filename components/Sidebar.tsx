@@ -113,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
          {/* Persona Switcher */}
          <div id="sidebar-persona-selector" className="mb-2">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 flex justify-between items-center">
-               <span>Persona</span>
+               <span>Persona (페르소나)</span>
                <span className="text-[9px] bg-slate-200 text-slate-500 px-1.5 rounded">{profiles.length}</span>
             </div>
             
@@ -178,7 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <button
                            onClick={(e) => handleDeleteClick(e, profile.id!)}
                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover/profile:opacity-100 z-10"
-                           title="Delete Persona"
+                           title="페르소나 삭제"
                         >
                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
@@ -187,14 +187,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                ))}
                
                <button 
-                  ref={setupTooltip("New Persona")}
+                  ref={setupTooltip("새 페르소나 추가")}
                   onClick={() => { onAddProfile(); handleNavClick(); }}
                   className="w-full flex items-center justify-start gap-3 p-2 rounded-xl hover:bg-slate-200/50 text-slate-400 hover:text-slate-600 transition-all group"
                >
                   <div className="w-8 h-8 rounded-full border border-slate-300 border-dashed flex items-center justify-center shrink-0 text-slate-400 group-hover:border-slate-400 transition-colors">
                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   </div>
-                  <span className="text-xs font-bold">New Persona</span>
+                  <span className="text-xs font-bold">새 페르소나 추가</span>
                </button>
             </div>
          </div>
@@ -273,21 +273,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
          
          <div className="mt-2 flex gap-1 justify-start">
             <button 
-               ref={setupTooltip("Tutorial")}
+               ref={setupTooltip("튜토리얼")}
                onClick={onShowTutorial}
                className="p-1.5 text-slate-400 hover:text-brand-black hover:bg-white rounded-lg transition-colors" 
             >
                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </button>
             <button 
-               ref={setupTooltip("Feedback")}
+               ref={setupTooltip("피드백")}
                onClick={onShowFeedback}
                className="p-1.5 text-slate-400 hover:text-brand-black hover:bg-white rounded-lg transition-colors" 
             >
                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
             <Link 
-               ref={setupTooltip("Changelog")}
+               ref={setupTooltip("업데이트 내역")}
                to="/changelog"
                onClick={handleNavClick}
                className="p-1.5 text-slate-400 hover:text-brand-black hover:bg-white rounded-lg transition-colors" 
@@ -296,7 +296,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </Link>
             {subscription.tier === 'ADMIN' && (
                <button 
-                  ref={setupTooltip("Admin Dashboard")}
+                  ref={setupTooltip("관리자 대시보드")}
                   onClick={onNavigateAdmin}
                   className="p-1.5 text-purple-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors" 
                >

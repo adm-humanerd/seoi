@@ -318,7 +318,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
              <div className="flex flex-col items-center gap-2">
                <div className="w-4 h-4 rounded-full bg-slate-100 shrink-0"></div>
              </div>
-             <div className="text-slate-400 text-sm">Add to thread...</div>
+             <div className="text-slate-400 text-sm">스레드에 추가...</div>
           </div>
           <div className="border-t border-slate-100">
              {renderCharacterCount()}
@@ -332,7 +332,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       return (
         <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-lg shadow-sm font-sans">
            <div className="p-3 border-b border-slate-100 flex items-center justify-between bg-[#F3F2EF] rounded-t-lg">
-              <h4 className="font-bold text-slate-600 text-sm">Create a post</h4>
+              <h4 className="font-bold text-slate-600 text-sm">게시물 만들기</h4>
               <button className="text-slate-500 hover:bg-slate-200 p-1 rounded-full"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
            </div>
            <div className="p-4">
@@ -347,7 +347,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     </div>
                     <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                       <span>Anyone</span>
+                       <span>누구에게나</span>
                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                  </div>
@@ -389,7 +389,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
            {/* Visual Placeholder for Image */}
            <div className="w-full aspect-square bg-slate-100 flex flex-col items-center justify-center text-slate-300 gap-2">
               <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-              <span className="text-xs font-bold text-slate-300">Image Preview</span>
+              <span className="text-xs font-bold text-slate-300">이미지 미리보기</span>
            </div>
 
            {/* Actions */}
@@ -490,10 +490,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
         <div className="flex items-center gap-3">
             <h2 className="text-lg font-bold text-brand-black flex items-center gap-2">
-                <span className="text-xl">✨</span> OSMU Studio
+                <span className="text-xl">✨</span> OSMU 스튜디오
             </h2>
             <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded border border-slate-200">
-               One Source Multi Use
+               원 소스 멀티 유즈 (One Source Multi Use)
             </span>
         </div>
         <button onClick={() => navigate(-1)} className="text-xs font-bold text-slate-400 hover:text-brand-black">
@@ -541,7 +541,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                 
                 <div className="space-y-4">
                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Target Platform</label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">타겟 플랫폼</label>
                       <div className="relative">
                           <select 
                               value={targetType}
@@ -556,7 +556,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                       </div>
                       <p className="text-[11px] text-slate-500 px-1 mt-1 leading-tight">
                          {currentConfig.desc}
-                         {currentConfig.limit > 0 && <span className="block mt-1 text-slate-400">Max {currentConfig.limit} chars</span>}
+                         {currentConfig.limit > 0 && <span className="block mt-1 text-slate-400">최대 {currentConfig.limit}자</span>}
                       </p>
                    </div>
                 </div>
