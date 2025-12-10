@@ -265,7 +265,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
   return (
     <div className="h-full flex flex-col bg-white">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+      <div className="px-4 md:px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
             <span className="text-2xl">🗓️</span> 콘텐츠 기획
@@ -277,16 +277,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
         ) : (
            <button 
              onClick={() => setIsCreatingCampaign(true)}
-             className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md"
+             className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md whitespace-nowrap"
            >
-             + 새 기획 만들기
+             + 새 기획
            </button>
         )}
       </div>
 
       <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar: Campaigns List */}
-        <div className="w-72 border-r border-slate-200 flex flex-col bg-slate-50 overflow-y-auto">
+        {/* Sidebar: Campaigns List - Mobile: Toggle based on selection */}
+        <div className={`w-full md:w-72 border-r border-slate-200 flex flex-col bg-slate-50 overflow-y-auto ${selectedCampaignId ? 'hidden md:flex' : 'flex'}`}>
            {campaigns.length === 0 ? (
               <div className="p-6 text-center text-slate-400 text-sm">
                  진행 중인 기획이 없어요.
@@ -310,10 +310,19 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
            )}
         </div>
 
-        {/* Main: Node Tree / Kanban */}
-        <div className="flex-1 overflow-y-auto p-8 bg-white relative">
+        {/* Main: Node Tree / Kanban - Mobile: Toggle based on selection */}
+        <div className={`flex-1 overflow-y-auto p-4 md:p-8 bg-white relative ${selectedCampaignId ? 'flex' : 'hidden md:flex flex-col'}`}>
            {selectedCampaignId ? (
-              <div className="max-w-4xl mx-auto space-y-8">
+              <div className="w-full max-w-4xl mx-auto space-y-8">
+                 {/* Mobile Back Button */}
+                 <button 
+                    onClick={() => setSelectedCampaignId(null)}
+                    className="md:hidden flex items-center gap-1 text-slate-500 hover:text-brand-black font-bold text-sm mb-4"
+                 >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    목록으로
+                 </button>
+
                  {/* Mother Node */}
                  {nodes.filter(n => n.type === 'MOTHER').map(mother => (
                     <div key={mother.id} className="space-y-6">
@@ -321,10 +330,10 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                           <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-lg">
                              메인 콘텐츠 (블로그/긴 글)
                           </div>
-                          <h3 className="text-xl font-extrabold text-brand-black mb-2">{mother.title}</h3>
+                          <h3 className="text-xl font-extrabold text-brand-black mb-2 pr-20">{mother.title}</h3>
                           <p className="text-sm text-slate-600 mb-4">{mother.outline}</p>
                           
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 flex-wrap">
                              {mother.status === 'COMPLETED' ? (
                                 <button onClick={() => mother.generatedContentId && handleViewContent(mother.generatedContentId)} className="text-xs font-bold px-3 py-1.5 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
                                    내용 보기
@@ -347,7 +356,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                        </div>
 
                        {/* Baby Nodes Grid */}
-                       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 pl-8 border-l-2 border-slate-100 ml-4">
+                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:pl-8 md:border-l-2 md:border-slate-100 md:ml-4">
                           {nodes.filter(n => n.parentId === mother.id).map(baby => (
                              <div key={baby.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative">
                                 <div className="flex justify-between items-start mb-2">
@@ -386,9 +395,9 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                  )}
               </div>
            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4">
+              <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4 w-full">
                  <div className="text-4xl opacity-20">🗓️</div>
-                 <p>왼쪽에서 기획을 선택하거나 새로 만들어주세요.</p>
+                 <p className="text-sm">왼쪽에서 기획을 선택하거나 새로 만들어주세요.</p>
               </div>
            )}
         </div>
@@ -449,7 +458,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-brand-black/60 backdrop-blur-sm" onClick={() => setViewingContent(null)}>
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-[scaleIn_0.2s_ease-out]" onClick={e => e.stopPropagation()}>
                <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                  <h3 className="font-bold text-brand-black">{viewingContent.originalTopic}</h3>
+                  <h3 className="font-bold text-brand-black truncate pr-4">{viewingContent.originalTopic}</h3>
                   <button onClick={() => setViewingContent(null)} className="text-slate-400 hover:text-brand-black">✕</button>
                </div>
                <div className="p-6 overflow-y-auto custom-scrollbar prose prose-sm max-w-none">
