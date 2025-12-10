@@ -47,6 +47,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [editName, setEditName] = useState('');
   const editInputRef = useRef<HTMLInputElement>(null);
 
+  // Permission Check for Connect Page (Business Tier or higher)
+  const canAccessConnect = ['BUSINESS', 'TEAM', 'ENTERPRISE', 'ADMIN'].includes(subscription.tier);
+
   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
     e.stopPropagation(); 
     onDeleteProfile(id);
@@ -203,40 +206,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Menu
          </div>
          <nav className="space-y-1">
-            {navLinks.map((link) => (
+            {navLinks.map((link) => {
+               // Fix: Home ('/app') should be exact match, others can be partial
+               const isActive = link.path === '/app' 
+                  ? location.pathname === '/app' 
+                  : location.pathname === link.path || location.pathname.startsWith(link.path + '/');
+
+               return (
+                  <Link 
+                     key={link.path}
+                     id={link.id}
+                     ref={setupTooltip(link.label)}
+                     to={link.path}
+                     onClick={handleNavClick}
+                     className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${isActive ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
+                  >
+                     <div className="w-8 h-8 flex items-center justify-center shrink-0">
+                        {link.icon}
+                     </div>
+                     <span className="text-sm font-bold">
+                        {link.label}
+                     </span>
+                  </Link>
+               );
+            })}
+            
+            {/* Connect Menu Item - Only for Business/Team/Admin */}
+            {canAccessConnect && (
                <Link 
-                  key={link.path}
-                  id={link.id}
-                  ref={setupTooltip(link.label)}
-                  to={link.path}
+                  key="connect"
+                  id="nav-connect"
+                  ref={setupTooltip('Connect')}
+                  to="/app/connect"
                   onClick={handleNavClick}
-                  className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === link.path || location.pathname.startsWith(link.path + '/') ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
+                  className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === '/app/connect' ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
                >
                   <div className="w-8 h-8 flex items-center justify-center shrink-0">
-                     {link.icon}
+                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                   </div>
                   <span className="text-sm font-bold">
-                     {link.label}
+                     Connect
                   </span>
                </Link>
-            ))}
-            
-            {/* Connect Menu Item */}
-            <Link 
-               key="connect"
-               id="nav-connect"
-               ref={setupTooltip('Connect')}
-               to="/app/connect"
-               onClick={handleNavClick}
-               className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === '/app/connect' ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
-            >
-               <div className="w-8 h-8 flex items-center justify-center shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-               </div>
-               <span className="text-sm font-bold">
-                  Connect
-               </span>
-            </Link>
+            )}
          </nav>
       </div>
 
