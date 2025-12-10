@@ -36,7 +36,7 @@ import {
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 
 // Tiptap
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import LinkExtension from '@tiptap/extension-link';
 import ImageExtension from '@tiptap/extension-image';
@@ -54,7 +54,7 @@ const TYPE_ICONS: Record<string, string> = {
   [ContentType.BLOG]: '📝',
   [ContentType.INSTAGRAM]: '📸',
   [ContentType.LINKEDIN]: '💼',
-  [ContentType.X_THREAD]: '🧵',
+  [ContentType.X_TWITTER]: '🐦',
   [ContentType.THREADS]: '🌀',
   [ContentType.YOUTUBE_SCRIPT]: '🎬',
   [ContentType.SHORT_FORM_SCRIPT]: '📱',
@@ -64,7 +64,7 @@ const TYPE_ICONS: Record<string, string> = {
 const EXPANSION_OPTIONS = [
   { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸' },
   { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼' },
-  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🐦' },
+  { id: ContentType.X_TWITTER, label: 'X (트위터)', icon: '🐦' },
   { id: ContentType.THREADS, label: 'Threads', icon: '🌀' },
   { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱' },
 ];
@@ -72,13 +72,21 @@ const EXPANSION_OPTIONS = [
 const PLATFORM_LIMITS: Record<string, number> = {
   [ContentType.INSTAGRAM]: 2200,
   [ContentType.LINKEDIN]: 3000,
-  [ContentType.X_THREAD]: 280,
+  [ContentType.X_TWITTER]: 280,
   [ContentType.THREADS]: 500,
 };
 
 // --- SKINS (CONTEXTUAL EDITORS) ---
 
-const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profileName?: string; charCount: number }> = ({ type, children, profileName, charCount }) => {
+interface EditorSkinProps {
+  type: ContentType;
+  children: React.ReactNode;
+  profileName?: string;
+  charCount: number;
+  editor: Editor | null;
+}
+
+const EditorSkin: React.FC<EditorSkinProps> = ({ type, children, profileName, charCount, editor }) => {
   const initials = profileName ? profileName.charAt(0).toUpperCase() : 'M';
   const limit = PLATFORM_LIMITS[type] || 0;
 
@@ -93,6 +101,12 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
         {charCount} / {limit}자
       </div>
     );
+  };
+
+  const handleAddThread = () => {
+    if (editor) {
+      editor.chain().focus().setHorizontalRule().createParagraphNear().run();
+    }
   };
 
   // 1. INSTAGRAM SKIN
@@ -189,14 +203,42 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
   // 3. THREADS SKIN
   if (type === ContentType.THREADS) {
     return (
-      <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8">
-        {/* Header */}
-        <div className="p-4 pb-0 flex gap-3">
-          <div className="flex flex-col items-center gap-2">
-             <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
+      <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
+        <style>{`
+          .threads-skin .ProseMirror {
+             padding-bottom: 2rem;
+          }
+          .threads-skin .ProseMirror hr {
+             border: none;
+             height: 24px;
+             margin: 10px 0;
+             position: relative;
+          }
+          /* Visual Divider for Threads */
+          .threads-skin .ProseMirror hr::after {
+             content: "";
+             position: absolute;
+             left: -26px; /* Align with avatar center */
+             top: 0;
+             bottom: 0;
+             width: 2px;
+             background-color: #E2E8F0;
+             z-index: 0;
+          }
+          /* Spacing for avatar */
+          .threads-skin .ProseMirror p {
+             position: relative;
+          }
+        `}</style>
+        
+        {/* Main Content Area */}
+        <div className="p-4 pb-0 flex gap-3 threads-skin">
+          <div className="flex flex-col items-center">
+             <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0 z-10 relative">
                 {initials}
              </div>
-             <div className="w-[2px] flex-1 bg-slate-100 rounded-full my-1 min-h-[40px]"></div>
+             {/* Infinite Line Background */}
+             <div className="w-[2px] h-full bg-slate-100 absolute top-12 bottom-12 left-[29px] -z-0"></div>
           </div>
           <div className="flex-1 min-w-0 pb-2">
              <div className="flex justify-between items-center mb-1">
@@ -209,21 +251,81 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
              <div className="text-brand-black leading-relaxed">
                 {children}
              </div>
-             <div className="flex gap-4 mt-3 text-brand-black">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-             </div>
           </div>
         </div>
-        {/* Footer */}
-        <div className="flex gap-3 px-4 pb-4">
-           <div className="flex flex-col items-center gap-2">
-             <div className="w-4 h-4 rounded-full bg-slate-100 shrink-0"></div>
+
+        {/* Add Thread Button */}
+        <div className="flex gap-3 px-4 pb-4 pt-2 cursor-pointer group" onClick={handleAddThread}>
+           <div className="flex flex-col items-center justify-center w-9">
+             <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-slate-200 shrink-0 flex items-center justify-center text-slate-400 text-xs transition-colors">
+               +
+             </div>
            </div>
-           <div className="text-slate-400 text-sm">스레드 시작하기...</div>
+           <div className="text-slate-400 text-sm group-hover:text-slate-600 transition-colors">스레드 추가하기...</div>
         </div>
+
+        <div className="border-t border-slate-100 mt-2">
+           {renderCharacterCount()}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. X (TWITTER) SKIN
+  if (type === ContentType.X_TWITTER) {
+    return (
+      <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
+        <style>{`
+          .x-skin .ProseMirror hr {
+             border: none;
+             border-top: 1px solid #EFF3F4;
+             margin: 16px 0;
+             position: relative;
+          }
+          /* Avatar Line Connector */
+          .x-skin .ProseMirror hr::before {
+             content: "";
+             position: absolute;
+             left: -48px;
+             top: -20px;
+             bottom: -20px;
+             width: 2px;
+             background-color: #CFD9DE;
+          }
+        `}</style>
+
+        <div className="p-4 x-skin">
+           <div className="flex gap-3">
+              <div className="flex flex-col items-center">
+                 <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 overflow-hidden">
+                    {initials}
+                 </div>
+                 {/* Infinite Line Background */}
+                 <div className="w-[2px] h-full bg-slate-200 absolute top-14 bottom-14 left-[35px] -z-0"></div>
+              </div>
+              <div className="flex-1 min-w-0">
+                 <div className="flex items-center gap-1 mb-0.5">
+                    <span className="font-bold text-slate-900 text-sm">{profileName || 'Name'}</span>
+                    <span className="text-slate-500 text-sm">@username</span>
+                    <span className="text-slate-500 text-sm">· 1m</span>
+                 </div>
+                 <div className="text-slate-900 leading-normal">
+                    {children}
+                 </div>
+              </div>
+           </div>
+        </div>
+
+        {/* Add Tweet Button */}
+        <div className="flex items-center gap-3 px-4 pb-4 cursor-pointer group" onClick={handleAddThread}>
+           <div className="w-10 flex justify-center">
+              <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors">
+                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+           </div>
+           <span className="text-blue-400 text-sm font-bold group-hover:text-blue-500">Add another post</span>
+        </div>
+
         <div className="border-t border-slate-100">
            {renderCharacterCount()}
         </div>
@@ -231,7 +333,7 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
     );
   }
 
-  // 4. DEFAULT / BLOG SKIN
+  // 5. DEFAULT / BLOG SKIN
   return (
     <div className="w-full max-w-3xl mx-auto h-full bg-white px-8 md:px-12 py-10 shadow-sm border-x border-slate-100 min-h-screen">
        {children}
@@ -573,11 +675,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
         const sourceContext = editor?.getText() || activeNode.title;
         let generatedText = "";
         
-        const prompt = `
+        let prompt = `
            TRANSFORM the following content into a ${targetType} post.
            Source: ${sourceContext}
            Constraint: Use ${activeProfile.name}'s tone.
         `;
+
+        // Special instruction for Threads/X to encourage chaining
+        if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
+           prompt += `\nConstraint: If the content is long, split it into multiple threaded posts separated by '---'.`;
+        }
         
         await generateContent(
            activeProfile,
@@ -949,7 +1056,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                      </div>
                   )}
 
-                  <EditorSkin type={activeNode.contentType} profileName={activeProfile?.name} charCount={charCount}>
+                  <EditorSkin type={activeNode.contentType} profileName={activeProfile?.name} charCount={charCount} editor={editor}>
                      <EditorContent editor={editor} />
                   </EditorSkin>
                </div>

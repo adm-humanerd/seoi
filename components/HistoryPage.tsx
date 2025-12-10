@@ -335,7 +335,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     { id: ContentType.BLOG, label: '블로그' },
     { id: ContentType.INSTAGRAM, label: '인스타그램' },
     { id: ContentType.LINKEDIN, label: '링크드인' },
-    { id: ContentType.X_THREAD, label: 'X (트위터)' },
+    { id: ContentType.X_TWITTER, label: 'X (트위터)' },
     { id: ContentType.THREADS, label: 'Threads' },
     { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브' },
     { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본' },

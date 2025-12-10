@@ -26,7 +26,7 @@ interface OsmuPageProps {
 const OSMU_TARGETS = [
   { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸', desc: '사진과 어울리는 감성적인 글', limit: 2200 },
   { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼', desc: '신뢰를 주는 커리어 인사이트', limit: 3000 },
-  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🧵', desc: '짧고 굵게 치고 빠지는 타래', limit: 280 },
+  { id: ContentType.X_TWITTER, label: 'X (트위터)', icon: '🧵', desc: '짧고 굵게 치고 빠지는 타래', limit: 280 },
   { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '친구에게 말하듯 편안한 독백', limit: 500 },
   { id: ContentType.BLOG, label: '블로그', icon: '📝', desc: '검색에 잘 걸리는 짜임새 있는 글', limit: 0 },
   { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬', desc: '구어체로 자연스러운 영상 대본', limit: 0 },
@@ -153,7 +153,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             - **Formatting**: Use clean line breaks. Use conversational, casual tone.
             `;
             break;
-        case ContentType.X_THREAD:
+        case ContentType.X_TWITTER:
             prompt += `
             [TARGET: TWITTER/X THREAD]
             - **Constraint**: 280 characters limit per post.

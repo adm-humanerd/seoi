@@ -48,7 +48,7 @@ interface LongFormGeneratorProps {
 const OSMU_OPTIONS = [
   { id: ContentType.INSTAGRAM, label: '인스타그램', icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> },
   { id: ContentType.LINKEDIN, label: '링크드인', icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg> },
-  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg> },
+  { id: ContentType.X_TWITTER, label: 'X (Twitter)', icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg> },
   { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브 스크립트', icon: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg> }
 ];
 
@@ -764,75 +764,4 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                     <p className="text-xs text-slate-500 mb-4">
                        내용을 수정하고 저장해보세요.<br/>
                        '/'를 누르면 이미지를 넣거나 서식을 바꿀 수 있어요.
-                    </p>
-                    <button 
-                       onClick={handleSaveAndEdit}
-                       className="w-full py-3 bg-brand-black text-white font-bold rounded-lg hover:bg-slate-800 shadow-lg mb-2"
-                    >
-                       저장하기
-                    </button>
-                    <button 
-                       onClick={() => setState({ step: 'TOPIC', topic: '', outline: [], generatedSections: {}, progress: 0 })}
-                       className="w-full py-2 bg-white border border-slate-300 text-slate-600 font-bold rounded-lg hover:bg-slate-50"
-                    >
-                       새로 쓰기
-                    </button>
-                 </div>
-              </div>
-           </div>
-        )}
-      </div>
-
-      {/* Save Success & OSMU Modal */}
-      {showSaveModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center p-4">
-           {/* Backdrop with click handler */}
-           <div 
-             className="absolute inset-0 bg-brand-black/20 backdrop-blur-sm animate-[fadeIn_0.3s_ease-out]"
-             onClick={() => setShowSaveModal(false)}
-           ></div>
-           
-           {/* Modal Content */}
-           <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 p-8 max-w-lg w-full text-center z-10 animate-[scaleIn_0.2s_ease-out]">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl animate-[bounce_0.5s]">
-                 🎉
-              </div>
-              <h3 className="text-2xl font-extrabold text-brand-black mb-2">저장했어요!</h3>
-              <p className="text-slate-500 mb-8">
-                 작성 기록에 저장됐어요.<br/>
-                 이 글을 다른 곳에 올릴 수 있게 바꿔드릴까요?
-              </p>
-              
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                 {OSMU_OPTIONS.map((opt) => (
-                    <button 
-                       key={opt.id}
-                       onClick={() => handleOsmu(opt.id)}
-                       className="flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 hover:border-brand-sage hover:bg-brand-sage/5 hover:text-brand-black text-slate-600 transition-all font-bold text-sm"
-                    >
-                       {opt.icon}
-                       {opt.label}
-                    </button>
-                 ))}
-              </div>
-
-              <div className="flex gap-3">
-                 <button 
-                    onClick={handleNavigateToHistory}
-                    className="flex-1 py-3 text-slate-500 font-bold hover:bg-slate-50 rounded-xl transition-colors"
-                 >
-                    작성 기록 보기
-                 </button>
-                 <button 
-                    onClick={() => { setShowSaveModal(false); setState({ step: 'TOPIC', topic: '', outline: [], generatedSections: {}, progress: 0 }); }}
-                    className="flex-1 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-colors"
-                 >
-                    새 글 쓰기
-                 </button>
-              </div>
-           </div>
-        </div>
-      )}
-    </div>
-  );
-};
+                    </

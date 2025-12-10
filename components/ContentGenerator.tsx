@@ -55,7 +55,7 @@ const CONTENT_TYPES = [
   { id: ContentType.BLOG, label: '블로그', icon: ICONS.BLOG },
   { id: ContentType.INSTAGRAM, label: '인스타그램', icon: ICONS.INSTA },
   { id: ContentType.LINKEDIN, label: '링크드인', icon: ICONS.LINKEDIN },
-  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: ICONS.X },
+  { id: ContentType.X_TWITTER, label: 'X (트위터)', icon: ICONS.X },
   { id: ContentType.THREADS, label: 'Threads', icon: ICONS.THREADS },
   { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: ICONS.YOUTUBE },
   { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: ICONS.SHORT },
