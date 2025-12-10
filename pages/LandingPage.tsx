@@ -124,17 +124,16 @@ export const LandingPage: React.FC = () => {
             <h1 className="fluid-h1 font-extrabold text-brand-black tracking-tight mb-8 animate-[slideIn_0.5s_ease-out] text-balance keep-all break-keep">
               "누가 봐도 챗GPT네..."<br/>
               <span className="text-brand-sage inline-block relative px-1">
-                티 나는 글
+                티 나는 글,
                 <svg className="absolute w-full h-3 -bottom-1 left-0 text-brand-sage/20" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 5 Q 50 10 100 5" stroke="currentColor" strokeWidth="8" fill="none" /></svg>
               </span>
-              은 이제 그만.
+              이제 그만 쓰세요.
             </h1>
             
             {/* Fluid P & Keep-All */}
             <p className="fluid-lead text-slate-700 max-w-2xl mx-auto mb-12 text-balance keep-all break-keep animate-[slideIn_0.6s_ease-out] delay-100 px-4">
-              AI는 너무 완벽해서 로봇 같습니다.<br className="hidden md:block"/>
-              <span className="whitespace-nowrap font-bold">SEO-i</span>는 <strong>당신의 말투, 습관, 인간적인 매력</strong>까지<br className="hidden md:block"/>
-              그대로 배워서 씁니다.
+              SEO-i는 내 말투와 습관,<br className="hidden md:block"/>
+              <strong>인간적인 매력까지 그대로 배워서 써드려요.</strong>
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20 animate-[slideIn_0.7s_ease-out] delay-200 relative z-20 px-4">
@@ -142,7 +141,7 @@ export const LandingPage: React.FC = () => {
                 to="/login"
                 className="w-full sm:w-auto px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 flex items-center justify-center gap-2 group keep-all whitespace-nowrap"
               >
-                내 '글쓰기 스타일' 만들기
+                내 문체로 글쓰기 시작
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </Link>
             </div>
@@ -185,8 +184,7 @@ export const LandingPage: React.FC = () => {
                            하지만 AI는 늘 <strong>깔끔하게 정돈된 말</strong>만 골라서 하죠.
                         </p>
                         <p className="fluid-p text-slate-600 keep-all break-keep">
-                           틀린 말은 없지만, <strong>매력이 없는 이유</strong>입니다.
-                           우리는 이 문제를 해결하기 위해 '의도된 결함'을 설계했습니다.
+                           그래서 우리는 일부러 <strong>'빈틈'</strong>을 만들었어요.
                         </p>
                     </div>
                  </div>
@@ -270,8 +268,8 @@ export const LandingPage: React.FC = () => {
                  "어? 이거 완전 <span className="text-brand-sage whitespace-nowrap">내 말투인데?</span>"
               </h2>
               <p className="fluid-p text-slate-500 max-w-2xl mx-auto keep-all break-keep leading-relaxed">
-                 "솔직히 말해서", "결국 중요한 건..." 평소 당신이 자주 쓰는 표현과 문장 길이까지.<br className="hidden md:block"/>
-                 가장 '나'답게 쓰는 AI를 만나보세요.
+                 "솔직히 말해서", "결국 중요한 건..." 평소 자주 쓰는 표현과 문장 길이까지.<br className="hidden md:block"/>
+                 가장 '나'답게 쓰는 AI를 써보세요.
               </p>
            </div>
 
@@ -413,12 +411,12 @@ export const LandingPage: React.FC = () => {
             <div className="order-1 md:order-2 text-center md:text-left">
               <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
               <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all break-keep">
-                Human Touch<br/>
-                (사람 냄새 더하기)
+                사람 냄새 더하기<br/>
+                (Human Touch)
               </h2>
               <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
-                기계적인 느낌을 싹 뺐습니다. 때로는 짧게, 때로는 길게.<br/>
-                <strong className="text-brand-black">진짜 사람이 말하는 것처럼</strong> 자연스럽게 씁니다.
+                기계 같은 느낌은 싹 뺐어요. 때로는 짧게, 때로는 길게.<br/>
+                <strong className="text-brand-black">진짜 사람이 말하듯 자연스럽게 써요.</strong>
               </p>
               <ul className="space-y-6 text-left inline-block md:block">
                 <li className="flex items-start gap-4">
@@ -451,7 +449,7 @@ export const LandingPage: React.FC = () => {
                <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all break-keep">
                  블로그에 쓴 글, 인스타에 또 쓰기 귀찮으셨죠?<br/>
                  버튼 한 번만 누르면, <strong className="text-white">인스타 감성, 링크드인 전문성</strong>에 맞춰<br/>
-                 AI가 알아서 싹- 바꿔줍니다.
+                 AI가 알아서 싹- 바꿔드려요.
                </p>
             </div>
             
@@ -467,7 +465,7 @@ export const LandingPage: React.FC = () => {
               <div className="text-center mb-12">
                  <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold mb-6 font-mono border border-emerald-200">Technology 04</div>
                  <h2 className="fluid-h2 font-extrabold text-brand-black mb-6">
-                    Content Planner<br/>(전략적 기획)
+                    콘텐츠 하나로<br/>열매 맺기
                  </h2>
                  <p className="fluid-p text-slate-600 max-w-2xl mx-auto leading-relaxed keep-all">
                     단발성 글쓰기는 그만.<br/>
@@ -562,8 +560,8 @@ export const LandingPage: React.FC = () => {
         {/* CTA Section */}
         <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
           <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all break-keep">
-            가장 '나다운' 글쓰기,<br/>
-            이제 AI에게 맡겨보세요.
+            지루한 글쓰기는 끝내고,<br/>
+            <span className="text-brand-sage">사랑스러운 혼돈을 더해보세요.</span>
           </h2>
           <p className="text-slate-600 mb-12 fluid-p text-balance keep-all break-keep">
             14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.
@@ -573,13 +571,13 @@ export const LandingPage: React.FC = () => {
                to="/login"
                className="w-full sm:w-auto px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 whitespace-nowrap"
              >
-               Start Free Trial
+               무료로 시작하기
              </Link>
              <Link 
                to="/pricing"
                className="w-full sm:w-auto px-10 py-5 bg-white border border-slate-300 text-brand-black text-lg font-bold rounded-full hover:bg-slate-50 transition-all shadow-sm hover:shadow-md whitespace-nowrap"
              >
-               View Pricing
+               요금제 보기
              </Link>
           </div>
         </section>

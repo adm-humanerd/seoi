@@ -17,7 +17,7 @@ export const PublicNavbar: React.FC = () => {
   const navLinks = [
     { to: "/about", label: "소개" },
     { to: "/features", label: "기능" },
-    { to: "/pricing", label: "가격" },
+    { to: "/pricing", label: "요금" },
     { to: "/blog", label: "블로그" },
     { to: "/changelog", label: "업데이트" },
   ];
@@ -49,7 +49,7 @@ export const PublicNavbar: React.FC = () => {
               to="/app" 
               className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
             >
-              스튜디오로 이동
+              스튜디오 가기
             </Link>
           ) : (
             <>
@@ -58,7 +58,7 @@ export const PublicNavbar: React.FC = () => {
                 to="/login" 
                 className="px-5 py-2.5 bg-brand-black text-white text-sm font-bold rounded-full hover:bg-slate-800 transition-all shadow-lg shadow-brand-sage/20"
               >
-                14일 무료 체험
+                무료로 시작하기
               </Link>
             </>
           )}
@@ -98,7 +98,7 @@ export const PublicNavbar: React.FC = () => {
                   to="/app" 
                   className="w-full py-4 bg-brand-black text-white text-center font-bold rounded-xl shadow-lg"
                 >
-                  스튜디오로 이동
+                  스튜디오 가기
                 </Link>
               ) : (
                 <>
@@ -112,7 +112,7 @@ export const PublicNavbar: React.FC = () => {
                     to="/login" 
                     className="w-full py-4 bg-brand-black text-white text-center font-bold rounded-xl shadow-lg"
                   >
-                    14일 무료 체험
+                    무료로 시작하기
                   </Link>
                 </>
               )}

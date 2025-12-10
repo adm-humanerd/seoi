@@ -31,7 +31,7 @@ export const PublicPricingPage: React.FC = () => {
     const targetLevel = TIER_LEVELS[targetTier];
 
     if (currentTier === targetTier) {
-      return { label: '현재 이용 중', mode: 'CURRENT', disabled: true };
+      return { label: '이용 중이에요', mode: 'CURRENT', disabled: true };
     }
     
     if (currentLevel > targetLevel) {
@@ -39,7 +39,8 @@ export const PublicPricingPage: React.FC = () => {
     }
 
     // Free 유저면 '시작하기', 아니면 '업그레이드'
-    const label = currentTier === 'FREE' ? '시작하기' : '업그레이드';
+    // Plan: '시작하기 / 이용 중이에요' pattern
+    const label = '시작하기';
     return { label, mode: 'UPGRADE', disabled: false };
   };
 
@@ -60,11 +61,11 @@ export const PublicPricingPage: React.FC = () => {
         {/* Hero Section */}
         <section className="pt-20 pb-12 px-6 text-center max-w-4xl mx-auto">
           <h1 className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all">
-            단순한 가격 정책,<br/>
-            <span className="text-brand-sage">Digital Twin 개수</span>만 선택하세요.
+            복잡한 건 뺐어요.<br/>
+            <span className="text-brand-sage">페르소나 개수만 고르세요.</span>
           </h1>
           <p className="fluid-p text-slate-600 mb-8 leading-relaxed text-balance keep-all">
-            모든 플랜에서 기능 차별 없이, <strong>모든 기능을 동일하게</strong> 제공합니다.<br/>
+            어떤 플랜이든 <strong>모든 기능을 쓸 수 있어요.</strong><br/>
             나에게 필요한 페르소나(Digital Twin) 개수만 고민하세요.
           </p>
 
@@ -102,7 +103,7 @@ export const PublicPricingPage: React.FC = () => {
                      <div className="text-xs text-brand-red font-bold mt-1">연간 190,800원 결제</div>
                   )}
                   <p className="text-sm text-slate-500 mt-2 min-h-[40px] keep-all">
-                     나만의 문체를 완성하고 싶은<br/>개인 사용자를 위한 플랜
+                     내 문체를 만들고 싶은<br/>분들을 위한 플랜
                   </p>
                </div>
 

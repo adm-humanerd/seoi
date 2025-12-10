@@ -22,8 +22,8 @@ export const FeaturesPage: React.FC = () => {
              Technical Deep Dive
           </div>
           <h1 className="fluid-h1 font-extrabold text-brand-black mb-8 leading-[1.1] text-balance keep-all break-keep">
-            기술로 구현된<br/>
-            <span className="text-brand-sage">사람 냄새 나는 글쓰기</span>
+            기술로 만든<br/>
+            <span className="text-brand-sage">사람 냄새 나는 글</span>
           </h1>
           <p className="fluid-lead text-slate-600 max-w-3xl mx-auto mb-12 leading-relaxed text-balance keep-all break-keep">
             완벽해서 지루한 AI는 잊으세요.<br className="hidden md:block"/>
@@ -73,8 +73,8 @@ export const FeaturesPage: React.FC = () => {
             <div className="order-1 md:order-2 text-center md:text-left">
               <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
               <h2 id="feature-1-title" className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all break-keep">
-                Human Touch<br/>
-                (사람 냄새 더하기)
+                사람 냄새 더하기<br/>
+                (Human Touch)
               </h2>
               <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
                 기계적인 느낌을 싹 뺐습니다. 때로는 짧게, 때로는 길게.<br/>
@@ -115,6 +115,10 @@ export const FeaturesPage: React.FC = () => {
                    My Episode<br/>
                    (내 경험으로 시작하기)
                  </h2>
+                 <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
+                   "어제 겪은 일"만큼<br/>
+                   <strong className="text-blue-400">재미있는 시작은 없죠.</strong>
+                 </p>
                  <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
                    "운동은 건강에 좋습니다" 같은 지루한 서론은 이제 그만.<br/>
                    <strong>"어제 헬스장에서 있었던 일인데..."</strong> 처럼
@@ -175,7 +179,7 @@ export const FeaturesPage: React.FC = () => {
                <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all break-keep">
                  블로그에 쓴 글, 인스타에 또 쓰기 귀찮으셨죠?<br/>
                  버튼 한 번만 누르면, <strong className="text-white">인스타 감성, 링크드인 전문성</strong>에 맞춰<br/>
-                 AI가 알아서 싹- 바꿔줍니다.
+                 AI가 알아서 싹- 바꿔드려요.
                </p>
             </div>
             
@@ -216,7 +220,7 @@ export const FeaturesPage: React.FC = () => {
               <div className="text-center mb-16">
                  <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold mb-6 font-mono border border-emerald-200">Technology 04</div>
                  <h2 id="feature-4-title" className="fluid-h2 font-extrabold text-brand-black mb-6">
-                    Tree Architecture<br/>(전략적 콘텐츠 확장)
+                    콘텐츠 하나로<br/>열매 맺기
                  </h2>
                  <p className="fluid-p text-slate-600 max-w-2xl mx-auto leading-relaxed keep-all">
                     단발성 글쓰기는 휘발됩니다. 
@@ -298,13 +302,13 @@ export const FeaturesPage: React.FC = () => {
                to="/login"
                className="w-full sm:w-auto px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 whitespace-nowrap"
              >
-               Start Free Trial
+               무료로 시작하기
              </Link>
              <Link 
                to="/pricing"
                className="w-full sm:w-auto px-10 py-5 bg-white border border-slate-300 text-brand-black text-lg font-bold rounded-full hover:bg-slate-50 transition-all shadow-sm hover:shadow-md whitespace-nowrap"
              >
-               View Pricing
+               요금제 보기
              </Link>
           </div>
         </section>

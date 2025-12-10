@@ -39,8 +39,8 @@ export const AboutPage: React.FC = () => {
                
                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold leading-tight mb-16 text-balance keep-all animate-[slideIn_0.8s_ease-out] font-serif tracking-tight">
                  완벽한 문장은<br/>
-                 <span className="text-slate-700 line-through decoration-brand-sage/50 decoration-2 decoration-slice">아름답다.</span><br/>
-                 <span className="text-white">지루하다.</span>
+                 <span className="text-slate-700 line-through decoration-brand-sage/50 decoration-2 decoration-slice">아름답죠.</span><br/>
+                 <span className="text-white">하지만 지루해요.</span>
                </h1>
                
                <div className="max-w-2xl mx-auto space-y-8 text-lg md:text-xl text-slate-400 leading-relaxed font-light keep-all animate-[slideIn_1s_ease-out] delay-200">
@@ -75,8 +75,8 @@ export const AboutPage: React.FC = () => {
                     </div>
                     
                     <h3 className="text-4xl md:text-5xl font-bold mb-10 text-white leading-tight keep-all font-serif">
-                       모든 것을 알지만,<br/>
-                       아무것도 느끼지 못하다.
+                       다 알고 있지만,<br/>
+                       아무것도 느끼지 못해요.
                     </h3>
                     
                     <div className="space-y-8 text-slate-400 text-lg leading-relaxed keep-all">
@@ -144,8 +144,8 @@ export const AboutPage: React.FC = () => {
                  </div>
 
                  <h3 className="text-4xl md:text-6xl font-extrabold mb-10 leading-[1.1] keep-all tracking-tight">
-                    예측 불가능한<br/>
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-sage to-green-700">불청객이 난입하다.</span>
+                    예측할 수 없는<br/>
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-sage to-green-700">손님이 찾아왔어요.</span>
                  </h3>
                  <div className="space-y-8 text-slate-600 text-lg leading-relaxed keep-all">
                     <p>
@@ -234,8 +234,8 @@ export const AboutPage: React.FC = () => {
                     <h2 className="text-xs font-bold text-brand-sage uppercase tracking-widest">Chapter 4. 은색 혀</h2>
                  </div>
                  <h3 className="text-4xl md:text-6xl font-extrabold mb-10 leading-[1.1] keep-all">
-                    칼보다 강한 것이<br/>
-                    <span className="text-slate-500">말(Tongue)</span>입니다.
+                    칼보다 강한 건<br/>
+                    <span className="text-slate-500">결국 말이에요.</span>
                  </h3>
                  <div className="space-y-8 text-slate-400 text-lg leading-relaxed keep-all">
                     <p>
