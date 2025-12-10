@@ -23,7 +23,7 @@ export const ContactPage: React.FC = () => {
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-black/5 text-brand-black font-bold text-xs mb-6">
               <span className="w-2 h-2 rounded-full bg-brand-sage animate-pulse"></span>
-              Enterprise Inquiry
+              엔터프라이즈 도입 문의
             </div>
             <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6">
               SEO-i Enterprise 도입 문의
@@ -43,14 +43,14 @@ export const ContactPage: React.FC = () => {
                 <li className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-brand-sage/20 text-brand-sage rounded-full flex items-center justify-center font-bold text-xs mt-0.5">✓</div>
                   <div>
-                    <span className="font-bold block">무제한 Digital Twin</span>
+                    <span className="font-bold block">무제한 디지털 트윈</span>
                     <span className="text-sm text-slate-500">팀원 수 제한 없이 프로필 생성 가능</span>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-brand-sage/20 text-brand-sage rounded-full flex items-center justify-center font-bold text-xs mt-0.5">✓</div>
                   <div>
-                    <span className="font-bold block">On-premise 구축 지원</span>
+                    <span className="font-bold block">온프레미스(On-premise) 구축 지원</span>
                     <span className="text-sm text-slate-500">사내 보안 규정에 맞춘 설치형 지원</span>
                   </div>
                 </li>
