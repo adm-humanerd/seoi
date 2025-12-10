@@ -24,16 +24,16 @@ interface OsmuPageProps {
 }
 
 const OSMU_TARGETS = [
-  { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸', desc: '사진과 함께 올리기 좋은 짧은 글이에요', limit: 2200 },
-  { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼', desc: '전문적인 지식을 논리적으로 나눠요', limit: 3000 },
-  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🧵', desc: '짧고 강렬하게, 여러 번 나눠 써요', limit: 280 },
-  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '친구에게 말하듯 편안하게 써요', limit: 500 },
-  { id: ContentType.BLOG, label: '블로그', icon: '📝', desc: '정보를 짜임새 있게 정리해요', limit: 0 },
-  { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬', desc: '말하는 것처럼 자연스러운 대본이에요', limit: 0 },
-  { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱', desc: '짧은 영상에 딱 맞는 대본이에요', limit: 0 },
-  { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️', desc: '듣기 좋은 대화 형식으로 써요', limit: 0 },
-  { id: ContentType.EMAIL, label: '이메일', icon: '✉️', desc: '다정한 편지처럼 소식을 전해요', limit: 0 },
-  { id: ContentType.PRESS_RELEASE, label: '보도자료', icon: '📰', desc: '공식적인 소식을 깔끔하게 전해요', limit: 0 },
+  { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸', desc: '사진과 어울리는 감성적인 글', limit: 2200 },
+  { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼', desc: '신뢰를 주는 커리어 인사이트', limit: 3000 },
+  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🧵', desc: '짧고 굵게 치고 빠지는 타래', limit: 280 },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '친구에게 말하듯 편안한 독백', limit: 500 },
+  { id: ContentType.BLOG, label: '블로그', icon: '📝', desc: '검색에 잘 걸리는 짜임새 있는 글', limit: 0 },
+  { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬', desc: '구어체로 자연스러운 영상 대본', limit: 0 },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱', desc: '1분 안에 시선을 끄는 대본', limit: 0 },
+  { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️', desc: '귀로 듣기 편한 오디오 대본', limit: 0 },
+  { id: ContentType.EMAIL, label: '이메일', icon: '✉️', desc: '진심을 전하는 뉴스레터', limit: 0 },
+  { id: ContentType.PRESS_RELEASE, label: '보도자료', icon: '📰', desc: '깔끔하고 명확한 공식 발표', limit: 0 },
 ];
 
 export const OsmuPage: React.FC<OsmuPageProps> = ({ 
@@ -297,7 +297,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                <div className="flex justify-between items-center mb-1">
                   <span className="font-bold text-brand-black text-sm">{activeProfile?.name || 'username'}</span>
                   <div className="flex items-center gap-3">
-                     <span className="text-slate-400 text-xs">now</span>
+                     <span className="text-slate-400 text-xs">방금</span>
                      <button className="text-brand-black">•••</button>
                   </div>
                </div>
@@ -317,7 +317,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
              <div className="flex flex-col items-center gap-2">
                <div className="w-4 h-4 rounded-full bg-slate-100 shrink-0"></div>
              </div>
-             <div className="text-slate-400 text-sm">스레드에 추가...</div>
+             <div className="text-slate-400 text-sm">스레드 시작하기...</div>
           </div>
           <div className="border-t border-slate-100">
              {renderCharacterCount()}
@@ -346,7 +346,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     </div>
                     <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                       <span>누구에게나</span>
+                       <span>전체 공개</span>
                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                  </div>
@@ -451,12 +451,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     <div className="space-y-3">
                         <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                             <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">1</span>
-                            원본 글
+                            바꿀 내용
                         </label>
                         <textarea
                             value={sourceContent}
                             onChange={(e) => setSourceContent(e.target.value)}
-                            placeholder="바꾸고 싶은 글을 여기에 입력하세요..."
+                            placeholder="여기에 변환할 글을 입력하거나 붙여넣으세요."
                             className="w-full h-48 p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-sage focus:bg-white transition-all resize-none"
                         />
                     </div>
@@ -465,7 +465,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     <div className="space-y-3">
                         <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                             <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">2</span>
-                            바꿀 형식
+                            변환할 형식
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                             {OSMU_TARGETS.map(target => (
@@ -526,7 +526,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     
                     <div className="mt-6 text-center">
                         <p className="text-xs text-slate-400">
-                            💡 텍스트를 직접 수정할 수 있어요.
+                            💡 내용을 직접 수정할 수 있어요.
                         </p>
                     </div>
                 </div>

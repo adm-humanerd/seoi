@@ -159,10 +159,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                               <div>
                                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse"></span>
-                                    Active Persona
+                                    사용 중인 페르소나
                                  </div>
                                  <h2 className="text-xl font-extrabold text-brand-black truncate max-w-[150px] flex items-center gap-2">
-                                    {activeProfile ? activeProfile.name : "프로필 선택"}
+                                    {activeProfile ? activeProfile.name : "페르소나 선택"}
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`text-slate-400 transition-transform ${showMobileProfileSwitcher ? 'rotate-180' : ''}`}><polyline points="6 9 12 15 18 9"/></svg>
                                  </h2>
                               </div>
@@ -173,7 +173,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                               onClick={() => setShowMobileProfileSwitcher(!showMobileProfileSwitcher)} 
                               className="text-xs bg-slate-100 px-3 py-1.5 rounded-full font-bold text-slate-500 active:bg-slate-200 transition-colors"
                            >
-                              변경
+                              바꾸기
                            </button>
 
                            {/* Mobile Profile Switcher Dropdown */}
@@ -208,7 +208,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                        className="w-full flex items-center gap-3 p-3 rounded-xl text-slate-400 hover:bg-slate-50 border-t border-slate-50 mt-1"
                                     >
                                        <div className="w-8 h-8 rounded-full border border-dashed border-slate-300 flex items-center justify-center font-bold text-lg">+</div>
-                                       <span className="font-bold text-sm">새 페르소나 추가</span>
+                                       <span className="font-bold text-sm">새 페르소나 만들기</span>
                                     </button>
                                  </div>
                               </div>
@@ -219,7 +219,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                         {activeProfile ? (
                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 shadow-sm">
                               <p className="text-xs text-slate-600 font-serif italic leading-relaxed line-clamp-2">
-                                 "{activeProfile.analysisRaw || "아직 분석되지 않은 프로필입니다."}"
+                                 "{activeProfile.analysisRaw || "아직 분석되지 않은 프로필이에요."}"
                               </p>
                            </div>
                         ) : (
@@ -230,7 +230,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                         
                         <div className="mt-4 flex gap-3">
                            <Link to="/app/style" className="flex-1 py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-center text-slate-600 shadow-sm active:scale-95 transition-transform">
-                              DNA 분석
+                              분석 결과
                            </Link>
                            <Link to="/app/generate" className="flex-[2] py-3 bg-brand-black text-white rounded-xl text-xs font-bold text-center shadow-md active:scale-95 transition-transform flex items-center justify-center gap-2">
                               <span>글쓰기 시작</span>
@@ -259,10 +259,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                               <div>
                                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5 justify-center md:justify-start">
                                     <span className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse"></span>
-                                    Current Persona
+                                    사용 중인 페르소나
                                  </div>
                                  <h2 className="text-2xl lg:text-3xl font-extrabold text-brand-black truncate tracking-tight">
-                                    {activeProfile ? `${activeProfile.name}님, 오늘은 어떤 글을 써볼까요?` : "페르소나를 선택하세요"}
+                                    {activeProfile ? `${activeProfile.name}님, 오늘은 어떤 글을 써볼까요?` : "페르소나를 선택해주세요"}
                                  </h2>
                               </div>
                               
@@ -270,7 +270,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                  {activeProfile ? (
                                     <>
                                        <Link to="/app/style" className="px-4 py-2 bg-white border border-slate-200 rounded-full text-[11px] font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
-                                          DNA 리포트
+                                          스타일 분석 결과
                                        </Link>
                                        <Link to="/app/generate" className="px-5 py-2 bg-brand-black text-white rounded-full text-[11px] font-bold hover:bg-slate-800 transition-all shadow-lg flex items-center gap-1.5 animate-bounce-subtle">
                                           <span>글쓰기 시작</span>
@@ -288,7 +288,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                            {activeProfile ? (
                               <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 relative">
                                  <div className="absolute top-0 left-4 -translate-y-1/2 bg-white px-2 py-0.5 rounded-full border border-slate-100 shadow-sm">
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase">Analysis Summary</span>
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase">스타일 분석 요약</span>
                                  </div>
                                  <p className="text-sm text-slate-600 font-serif italic leading-relaxed line-clamp-3">
                                     "{activeProfile.analysisRaw || "아직 문체 분석이 안 됐어요. 스타일 DNA를 분석하면 나만의 문체로 글을 쓸 수 있습니다."}"
@@ -296,7 +296,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                               </div>
                            ) : (
                               <p className="text-slate-400 text-xs">
-                                 왼쪽 사이드바에서 프로필을 선택하거나 새로 만들어주세요.
+                                 왼쪽 사이드바에서 페르소나를 선택하거나 새로 만들어주세요.
                               </p>
                            )}
                         </div>
@@ -313,9 +313,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <div className="flex items-center justify-between px-1">
                      <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                         <span className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm">🧠</span>
-                        Knowledge Arsenal
+                        학습한 자료
                      </h3>
-                     <Link to="/app/sources" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">Manage</Link>
+                     <Link to="/app/sources" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">관리하기</Link>
                   </div>
                   
                   {/* Mobile: Horizontal Scroll with Snap */}
@@ -332,7 +332,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                               </div>
                               <div className="min-w-0">
                                  <h4 className="font-bold text-xs text-slate-700 truncate mb-0.5">{source.title}</h4>
-                                 <span className="text-[10px] text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded uppercase font-bold tracking-wide">{source.category}</span>
+                                 <span className="text-[10px] text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded uppercase font-bold tracking-wide">{source.category === 'STYLE' ? '스타일' : '지식'}</span>
                               </div>
                            </div>
                         </div>
@@ -340,8 +340,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      {filteredSources.length === 0 && (
                         <div className={`flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-100 rounded-2xl ${isMobile ? 'w-full' : ''}`}>
                            <div className="text-2xl mb-2">📂</div>
-                           <p className="text-xs text-slate-400 font-medium">아직 등록된 지식이 없어요.</p>
-                           <Link to="/app/sources" className="mt-2 text-xs font-bold text-brand-sage hover:underline">소스 추가하러 가기</Link>
+                           <p className="text-xs text-slate-400 font-medium">아직 등록된 자료가 없어요.</p>
+                           <Link to="/app/sources" className="mt-2 text-xs font-bold text-brand-sage hover:underline">자료 추가하기</Link>
                         </div>
                      )}
                   </div>
@@ -352,9 +352,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   <div className="flex items-center justify-between px-1">
                      <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                         <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">📝</span>
-                        Recent Drafts
+                        최근 쓴 글
                      </h3>
-                     <Link to="/app/history" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">View All</Link>
+                     <Link to="/app/history" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">전체 보기</Link>
                   </div>
 
                   {/* Mobile: Horizontal Scroll with Snap */}
@@ -377,7 +377,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      {filteredHistory.length === 0 && (
                         <div className={`flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-100 rounded-2xl ${isMobile ? 'w-full' : ''}`}>
                            <div className="text-2xl mb-2">✍️</div>
-                           <p className="text-xs text-slate-400 font-medium">아직 작성된 글이 없어요.</p>
+                           <p className="text-xs text-slate-400 font-medium">아직 쓴 글이 없어요.</p>
                            <Link to="/app/generate" className="mt-2 text-xs font-bold text-brand-black hover:underline">첫 글 써보기</Link>
                         </div>
                      )}
@@ -401,7 +401,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      </div>
                      <div className="flex gap-2">
                         <button onClick={() => handleOsmuClick(viewingItem)} className="px-3 py-1.5 text-brand-sage hover:bg-brand-sage/10 rounded-lg transition-colors font-bold text-xs flex items-center gap-1 border border-brand-sage/20 bg-white">
-                           <span>✨ 변환 (OSMU)</span>
+                           <span>✨ 다른 형식으로 변환</span>
                         </button>
                         <button onClick={() => setViewingItem(null)} className="p-2 text-slate-400 hover:text-brand-red hover:bg-red-50 rounded-full transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                      </div>
@@ -413,7 +413,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   </div>
                   <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl flex justify-end gap-3 shrink-0">
                      <button onClick={() => handleCopy(viewingItem.content, viewingItem.id)} className={`px-5 py-2.5 border text-sm font-bold rounded-xl flex items-center gap-2 transition-all ${copiedId === viewingItem.id ? 'bg-brand-sage text-white border-brand-sage' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'}`}>
-                        {copiedId === viewingItem.id ? '복사됨!' : '텍스트 복사'}
+                        {copiedId === viewingItem.id ? '복사했어요!' : '내용 복사'}
                      </button>
                   </div>
                </div>

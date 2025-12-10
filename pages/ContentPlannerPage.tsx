@@ -92,7 +92,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       setCampaigns(data);
     } catch (e) {
       console.error(e);
-      notify('error', '캠페인 목록을 불러오지 못했습니다.');
+      notify('error', '기획 목록을 불러오지 못했습니다.');
     }
   };
 
@@ -118,7 +118,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       const strategies = await generateCampaignStrategy(newCampaignGoal, activeProfile, contextSources);
       setStrategyOptions(strategies);
     } catch (e) {
-      notify('error', '전략 생성 실패');
+      notify('error', '기획안 생성 실패');
     } finally {
       setIsGeneratingStrategy(false);
     }
@@ -147,10 +147,10 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       setNewCampaignGoal('');
       setStrategyOptions([]);
       
-      notify('success', '새 캠페인이 생성되었습니다.');
+      notify('success', '새 기획이 생성되었습니다.');
     } catch (e) {
       console.error(e);
-      notify('error', '캠페인 생성 실패');
+      notify('error', '기획 생성 실패');
     }
   };
 
@@ -178,7 +178,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       }
       
       await loadNodes(motherNode.campaignId);
-      notify('success', 'OSMU 콘텐츠 계획이 수립되었습니다.');
+      notify('success', '채널별 확장 계획이 세워졌습니다.');
     } catch (e) {
       notify('error', '계획 생성 실패');
     } finally {
@@ -229,11 +229,11 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       await updateContentNodeStatus(node.id, 'COMPLETED', newHistoryId);
       await loadNodes(node.campaignId);
       
-      notify('success', '콘텐츠 생성이 완료되었습니다.');
+      notify('success', '글 작성이 완료되었습니다.');
 
     } catch (e) {
       console.error(e);
-      notify('error', '콘텐츠 생성 실패');
+      notify('error', '글 작성 실패');
       updateContentNodeStatus(node.id, 'ERROR');
     } finally {
       setGeneratingNodeId(null);
@@ -268,9 +268,9 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">🗓️</span> Content Planner
+            <span className="text-2xl">🗓️</span> 콘텐츠 기획
           </h2>
-          <p className="text-xs text-slate-500 mt-1">캠페인 기획부터 OSMU 실행까지</p>
+          <p className="text-xs text-slate-500 mt-1">주제 하나로 여러 채널의 글을 완성해요.</p>
         </div>
         {!activeProfile ? (
            <div className="text-sm text-red-500 font-bold">페르소나를 선택해주세요.</div>
@@ -279,7 +279,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
              onClick={() => setIsCreatingCampaign(true)}
              className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md"
            >
-             + 새 캠페인 기획
+             + 새 기획 만들기
            </button>
         )}
       </div>
@@ -289,7 +289,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
         <div className="w-72 border-r border-slate-200 flex flex-col bg-slate-50 overflow-y-auto">
            {campaigns.length === 0 ? (
               <div className="p-6 text-center text-slate-400 text-sm">
-                 진행 중인 캠페인이 없습니다.
+                 진행 중인 기획이 없어요.
               </div>
            ) : (
               <div className="p-4 space-y-2">
@@ -319,7 +319,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                     <div key={mother.id} className="space-y-6">
                        <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 shadow-sm relative">
                           <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-lg">
-                             Mother Content (Long-Form)
+                             메인 콘텐츠 (블로그/긴 글)
                           </div>
                           <h3 className="text-xl font-extrabold text-brand-black mb-2">{mother.title}</h3>
                           <p className="text-sm text-slate-600 mb-4">{mother.outline}</p>
@@ -327,7 +327,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                           <div className="flex gap-2">
                              {mother.status === 'COMPLETED' ? (
                                 <button onClick={() => mother.generatedContentId && handleViewContent(mother.generatedContentId)} className="text-xs font-bold px-3 py-1.5 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
-                                   결과 보기
+                                   내용 보기
                                 </button>
                              ) : (
                                 <button 
@@ -335,12 +335,12 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                                    disabled={generatingNodeId === mother.id}
                                    className="text-xs font-bold px-3 py-1.5 bg-brand-black text-white rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
                                 >
-                                   {generatingNodeId === mother.id ? '생성 중...' : '콘텐츠 생성'}
+                                   {generatingNodeId === mother.id ? '생성 중...' : '글 쓰기'}
                                 </button>
                              )}
                              
                              <button onClick={() => handleGeneratePlan(mother)} disabled={generatingNodeId !== null} className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">
-                                OSMU 계획 수립 (Baby Nodes)
+                                다른 채널로 확장하기 (SNS)
                              </button>
                              <button onClick={() => handleDeleteNode(mother.id)} className="text-xs text-red-400 hover:text-red-600 px-2">삭제</button>
                           </div>
@@ -381,14 +381,14 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                  
                  {nodes.length === 0 && (
                     <div className="text-center py-20 text-slate-400">
-                       이 캠페인에는 아직 기획된 콘텐츠가 없습니다.
+                       아직 기획된 글이 없어요.
                     </div>
                  )}
               </div>
            ) : (
               <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4">
                  <div className="text-4xl opacity-20">🗓️</div>
-                 <p>왼쪽에서 캠페인을 선택하거나 새로 만드세요.</p>
+                 <p>왼쪽에서 기획을 선택하거나 새로 만들어주세요.</p>
               </div>
            )}
         </div>
@@ -398,16 +398,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       {isCreatingCampaign && (
          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg animate-[scaleIn_0.2s_ease-out]">
-               <h3 className="text-xl font-bold text-brand-black mb-4">새 캠페인 기획</h3>
+               <h3 className="text-xl font-bold text-brand-black mb-4">새로운 기획 시작</h3>
                
                {!strategyOptions.length ? (
                   <div className="space-y-4">
                      <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">캠페인 목표 / 주제</label>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">어떤 주제로 기획할까요?</label>
                         <textarea 
                            value={newCampaignGoal}
                            onChange={(e) => setNewCampaignGoal(e.target.value)}
-                           placeholder="예: 이번 달 신제품 런칭 홍보, 퍼스널 브랜딩 강화..."
+                           placeholder="예: 신제품 홍보, 브랜딩 강화, 채용 공고..."
                            className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-sage focus:outline-none h-24 resize-none"
                         />
                      </div>
@@ -418,13 +418,13 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                            disabled={isGeneratingStrategy || !newCampaignGoal.trim()}
                            className="px-6 py-2 bg-brand-black text-white font-bold rounded-lg hover:bg-slate-800 disabled:opacity-50"
                         >
-                           {isGeneratingStrategy ? '전략 구상 중...' : '전략 제안받기'}
+                           {isGeneratingStrategy ? '기획안을 만들고 있어요...' : '기획안 추천받기'}
                         </button>
                      </div>
                   </div>
                ) : (
                   <div className="space-y-4">
-                     <p className="text-sm text-slate-600 mb-2">AI가 제안하는 전략 중 하나를 선택하세요:</p>
+                     <p className="text-sm text-slate-600 mb-2">AI가 제안한 기획안 중 마음에 드는 것을 선택해주세요:</p>
                      <div className="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar">
                         {strategyOptions.map((opt, idx) => (
                            <button 
@@ -460,7 +460,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                      onClick={() => { navigator.clipboard.writeText(viewingContent.content); notify('success', '복사됨'); }}
                      className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
                   >
-                     내용 복사
+                     복사하기
                   </button>
                </div>
             </div>
