@@ -248,15 +248,17 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden relative">
       
       {/* Header */}
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
-        <div>
-          <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">✍️</span> 긴 글 쓰기
-          </h2>
+      {state.step !== 'GENERATING' && (
+        <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center shrink-0">
+          <div>
+            <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
+              <span className="text-2xl">✍️</span> 긴 글 쓰기
+            </h2>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="flex-1 overflow-y-auto p-6 bg-white">
+      <div className="flex-1 overflow-y-auto p-6 bg-white relative">
         
         {/* STEP 1: TOPIC */}
         {state.step === 'TOPIC' && (
@@ -355,34 +357,57 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
         {/* STEP 3: GENERATING (WAITING ROOM) */}
         {state.step === 'GENERATING' && (
-          <div className="max-w-2xl mx-auto mt-20 text-center space-y-8 animate-[fadeIn_0.5s_ease-out]">
-             <div className="relative">
-                <div className="w-24 h-24 bg-brand-sage/10 text-brand-sage rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner relative z-10">
-                   <div className="w-16 h-16 border-4 border-brand-sage/30 border-t-brand-sage rounded-full animate-spin"></div>
-                </div>
-                {/* Ripples */}
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-24 bg-brand-sage/20 rounded-full animate-ping opacity-75"></div>
-             </div>
-             
-             <div className="space-y-4">
-                <h3 className="text-2xl font-extrabold text-brand-black">열심히 글을 쓰고 있어요</h3>
+          <div className="h-full flex flex-col items-center justify-center p-6 animate-[fadeIn_0.5s_ease-out]">
+             <div className="max-w-md w-full text-center space-y-10 -mt-10"> {/* Negative margin to optical center */}
                 
-                {/* Progress Bar */}
-                <div className="w-full max-w-sm mx-auto bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                   <div 
-                      className="bg-brand-sage h-2.5 rounded-full transition-all duration-700 ease-in-out" 
-                      style={{ width: `${state.progress}%` }}
-                   ></div>
+                {/* 1. Visual Indicator */}
+                <div className="relative mx-auto w-32 h-32">
+                   {/* Outer Ring */}
+                   <div className="absolute inset-0 border-4 border-slate-100 rounded-full"></div>
+                   {/* Spinning Ring */}
+                   <div className="absolute inset-0 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                   {/* Inner Icon Circle */}
+                   <div className="absolute inset-2 bg-white rounded-full flex items-center justify-center shadow-sm">
+                      <span className="text-4xl animate-pulse">✍️</span>
+                   </div>
+                   {/* Glow */}
+                   <div className="absolute inset-0 bg-brand-sage/20 rounded-full blur-2xl animate-pulse -z-10"></div>
                 </div>
                 
-                <p className="text-brand-sage font-bold text-sm animate-pulse">
-                   {currentAction || '준비 중...'}
-                </p>
+                <div className="space-y-6">
+                   {/* 2. Text Status */}
+                   <div>
+                      <h3 className="text-xl md:text-2xl font-extrabold text-brand-black mb-2 leading-snug break-keep">
+                         {state.topic ? `'${state.topic.substring(0, 15)}${state.topic.length > 15 ? '...' : ''}'` : '글'}을 쓰고 있어요
+                      </h3>
+                      <p className="text-sm md:text-base text-brand-sage font-bold animate-pulse">
+                         {currentAction || '작업을 준비하고 있습니다...'}
+                      </p>
+                   </div>
+                   
+                   {/* 3. Progress Bar */}
+                   <div className="relative pt-2">
+                      <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 px-1">
+                         <span>Start</span>
+                         <span>{state.progress}%</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden shadow-inner">
+                         <div 
+                            className="bg-gradient-to-r from-brand-sage to-emerald-500 h-full rounded-full transition-all duration-700 ease-out relative" 
+                            style={{ width: `${state.progress}%` }}
+                         >
+                            <div className="absolute inset-0 bg-white/30 w-full h-full animate-[shimmer_1s_infinite] skew-x-12"></div>
+                         </div>
+                      </div>
+                   </div>
 
-                <div className="mt-4 p-4 bg-slate-50 rounded-xl inline-block border border-slate-200 max-w-sm text-left">
-                   <p className="text-xs text-slate-500 leading-relaxed">
-                      💡 <strong>Tip:</strong> 서버가 바쁘면 자동으로 브라우저 생성 모드로 전환됩니다. 창을 닫지 말고 잠시만 기다려주세요.
-                   </p>
+                   {/* 4. Tip Box */}
+                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left flex gap-3 shadow-sm">
+                      <div className="text-lg">💡</div>
+                      <p className="text-xs text-slate-500 leading-relaxed">
+                         <strong>Tip:</strong> 서버 응답이 지연되면 브라우저에서 직접 생성을 이어갑니다. 창을 닫지 말고 잠시만 기다려주세요.
+                      </p>
+                   </div>
                 </div>
              </div>
           </div>
@@ -390,57 +415,61 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
         {/* STEP 4: COMPLETED */}
         {state.step === 'COMPLETED' && (
-          <div className="max-w-2xl mx-auto mt-20 text-center space-y-8 animate-[scaleIn_0.3s_ease-out]">
-             <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-6 animate-[bounce_1s]">
-                🎉
-             </div>
-             
-             <div>
-                <h3 className="text-3xl font-extrabold text-brand-black mb-4">완성되었습니다!</h3>
-                <p className="text-slate-600 text-lg leading-relaxed">
-                   긴 글 초안이 히스토리에 저장되었습니다.<br/>
-                   이제 에디터에서 내용을 확인하고 다듬어보세요.
-                </p>
-             </div>
+          <div className="h-full flex flex-col items-center justify-center p-6 animate-[scaleIn_0.3s_ease-out]">
+             <div className="max-w-md w-full text-center space-y-8">
+                <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-2 animate-[bounce_1s]">
+                   🎉
+                </div>
+                
+                <div>
+                   <h3 className="text-3xl font-extrabold text-brand-black mb-4">완성되었습니다!</h3>
+                   <p className="text-slate-600 text-lg leading-relaxed">
+                      긴 글 초안이 히스토리에 저장되었습니다.<br/>
+                      이제 에디터에서 내용을 확인하고 다듬어보세요.
+                   </p>
+                </div>
 
-             <div className="flex justify-center gap-4">
-                <button 
-                   onClick={handleReturnHome}
-                   className="px-8 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all"
-                >
-                   홈으로 가기
-                </button>
-                <button 
-                   onClick={handleOpenResult}
-                   className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5 flex items-center gap-2"
-                >
-                   <span>결과 확인하기</span>
-                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </button>
+                <div className="flex justify-center gap-4 pt-4">
+                   <button 
+                      onClick={handleReturnHome}
+                      className="px-8 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all"
+                   >
+                      홈으로 가기
+                   </button>
+                   <button 
+                      onClick={handleOpenResult}
+                      className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5 flex items-center gap-2"
+                   >
+                      <span>결과 확인하기</span>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                   </button>
+                </div>
              </div>
           </div>
         )}
 
         {/* ERROR STATE */}
         {state.step === 'ERROR' && (
-          <div className="max-w-2xl mx-auto mt-20 text-center space-y-8 animate-[fadeIn_0.5s_ease-out]">
-             <div className="w-24 h-24 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-6">
-                ⚠️
-             </div>
-             
-             <div>
-                <h3 className="text-2xl font-extrabold text-brand-black mb-4">문제가 발생했어요</h3>
-                <p className="text-red-600 text-lg font-medium leading-relaxed bg-red-50 p-4 rounded-xl border border-red-100">
-                   {errorMsg}
-                </p>
-             </div>
+          <div className="h-full flex flex-col items-center justify-center p-6 animate-[fadeIn_0.5s_ease-out]">
+             <div className="max-w-md w-full text-center space-y-8">
+                <div className="w-24 h-24 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-2">
+                   ⚠️
+                </div>
+                
+                <div>
+                   <h3 className="text-2xl font-extrabold text-brand-black mb-4">문제가 발생했어요</h3>
+                   <p className="text-red-600 text-lg font-medium leading-relaxed bg-red-50 p-4 rounded-xl border border-red-100">
+                      {errorMsg}
+                   </p>
+                </div>
 
-             <button 
-                onClick={handleRetry}
-                className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg"
-             >
-                다시 시도하기
-             </button>
+                <button 
+                   onClick={handleRetry}
+                   className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg"
+                >
+                   다시 시도하기
+                </button>
+             </div>
           </div>
         )}
 
