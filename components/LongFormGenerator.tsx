@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -17,17 +18,22 @@ import {
 import { 
   fetchSourceContents,
   addHistoryToDB,
-  triggerContentWebhook
+  triggerContentWebhook,
+  fetchHistoryItem,
+  updateHistoryInDB
 } from '../services/databaseService.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { apiBaseUrl } from '../services/supabaseClient.ts';
-import { markdownToHtml } from '../utils/editorUtils.ts';
+import { markdownToHtml, editorStyles } from '../utils/editorUtils.ts';
 
-// Tiptap Imports (Keep these if you plan to use editor features later, currently mostly logic focused)
+// Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import ImageExtension from '@tiptap/extension-image';
+import LinkExtension from '@tiptap/extension-link';
+import Placeholder from '@tiptap/extension-placeholder';
 
 interface LongFormGeneratorProps {
   profiles: DigitalTwinProfile[];
@@ -47,16 +53,41 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     topic: '',
     outline: [],
     generatedSections: {},
-    progress: 0
+    progress: 0,
+    finalContent: ''
   });
 
   const [experienceInput, setExperienceInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [currentAction, setCurrentAction] = useState<string>('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const activeProfile = profiles.find(p => p.id === activeProfileId);
   const isAceMode = ['PRO', 'TEAM', 'BUSINESS', 'ENTERPRISE', 'ADMIN'].includes(subscription.tier);
+
+  // Result Editor Setup
+  const resultEditor = useEditor({
+    extensions: [
+      StarterKit,
+      ImageExtension.configure({ inline: true }),
+      LinkExtension.configure({ openOnClick: false }),
+      Placeholder.configure({ placeholder: "내용을 불러오는 중..." }),
+    ],
+    content: '',
+    editorProps: {
+      attributes: {
+        class: 'prose max-w-none focus:outline-none min-h-[600px] outline-none',
+      },
+    },
+  });
+
+  // Sync content to editor when COMPLETED
+  useEffect(() => {
+    if (state.step === 'COMPLETED' && state.finalContent && resultEditor && resultEditor.isEmpty) {
+        resultEditor.commands.setContent(state.finalContent);
+    }
+  }, [state.step, state.finalContent, resultEditor]);
 
   // STEP 1: Generate Outline (Client Side)
   const handleGenerateOutline = async () => {
@@ -148,7 +179,14 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         triggerContentWebhook(user.id, newItem);
       }
 
-      setState(prev => ({ ...prev, step: 'COMPLETED', resultId: newId, progress: 100 }));
+      // Transition to Editor with Content
+      setState(prev => ({ 
+          ...prev, 
+          step: 'COMPLETED', 
+          resultId: newId, 
+          progress: 100,
+          finalContent: finalHtml 
+      }));
       notify('success', '글 작성이 완료되었습니다.');
 
     } catch (e: any) {
@@ -202,13 +240,24 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       });
 
       if (!res.ok) {
-         // Force throw to trigger catch block for fallback
          throw new Error(`Server Error: ${res.status}`);
       }
       
       const data = await res.json();
+      
+      // Fetch the generated content to show in editor
+      setCurrentAction('결과를 불러오고 있습니다...');
+      const historyItem = await fetchHistoryItem(data.id);
+      
+      setState(prev => ({ 
+          ...prev, 
+          step: 'COMPLETED', 
+          resultId: data.id, 
+          progress: 100, 
+          finalContent: historyItem?.content || ''
+      }));
+      
       notify('success', '글 작성이 완료되었습니다.');
-      setState(prev => ({ ...prev, step: 'COMPLETED', resultId: data.id, progress: 100 }));
 
     } catch (e: any) {
       console.warn("Server generation failed, switching to client-side fallback:", e);
@@ -224,10 +273,19 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     navigate('/app');
   };
 
-  const handleOpenResult = () => {
-    if (state.resultId) {
-       navigate('/app/history');
-    }
+  const handleSaveResult = async () => {
+     if (state.resultId && resultEditor && user) {
+        setIsSaving(true);
+        try {
+            const content = resultEditor.getHTML();
+            await updateHistoryInDB(user.id, { id: state.resultId, content } as GeneratedContent);
+            notify('success', '저장되었습니다.');
+        } catch (e) {
+            notify('error', '저장에 실패했습니다.');
+        } finally {
+            setIsSaving(false);
+        }
+     }
   };
 
   const handleRetry = () => {
@@ -246,9 +304,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 h-full flex flex-col overflow-hidden relative">
+      <style>{editorStyles}</style>
       
       {/* Header */}
-      {state.step !== 'GENERATING' && (
+      {state.step !== 'GENERATING' && state.step !== 'COMPLETED' && (
         <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center shrink-0">
           <div>
             <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
@@ -258,11 +317,48 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-6 bg-white relative">
+      {/* COMPLETED / EDITOR VIEW */}
+      {state.step === 'COMPLETED' && (
+         <div className="flex flex-col h-full bg-white animate-[fadeIn_0.5s_ease-out]">
+            {/* Editor Toolbar */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white/95 backdrop-blur-sm z-20 sticky top-0">
+               <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                     <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                     작성 완료
+                  </div>
+                  <h3 className="text-lg font-bold text-brand-black truncate max-w-md">{state.topic}</h3>
+               </div>
+               <div className="flex gap-2">
+                  <button 
+                     onClick={handleReturnHome}
+                     className="px-4 py-2 border border-slate-200 text-slate-600 font-bold rounded-xl text-xs hover:bg-slate-50 transition-all"
+                  >
+                     닫기
+                  </button>
+                  <button 
+                     onClick={handleSaveResult}
+                     disabled={isSaving}
+                     className="px-5 py-2 bg-brand-black text-white font-bold rounded-xl text-xs hover:bg-slate-800 transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+                  >
+                     {isSaving ? '저장 중...' : '저장하기'}
+                  </button>
+               </div>
+            </div>
+            {/* Editor Area */}
+            <div className="flex-1 overflow-y-auto custom-scrollbar relative">
+               <div className="max-w-3xl mx-auto px-8 py-10">
+                  <EditorContent editor={resultEditor} />
+               </div>
+            </div>
+         </div>
+      )}
+
+      <div className={`flex-1 overflow-y-auto bg-white relative ${state.step === 'COMPLETED' ? 'hidden' : ''}`}>
         
         {/* STEP 1: TOPIC */}
         {state.step === 'TOPIC' && (
-          <div className="max-w-2xl mx-auto mt-10 space-y-6 animate-[fadeIn_0.5s_ease-out]">
+          <div className="max-w-2xl mx-auto mt-10 space-y-6 animate-[fadeIn_0.5s_ease-out] p-6">
             <div className="text-center mb-8">
               <h3 className="text-2xl font-bold text-brand-black mb-2">어떤 글을 써볼까요?</h3>
               <p className="text-slate-500">주제를 입력하면 AI가 목차를 제안해드려요.</p>
@@ -304,7 +400,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
         {/* STEP 2: OUTLINE */}
         {state.step === 'OUTLINE' && (
-          <div className="max-w-3xl mx-auto space-y-6 animate-[slideIn_0.3s_ease-out]">
+          <div className="max-w-3xl mx-auto space-y-6 animate-[slideIn_0.3s_ease-out] p-6">
             <div className="flex justify-between items-end mb-4">
                <h3 className="text-xl font-bold text-brand-black">목차 구성</h3>
                <button onClick={addOutlineItem} className="text-xs font-bold text-brand-sage hover:underline">+ 챕터 추가</button>
@@ -405,44 +501,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left flex gap-3 shadow-sm">
                       <div className="text-lg">💡</div>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                         <strong>Tip:</strong> 서버 응답이 지연되면 브라우저에서 직접 생성을 이어갑니다. 창을 닫지 말고 잠시만 기다려주세요.
+                         <strong>Tip:</strong> 서버 응답이 지연되면 브라우저에서 직접 생성을 이어갑니다. 창을 닫지 말고 잠시만 기다려주세요. 작업이 완료되면 이메일로도 알림을 보내드립니다.
                       </p>
                    </div>
-                </div>
-             </div>
-          </div>
-        )}
-
-        {/* STEP 4: COMPLETED */}
-        {state.step === 'COMPLETED' && (
-          <div className="h-full flex flex-col items-center justify-center p-6 animate-[scaleIn_0.3s_ease-out]">
-             <div className="max-w-md w-full text-center space-y-8">
-                <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-2 animate-[bounce_1s]">
-                   🎉
-                </div>
-                
-                <div>
-                   <h3 className="text-3xl font-extrabold text-brand-black mb-4">완성되었습니다!</h3>
-                   <p className="text-slate-600 text-lg leading-relaxed">
-                      긴 글 초안이 히스토리에 저장되었습니다.<br/>
-                      이제 에디터에서 내용을 확인하고 다듬어보세요.
-                   </p>
-                </div>
-
-                <div className="flex justify-center gap-4 pt-4">
-                   <button 
-                      onClick={handleReturnHome}
-                      className="px-8 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all"
-                   >
-                      홈으로 가기
-                   </button>
-                   <button 
-                      onClick={handleOpenResult}
-                      className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5 flex items-center gap-2"
-                   >
-                      <span>결과 확인하기</span>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                   </button>
                 </div>
              </div>
           </div>

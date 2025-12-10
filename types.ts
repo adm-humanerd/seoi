@@ -217,6 +217,7 @@ export interface LongFormState {
   thumbnailUrl?: string;
   progress: number;
   resultId?: string; // ID of the generated content in History
+  finalContent?: string; // Final HTML content for in-place editing
 }
 
 // --- Notification Types ---
