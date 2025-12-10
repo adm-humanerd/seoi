@@ -55,6 +55,19 @@ const EXPANSION_OPTIONS = [
   { id: ContentType.EMAIL, label: '뉴스레터', icon: '✉️' },
 ];
 
+const TYPE_LABELS: Record<string, string> = {
+  [ContentType.BLOG]: '블로그',
+  [ContentType.INSTAGRAM]: '인스타그램',
+  [ContentType.LINKEDIN]: '링크드인',
+  [ContentType.X_THREAD]: 'X (트위터)',
+  [ContentType.THREADS]: 'Threads',
+  [ContentType.YOUTUBE_SCRIPT]: '유튜브',
+  [ContentType.SHORT_FORM_SCRIPT]: '숏폼',
+  [ContentType.PODCAST_SCRIPT]: '팟캐스트',
+  [ContentType.EMAIL]: '뉴스레터',
+  [ContentType.PRESS_RELEASE]: '보도자료',
+};
+
 export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ 
   activeProfile, 
   sources,
@@ -296,7 +309,8 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
         ) : (
            <button 
              onClick={() => setIsCreatingCampaign(true)}
-             className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md whitespace-nowrap"
+             disabled={generatingNodeId !== null}
+             className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md whitespace-nowrap disabled:opacity-50"
            >
              + 새 기획
            </button>
@@ -344,7 +358,15 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                  {/* Mother Node */}
                  {nodes.filter(n => n.type === 'MOTHER').map(mother => (
                     <div key={mother.id} className="space-y-6">
-                       <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 shadow-sm relative">
+                       <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                          {/* Generation Overlay */}
+                          {generatingNodeId === mother.id && (
+                             <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center animate-fadeIn">
+                                <div className="w-10 h-10 border-4 border-brand-sage border-t-transparent rounded-full animate-spin mb-3"></div>
+                                <span className="text-sm font-bold text-brand-black animate-pulse">확장 계획을 세우는 중...</span>
+                             </div>
+                          )}
+
                           <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-lg">
                              메인 콘텐츠 (블로그/긴 글)
                           </div>
@@ -359,26 +381,46 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                              ) : (
                                 <button 
                                    onClick={() => handleGenerateNodeContent(mother)} 
-                                   disabled={generatingNodeId === mother.id}
-                                   className="text-xs font-bold px-3 py-1.5 bg-brand-black text-white rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50"
+                                   disabled={generatingNodeId !== null}
+                                   className="text-xs font-bold px-3 py-1.5 bg-brand-black text-white rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                    {generatingNodeId === mother.id ? '생성 중...' : '글 쓰기'}
                                 </button>
                              )}
                              
-                             <button onClick={() => openPlanModal(mother)} disabled={generatingNodeId !== null} className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">
+                             <button 
+                               onClick={() => openPlanModal(mother)} 
+                               disabled={generatingNodeId !== null} 
+                               className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                             >
                                 다른 채널로 확장하기 (SNS)
                              </button>
-                             <button onClick={() => handleDeleteNode(mother.id)} className="text-xs text-red-400 hover:text-red-600 px-2">삭제</button>
+                             <button 
+                               onClick={() => handleDeleteNode(mother.id)} 
+                               disabled={generatingNodeId !== null} 
+                               className="text-xs text-red-400 hover:text-red-600 px-2 disabled:opacity-50"
+                             >
+                                삭제
+                             </button>
                           </div>
                        </div>
 
                        {/* Baby Nodes Grid */}
                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:pl-8 md:border-l-2 md:border-slate-100 md:ml-4">
                           {nodes.filter(n => n.parentId === mother.id).map(baby => (
-                             <div key={baby.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative">
+                             <div key={baby.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+                                {/* Generation Overlay for Baby Node */}
+                                {generatingNodeId === baby.id && (
+                                   <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center animate-fadeIn">
+                                      <div className="w-8 h-8 border-4 border-brand-sage border-t-transparent rounded-full animate-spin mb-2"></div>
+                                      <span className="text-xs font-bold text-brand-black animate-pulse">AI가 작성 중입니다...</span>
+                                   </div>
+                                )}
+
                                 <div className="flex justify-between items-start mb-2">
-                                   <span className="text-[10px] font-bold uppercase text-brand-sage bg-brand-sage/10 px-2 py-0.5 rounded">{baby.platform || 'SNS'}</span>
+                                   <span className="text-[10px] font-bold uppercase text-brand-sage bg-brand-sage/10 px-2 py-0.5 rounded">
+                                      {TYPE_LABELS[baby.contentType] || baby.platform || 'SNS'}
+                                   </span>
                                    {baby.status === 'COMPLETED' && <span className="text-[10px] text-green-600 font-bold">완료</span>}
                                 </div>
                                 <h4 className="font-bold text-sm text-slate-800 mb-2 line-clamp-2">{baby.title}</h4>
@@ -392,13 +434,19 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                                    ) : (
                                       <button 
                                          onClick={() => handleGenerateNodeContent(baby)}
-                                         disabled={generatingNodeId === baby.id}
-                                         className="flex-1 text-xs font-bold py-1.5 bg-white border border-brand-black text-brand-black rounded hover:bg-brand-black hover:text-white transition-colors disabled:opacity-50"
+                                         disabled={generatingNodeId !== null}
+                                         className="flex-1 text-xs font-bold py-1.5 bg-white border border-brand-black text-brand-black rounded hover:bg-brand-black hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
-                                         {generatingNodeId === baby.id ? '...' : '생성'}
+                                         글 쓰기
                                       </button>
                                    )}
-                                   <button onClick={() => handleDeleteNode(baby.id)} className="text-slate-300 hover:text-red-500 p-1">✕</button>
+                                   <button 
+                                      onClick={() => handleDeleteNode(baby.id)} 
+                                      disabled={generatingNodeId !== null}
+                                      className="text-slate-300 hover:text-red-500 p-1 disabled:opacity-50"
+                                   >
+                                      ✕
+                                   </button>
                                 </div>
                              </div>
                           ))}
