@@ -145,13 +145,17 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   // CLIENT SIDE FALLBACK GENERATION
   const generateClientSide = async (fullSources: SourceMaterial[]) => {
     let completedContent = "";
-    const totalSteps = state.outline.length + 1; // Chapters + Metadata
+    const totalChapters = state.outline.length;
 
     try {
-      for (let i = 0; i < state.outline.length; i++) {
+      for (let i = 0; i < totalChapters; i++) {
         const item = state.outline[i];
-        setCurrentAction(`챕터 작성 중 (${i + 1}/${state.outline.length}): ${item.title}`);
-        setState(prev => ({ ...prev, progress: Math.round(((i) / totalSteps) * 100) }));
+        
+        // PROGRESS LOGIC FIXED: Start from 10% and distribute remaining 80% across chapters
+        const currentProgress = 10 + Math.round((i / totalChapters) * 80);
+        
+        setCurrentAction(`챕터 작성 중 (${i + 1}/${totalChapters}): ${item.title}`);
+        setState(prev => ({ ...prev, progress: currentProgress }));
 
         // Generate Section
         const sectionText = await generateBlogSection(
