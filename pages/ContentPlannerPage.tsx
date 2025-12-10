@@ -11,6 +11,7 @@ import {
 } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { 
   fetchCampaigns, 
   createCampaign, 
@@ -68,35 +69,79 @@ const EXPANSION_OPTIONS = [
   { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts / Reels', icon: '📱' },
 ];
 
+const PLATFORM_LIMITS: Record<string, number> = {
+  [ContentType.INSTAGRAM]: 2200,
+  [ContentType.LINKEDIN]: 3000,
+  [ContentType.X_THREAD]: 280,
+  [ContentType.THREADS]: 500,
+};
+
 // --- SKINS (CONTEXTUAL EDITORS) ---
 
-const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profileName?: string }> = ({ type, children, profileName }) => {
+const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profileName?: string; charCount: number }> = ({ type, children, profileName, charCount }) => {
   const initials = profileName ? profileName.charAt(0).toUpperCase() : 'M';
+  const limit = PLATFORM_LIMITS[type] || 0;
+
+  const renderCharacterCount = () => {
+    if (limit === 0) return null;
+    const percentage = (charCount / limit) * 100;
+    const isNearLimit = percentage >= 90;
+    const isOverLimit = percentage > 100;
+
+    return (
+      <div className={`text-[10px] font-mono font-bold px-3 py-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
+        {charCount} / {limit}
+      </div>
+    );
+  };
 
   // 1. INSTAGRAM SKIN
   if (type === ContentType.INSTAGRAM) {
     return (
-      <div className="w-full max-w-[375px] mx-auto bg-white border border-slate-200 shadow-2xl rounded-[32px] overflow-hidden flex flex-col h-full max-h-[800px] my-8 ring-8 ring-brand-black/5">
-        {/* Mock Status Bar */}
-        <div className="h-10 bg-white border-b border-slate-50 flex items-center justify-between px-6 text-[10px] font-bold text-slate-800">
-           <span>9:41</span>
-           <div className="flex gap-1.5">
-              <div className="w-3 h-3 bg-slate-800 rounded-full opacity-20"></div>
-              <div className="w-3 h-3 bg-slate-800 rounded-full opacity-20"></div>
-           </div>
-        </div>
-        {/* App Header */}
-        <div className="h-12 flex items-center justify-between px-4 border-b border-slate-50">
-           <span className="font-bold text-sm">New Post</span>
-           <span className="text-blue-500 font-bold text-xs">Share</span>
-        </div>
-        {/* Content Area */}
-        <div className="flex-1 overflow-y-auto bg-white relative">
-           {/* Media Placeholder Removed as requested */}
-           <div className="px-4 py-6 min-h-[300px] text-sm text-slate-900 leading-relaxed instagram-caption">
-              {children}
-           </div>
-        </div>
+      <div className="w-full max-w-[400px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm font-sans overflow-hidden my-8 ring-8 ring-slate-900/5">
+         {/* Header */}
+         <div className="flex items-center justify-between p-3 border-b border-slate-100 bg-white z-10 relative">
+            <div className="flex items-center gap-2">
+               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500 p-[2px]">
+                  <div className="w-full h-full bg-white rounded-full p-[2px]">
+                     <div className="w-full h-full bg-slate-200 rounded-full flex items-center justify-center text-[10px] font-bold">
+                        {initials}
+                     </div>
+                  </div>
+               </div>
+               <span className="font-bold text-sm text-brand-black">{profileName || 'username'}</span>
+            </div>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+         </div>
+         
+         {/* Visual Placeholder for Image (Simulated) */}
+         <div className="w-full aspect-square bg-slate-50 flex flex-col items-center justify-center text-slate-300 gap-2 border-b border-slate-50">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span className="text-xs font-bold text-slate-300">이미지 영역</span>
+         </div>
+
+         {/* Actions */}
+         <div className="p-3 bg-white">
+            <div className="flex justify-between mb-3">
+               <div className="flex gap-4 text-brand-black">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+               </div>
+               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <div className="font-bold text-sm mb-2">좋아요 1,234개</div>
+            <div className="text-sm leading-snug">
+               <span className="font-bold mr-2">{profileName || 'username'}</span>
+               <div className="instagram-caption">
+                  {children}
+               </div>
+            </div>
+            <div className="text-[10px] text-slate-400 mt-2 uppercase flex justify-between items-center">
+                <span>2시간 전</span>
+                {renderCharacterCount()}
+            </div>
+         </div>
       </div>
     );
   }
@@ -104,34 +149,93 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
   // 2. LINKEDIN SKIN
   if (type === ContentType.LINKEDIN) {
     return (
-      <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-xl shadow-sm my-8 font-sans">
-         <div className="p-4 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center text-slate-500 font-bold">{initials}</div>
-            <div>
-               <div className="font-bold text-sm text-slate-800">{profileName || 'Member'}</div>
-               <div className="text-xs text-slate-500 flex items-center gap-1">
-                  <span>Anyone</span> • <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-lg shadow-sm my-8 font-sans">
+         <div className="p-3 border-b border-slate-100 flex items-center justify-between bg-[#F3F2EF] rounded-t-lg">
+            <h4 className="font-bold text-slate-600 text-sm">게시물 만들기</h4>
+            <button className="text-slate-500 hover:bg-slate-200 p-1 rounded-full"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+         </div>
+         <div className="p-4 bg-white">
+            <div className="flex items-center gap-3 mb-4">
+               <div className="w-12 h-12 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-lg">
+                  {initials}
+               </div>
+               <div>
+                  <div className="font-bold text-sm text-slate-800 flex items-center gap-1">
+                      {profileName || 'Name'} 
+                      <span className="text-xs font-normal text-slate-500">• 나</span>
+                  </div>
+                  <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
+                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                     <span>전체 공개</span>
+                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
                </div>
             </div>
-         </div>
-         <div className="p-4 min-h-[300px]">
-            {children}
-         </div>
-         <div className="p-3 border-t border-slate-100 flex items-center justify-between text-slate-500">
-            <div className="flex gap-4">
-               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <div className="min-h-[200px] text-slate-800 leading-relaxed text-[15px] linkedin-content">
+               {children}
             </div>
-            <button className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-bold">Post</button>
+            <div className="flex items-center gap-4 mt-6 pt-2 border-t border-slate-100 text-slate-500">
+               <button className="p-2 hover:bg-slate-100 rounded-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+               <button className="p-2 hover:bg-slate-100 rounded-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
+               <button className="p-2 hover:bg-slate-100 rounded-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></button>
+               <div className="flex-1"></div>
+               {renderCharacterCount()}
+            </div>
          </div>
       </div>
     );
   }
 
-  // 3. DEFAULT / BLOG SKIN
+  // 3. THREADS SKIN
+  if (type === ContentType.THREADS) {
+    return (
+      <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8">
+        {/* Header */}
+        <div className="p-4 pb-0 flex gap-3">
+          <div className="flex flex-col items-center gap-2">
+             <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
+                {initials}
+             </div>
+             <div className="w-[2px] flex-1 bg-slate-100 rounded-full my-1 min-h-[40px]"></div>
+          </div>
+          <div className="flex-1 min-w-0 pb-2">
+             <div className="flex justify-between items-center mb-1">
+                <span className="font-bold text-brand-black text-sm">{profileName || 'username'}</span>
+                <div className="flex items-center gap-3">
+                   <span className="text-slate-400 text-xs">방금</span>
+                   <button className="text-brand-black">•••</button>
+                </div>
+             </div>
+             <div className="text-brand-black leading-relaxed">
+                {children}
+             </div>
+             <div className="flex gap-4 mt-3 text-brand-black">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+             </div>
+          </div>
+        </div>
+        {/* Footer */}
+        <div className="flex gap-3 px-4 pb-4">
+           <div className="flex flex-col items-center gap-2">
+             <div className="w-4 h-4 rounded-full bg-slate-100 shrink-0"></div>
+           </div>
+           <div className="text-slate-400 text-sm">스레드 시작하기...</div>
+        </div>
+        <div className="border-t border-slate-100">
+           {renderCharacterCount()}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. DEFAULT / BLOG SKIN
   return (
     <div className="w-full max-w-3xl mx-auto h-full bg-white px-8 md:px-12 py-10 shadow-sm border-x border-slate-100 min-h-screen">
        {children}
+       {limit > 0 && <div className="mt-4 border-t border-slate-100">{renderCharacterCount()}</div>}
     </div>
   );
 };
@@ -141,6 +245,7 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
 export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activeProfile, sources, onGenerate }) => {
   const { user } = useAuth();
   const { notify } = useNotification();
+  const { confirm } = useConfirm();
   
   // Data State
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -163,6 +268,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [charCount, setCharCount] = useState(0);
 
   // Quick Start Input
   const [quickTopic, setQuickTopic] = useState('');
@@ -229,6 +335,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                const html = markdownToHtml(item.content);
                if (editor.getHTML() !== html) {
                   editor.commands.setContent(html);
+                  setCharCount(editor.getText().length);
                }
                return;
             }
@@ -241,6 +348,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       if (editor) {
          // Clear previous content if switching nodes and new one is empty
          editor.commands.setContent('');
+         setCharCount(0);
       }
     };
     
@@ -258,6 +366,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     content: '',
     onUpdate: ({ editor }) => {
       setEditorContent(editor.getHTML());
+      setCharCount(editor.getText().length);
     },
     editorProps: {
       attributes: {
@@ -265,6 +374,13 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       }
     }
   });
+
+  // Lock editor during generation
+  useEffect(() => {
+    if (editor) {
+      editor.setEditable(!isGenerating);
+    }
+  }, [isGenerating, editor]);
 
   const activeNode = useMemo(() => nodes.find(n => n.id === activeNodeId), [nodes, activeNodeId]);
   const activeCampaign = useMemo(() => campaigns.find(c => c.id === activeCampaignId), [campaigns, activeCampaignId]);
@@ -320,6 +436,9 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     if (!user || !activeNode || !activeProfile) return;
     
     setIsGenerating(true);
+    // Clear existing content to prepare for stream
+    if (editor) editor.commands.setContent('');
+
     try {
        // 1. Fetch relevant sources (Knowledge Base)
        const relevantSources = sources.filter(s => 
@@ -350,7 +469,14 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
           fullSources,
           prompt,
           activeNode.contentType,
-          (chunk) => { generatedText += chunk; },
+          (chunk) => { 
+             generatedText += chunk; 
+             // STREAMING UPDATE
+             if (editor && !editor.isDestroyed) {
+                const html = markdownToHtml(generatedText);
+                editor.commands.setContent(html);
+             }
+          },
           undefined, undefined, true
        );
 
@@ -370,11 +496,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        await updateContentNodeStatus(activeNode.id, 'COMPLETED', historyId);
        setNodes(prev => prev.map(n => n.id === activeNode.id ? { ...n, status: 'COMPLETED', generatedContentId: historyId } : n));
        
-       // 5. Update Editor
-       if (editor) {
-          editor.commands.setContent(markdownToHtml(generatedText));
-       }
-
        notify('success', '마더 콘텐츠가 생성되었습니다.');
 
     } catch (e) {
@@ -500,10 +621,20 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
   const deleteNode = async (e: React.MouseEvent, id: string) => {
      e.stopPropagation();
-     if (!confirm("삭제하시겠습니까?")) return;
+     
+     const shouldDelete = await confirm({
+        title: '콘텐츠 삭제',
+        message: '정말로 이 콘텐츠를 삭제하시겠습니까?\n삭제된 내용은 복구할 수 없습니다.',
+        confirmLabel: '삭제',
+        variant: 'danger'
+     });
+
+     if (!shouldDelete) return;
+
      await deleteContentNode(id);
      setNodes(prev => prev.filter(n => n.id !== id));
      if (activeNodeId === id) setActiveNodeId(null);
+     notify('success', '삭제되었습니다.');
   };
 
   // --- DRAG & DROP HANDLERS (HTML5) ---
@@ -799,7 +930,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                <div className="flex-1 overflow-y-auto bg-slate-50/30 relative">
                   {/* Empty State Action for Mother Nodes */}
                   {/* Corrected Condition: Ensure editor is defined and checked safely */}
-                  {activeNode.type === 'MOTHER' && !activeNode.generatedContentId && (!editor || editor.isEmpty) && (
+                  {activeNode.type === 'MOTHER' && !activeNode.generatedContentId && (!editor || editor.isEmpty) && !isGenerating && (
                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10">
                         <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-xl text-center pointer-events-auto border border-brand-sage/20 animate-[slideUp_0.3s_ease-out]">
                            <div className="w-12 h-12 bg-brand-sage/10 text-brand-sage rounded-full flex items-center justify-center text-xl mb-3 mx-auto">🌱</div>
@@ -818,7 +949,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                      </div>
                   )}
 
-                  <EditorSkin type={activeNode.contentType} profileName={activeProfile?.name}>
+                  <EditorSkin type={activeNode.contentType} profileName={activeProfile?.name} charCount={charCount}>
                      <EditorContent editor={editor} />
                   </EditorSkin>
                </div>
