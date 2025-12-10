@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -67,6 +68,28 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
+  // Helper to Calculate Length based on content type
+  const calculateLength = (editor: any) => {
+    // For Threads/Twitter, calculate the max length of a single block separated by HR
+    if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
+       let maxBlockLength = 0;
+       let currentBlockLength = 0;
+       
+       editor.state.doc.forEach((node: any) => {
+          if (node.type.name === 'horizontalRule') {
+             maxBlockLength = Math.max(maxBlockLength, currentBlockLength);
+             currentBlockLength = 0;
+          } else {
+             currentBlockLength += node.textContent.length;
+          }
+       });
+       // Include the last block
+       return Math.max(maxBlockLength, currentBlockLength);
+    }
+    // For others, total length
+    return editor.getText().length;
+  };
+
   // Tiptap Editor
   const editor = useEditor({
     extensions: [
@@ -81,10 +104,16 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       },
     },
     onUpdate: ({ editor }) => {
-      // Manual character count
-      setCharCount(editor.getText().length);
+      setCharCount(calculateLength(editor));
     },
   });
+
+  // Re-calculate char count when targetType changes
+  useEffect(() => {
+    if (editor) {
+       setCharCount(calculateLength(editor));
+    }
+  }, [targetType]);
 
   const handleTransform = async () => {
     if (!activeProfile) {
@@ -147,19 +176,17 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             prompt += `
             [TARGET: THREADS APP POST]
             - **CRITICAL**: Do NOT add numbering like '(1/3)' or '1/'.
-            - **Length**: Keep it under 500 characters to fit in a SINGLE post.
-            - **Structure**: Write as one continuous block of text. Do not split into a thread chain unless specifically asked.
-            - **Formatting**: Use clean line breaks. Use conversational, casual tone.
+            - **Constraint**: If content exceeds 500 characters, split it into multiple posts separated by '---' (Horizontal Rule).
+            - **Structure**: Conversational, stream of thought.
+            - **Formatting**: Use clean line breaks.
             `;
             break;
         case ContentType.X_TWITTER:
             prompt += `
             [TARGET: TWITTER/X THREAD]
-            - **Constraint**: 280 characters limit per post.
-            - **Structure**: Break the content into a thread of 5-7 distinct posts.
-            - **Format**: Start each post with (1/N), (2/N)... or similar indicators.
-            - **Post 1 (The Hook)**: Under 50 chars. Punchy, contrarian.
-            - **Body Posts**: One single insight per post. Short sentences. High burstiness.
+            - **Constraint**: Split content into multiple posts separated by '---' (Horizontal Rule).
+            - **Constraint**: Each post MUST be under 280 characters.
+            - **Structure**: Post 1 (Hook) -> Body -> Conclusion.
             `;
             break;
         case ContentType.LINKEDIN:
@@ -260,6 +287,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       navigate('/app/history');
   };
 
+  const handleAddThread = () => {
+    if (editor) {
+      editor.chain().focus().setHorizontalRule().createParagraphNear().run();
+    }
+  };
+
   // --- NATIVE SKIN RENDERERS ---
 
   const renderCharacterCount = () => {
@@ -272,7 +305,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
     return (
       <div className={`text-[10px] font-mono font-bold px-3 py-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
-        {charCount} / {limit}
+        {(targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) ? 'Max ' : ''}{charCount} / {limit}
       </div>
     );
   };
@@ -283,12 +316,48 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 1. THREADS SKIN (Updated)
     if (targetType === ContentType.THREADS) {
       return (
-        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
+        <div 
+          className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 font-sans text-[15px] my-8 relative threads-skin"
+          // @ts-ignore
+          style={{ '--profile-initial': `"${profileInitials}"` }}
+        >
           <style>{`
             .threads-skin .ProseMirror {
-               min-height: 40px;
+               min-height: 100px;
                padding: 0;
+               padding-left: 48px; /* Avatar Gutter */
+               position: relative;
             }
+            /* First Avatar */
+            .threads-skin .ProseMirror::before {
+               content: "${profileInitials}";
+               position: absolute;
+               top: 0;
+               left: 0;
+               width: 36px;
+               height: 36px;
+               border-radius: 50%;
+               background: #000;
+               color: #fff;
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               font-weight: 700;
+               font-size: 14px;
+               z-index: 10;
+            }
+            /* Vertical Connector Line */
+            .threads-skin .ProseMirror::after {
+               content: "";
+               position: absolute;
+               top: 40px;
+               left: 17px;
+               width: 2px;
+               bottom: 20px;
+               background: #E5E7EB;
+               z-index: 0;
+            }
+            /* Placeholder */
             .threads-skin .ProseMirror p.is-editor-empty:first-child::before {
               color: #9CA3AF;
               content: "스레드 시작하기...";
@@ -296,55 +365,61 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
               height: 0;
               pointer-events: none;
             }
+            /* Thread Break (HR) */
             .threads-skin .ProseMirror hr {
                border: none;
-               margin: 10px 0;
+               margin: 20px 0 20px -48px; /* Full width + gutter pull */
+               width: calc(100% + 48px);
+               height: 60px; /* Spacing for next avatar */
                position: relative;
-               height: 10px;
+               background: transparent;
+               display: block;
+            }
+            /* Next Avatar on HR */
+            .threads-skin .ProseMirror hr::before {
+               content: var(--profile-initial);
+               position: absolute;
+               top: 12px;
+               left: 0;
+               width: 36px;
+               height: 36px;
+               border-radius: 50%;
+               background: #000;
+               color: #fff;
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               font-weight: 700;
+               font-size: 14px;
+               z-index: 10;
+               box-shadow: 0 0 0 4px white; /* Mask the line */
+            }
+            /* Hide line under HR area to look clean */
+            .threads-skin .ProseMirror hr::after {
+               content: "";
+               position: absolute;
+               top: -20px;
+               left: 17px;
+               width: 2px;
+               height: 32px;
+               background: #E5E7EB;
+               z-index: 0;
             }
           `}</style>
           
-          <div className="p-4 pb-2 flex gap-3 threads-skin">
-            {/* Avatar Column */}
-            <div className="flex flex-col items-center">
-               <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0 z-10 relative shadow-sm">
-                  {profileInitials}
-               </div>
-               {/* The "Thread" Line */}
-               <div className="w-[2px] flex-1 bg-slate-200 rounded-full my-2 min-h-[20px]"></div>
-               {/* Tiny Avatar for "Reply" indication */}
-               <div className="w-4 h-4 rounded-full bg-slate-200 flex items-center justify-center shrink-0 opacity-50 text-[8px] font-bold">
-                  {profileInitials}
-               </div>
-            </div>
-
-            {/* Content Column */}
-            <div className="flex-1 min-w-0 pt-1">
-               <div className="flex justify-between items-center mb-1">
-                  <span className="font-bold text-brand-black text-sm">{activeProfile?.name || 'username'}</span>
-               </div>
-               <div className="text-brand-black leading-relaxed mb-2">
-                  {children}
-               </div>
-               <div className="flex items-center gap-3 text-slate-400 mt-2">
-                  <button className="hover:text-slate-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
-                  <button className="hover:text-slate-600 text-xs font-bold border border-slate-200 rounded-full px-2 py-0.5">GIF</button>
-                  <button className="hover:text-slate-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M23 7 16 12 23 17z"/><rect width="15" height="14" x="1" y="5" rx="2" ry="2"/></svg></button>
-               </div>
-            </div>
+          <div className="relative z-10">
+             {children}
           </div>
 
           {/* "Add to thread" Action */}
-          <div className="flex gap-3 px-4 pb-4 cursor-pointer group opacity-60 hover:opacity-100 transition-opacity">
-             <div className="flex flex-col items-center justify-center w-9">
-               {/* Just spacing to align with avatar above */}
-             </div>
-             <div className="flex items-center gap-3 w-full">
-                <div className="text-slate-400 text-sm">스레드에 추가</div>
+          <div className="flex gap-3 mt-2 pl-[48px] cursor-pointer group opacity-60 hover:opacity-100 transition-opacity" onClick={handleAddThread}>
+             <div className="text-slate-400 text-sm flex items-center gap-2">
+                <span className="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">+</span>
+                스레드에 추가
              </div>
           </div>
 
-          <div className="flex justify-between items-center px-4 py-3 border-t border-slate-100">
+          <div className="flex justify-between items-center mt-4 border-t border-slate-100 pt-2 pl-[48px]">
              <span className="text-xs text-slate-400">누구에게나 답글 허용</span>
              {renderCharacterCount()}
           </div>
@@ -442,11 +517,47 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 4. X (TWITTER) SKIN (Updated)
     if (targetType === ContentType.X_TWITTER) {
       return (
-        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
+        <div 
+          className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 font-sans text-[15px] my-8 relative x-skin"
+          // @ts-ignore
+          style={{ '--profile-initial': `"${profileInitials}"` }}
+        >
           <style>{`
             .x-skin .ProseMirror {
-               min-height: 60px;
+               min-height: 80px;
+               padding: 0;
+               padding-left: 56px;
+               position: relative;
                font-size: 1.1rem;
+            }
+            /* First Avatar */
+            .x-skin .ProseMirror::before {
+               content: "${profileInitials}";
+               position: absolute;
+               top: 0;
+               left: 0;
+               width: 42px;
+               height: 42px;
+               border-radius: 50%;
+               background: #E2E8F0; /* Slate 200 */
+               color: #475569;
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               font-weight: 700;
+               font-size: 16px;
+               z-index: 10;
+            }
+            /* Vertical Connector Line */
+            .x-skin .ProseMirror::after {
+               content: "";
+               position: absolute;
+               top: 46px;
+               left: 20px;
+               width: 2px;
+               bottom: 20px;
+               background: #CBD5E1;
+               z-index: 0;
             }
             .x-skin .ProseMirror p.is-editor-empty:first-child::before {
               color: #536471;
@@ -455,56 +566,60 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
               height: 0;
               pointer-events: none;
             }
+            /* Thread Break (HR) */
             .x-skin .ProseMirror hr {
                border: none;
-               border-top: 1px solid #EFF3F4;
-               margin: 16px 0;
+               margin: 20px 0 20px -56px;
+               width: calc(100% + 56px);
+               height: 70px;
                position: relative;
+               background: transparent;
+               display: block;
+            }
+            /* Next Avatar on HR */
+            .x-skin .ProseMirror hr::before {
+               content: var(--profile-initial);
+               position: absolute;
+               top: 14px;
+               left: 0;
+               width: 42px;
+               height: 42px;
+               border-radius: 50%;
+               background: #E2E8F0;
+               color: #475569;
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               font-weight: 700;
+               font-size: 16px;
+               z-index: 10;
+               box-shadow: 0 0 0 4px white;
+            }
+            .x-skin .ProseMirror hr::after {
+               content: "";
+               position: absolute;
+               top: -20px;
+               left: 20px;
+               width: 2px;
+               height: 34px;
+               background: #CBD5E1;
+               z-index: 0;
             }
           `}</style>
 
-          <div className="p-4 x-skin pb-2">
-             <div className="flex gap-3 h-full">
-                <div className="flex flex-col items-center">
-                   <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 overflow-hidden shrink-0">
-                      {profileInitials}
-                   </div>
-                   {/* Connection Line */}
-                   <div className="w-[2px] flex-1 bg-slate-200 my-2 min-h-[40px]"></div>
-                </div>
-                
-                <div className="flex-1 min-w-0 pt-2">
-                   {/* Dropdown for audience (Simulated) */}
-                   <div className="inline-flex items-center gap-1 text-blue-500 text-xs font-bold border border-blue-200 rounded-full px-3 py-0.5 mb-3 cursor-pointer hover:bg-blue-50">
-                      모든 사람 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
-                   </div>
-                   
-                   <div className="text-slate-900 leading-normal mb-3">
-                      {children}
-                   </div>
-                   
-                   {/* Twitter Media Icons */}
-                   <div className="flex items-center gap-4 text-blue-400 border-t border-slate-100 pt-3">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01"/><path d="M7 12h.01"/><path d="M17 12h.01"/></svg>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                   </div>
-                </div>
-             </div>
+          <div className="relative z-10">
+             {children}
           </div>
 
           {/* Add Tweet Button Area */}
-          <div className="flex items-center gap-3 px-4 pb-4 cursor-pointer group">
-             <div className="w-10 flex justify-center">
-                <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors text-xl font-light">
-                   +
-                </div>
+          <div className="flex items-center gap-3 pl-[56px] mt-2 cursor-pointer group" onClick={handleAddThread}>
+             <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors text-xl font-light">
+                +
              </div>
              <span className="text-blue-400 text-sm font-bold group-hover:text-blue-500">다른 게시물 추가하기</span>
           </div>
 
-          <div className="border-t border-slate-100 flex justify-end px-4 py-2">
+          <div className="border-t border-slate-100 flex justify-end mt-4 pt-2">
              {renderCharacterCount()}
           </div>
         </div>
