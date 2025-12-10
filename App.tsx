@@ -23,6 +23,7 @@ import {
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
 import { NotificationProvider, useNotification } from './contexts/NotificationContext.tsx';
+import { ConfirmProvider, useConfirm } from './contexts/ConfirmContext.tsx';
 import { initializePaddle as initPaddleService } from './services/paddleService.ts';
 import { LoginPage } from './components/LoginPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
@@ -51,6 +52,7 @@ function AppContent() {
   const { user, loading: authLoading } = useAuth();
   const { subscription, canGenerate, canAddProfile, incrementUsage } = useSubscription();
   const { notify } = useNotification();
+  const { confirm } = useConfirm();
   
   // Data State
   const [profiles, setProfiles] = useState<DigitalTwinProfile[]>([]);
@@ -261,7 +263,15 @@ function AppContent() {
 
   const handleDeleteProfile = async (id: string) => {
     if (!user) return;
-    if (!confirm("정말로 이 페르소나를 삭제하시겠습니까? 분석된 데이터가 모두 사라집니다.")) return;
+    
+    const shouldDelete = await confirm({
+      title: '페르소나 삭제',
+      message: '정말로 이 페르소나를 삭제할까요?\n분석된 스타일과 설정이 모두 사라지며 복구할 수 없습니다.',
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
+
+    if (!shouldDelete) return;
     
     try {
       await deleteProfileFromDB(user.id, id);
@@ -434,6 +444,16 @@ function AppContent() {
 
   const handleLearnStyle = async (content: string, topic: string, profileId: string): Promise<boolean> => {
     if (!user) return false;
+    
+    const shouldLearn = await confirm({
+      title: '스타일 학습',
+      message: '이 글의 문체를 현재 페르소나의 스타일 DNA에 추가 학습시킬까요?',
+      confirmLabel: '학습하기',
+      variant: 'success'
+    });
+
+    if (!shouldLearn) return false;
+
     try {
        const newSource = await learnStyleFromContent(user.id, profileId, content, topic);
        setSources(prev => [newSource, ...prev]);
@@ -457,206 +477,17 @@ function AppContent() {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/about" element={<AboutPage />} />
-      <Route path="/features" element={<FeaturesPage />} />
-      <Route path="/pricing" element={<PublicPricingPage />} />
-      <Route path="/changelog" element={<ChangelogPage />} />
-      <Route path="/blog" element={<BlogPage />} />
-      <Route path="/blog/:id" element={<BlogPostPage />} />
-      <Route path="/blog/edit/:id" element={<BlogEditorPage />} />
-      <Route path="/blog/new" element={<BlogEditorPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/terms" element={<TermsPage />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/contact" element={<ContactPage />} />
-      <Route path="/upgrade-success" element={<UpgradeSuccessPage />} />
-      <Route path="/docs" element={<DeveloperDocsPage />} />
-
-      <Route path="/app/*" element={
-        user ? (
-          <div className="flex h-screen bg-brand-light overflow-hidden">
-            <div className={`fixed inset-y-0 left-0 z-30 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:relative lg:translate-x-0 transition-transform duration-300 ease-in-out`}>
-              <Sidebar 
-                user={user}
-                subscription={subscription}
-                profiles={profiles}
-                activeProfileId={activeProfileId}
-                onProfileChange={setActiveProfileId}
-                onAddProfile={handleAddProfile}
-                onDeleteProfile={handleDeleteProfile}
-                onUpdateProfileName={handleUpdateProfileName}
-                onShowProfile={() => {
-                  setIsProfileModalOpen(true);
-                  if (isMobile) setIsSidebarOpen(false);
-                }}
-                onShowTutorial={() => {
-                  setIsTutorialOpen(true);
-                  if (isMobile) setIsSidebarOpen(false);
-                }}
-                onShowFeedback={() => {
-                  setActiveSurveyType('GENERAL');
-                  setIsFeedbackOpen(true);
-                  if (isMobile) setIsSidebarOpen(false);
-                }}
-                onNavigateAdmin={() => {
-                  navigate('/app/admin');
-                  if (isMobile) setIsSidebarOpen(false);
-                }}
-                onClose={() => setIsSidebarOpen(false)}
-                navLinks={[
-                  { id: 'nav-home', path: '/app', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>, label: '홈' },
-                  { id: 'nav-sources', path: '/app/sources', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>, label: '지식 베이스' },
-                  { id: 'nav-style', path: '/app/style', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.2 7.8l-7.7 7.7a3.4 3.4 0 01-4.9-4.9l7.7-7.7a5.4 5.4 0 017.7 7.7l-7.7 7.7a7.4 7.4 0 01-10.5-10.5L12 3"/></svg>, label: '스타일 DNA' },
-                  // Planner Link: Only visible to ADMINs
-                  ...(subscription.tier === 'ADMIN' ? [{ id: 'nav-planner', path: '/app/planner', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>, label: '기획' }] : []),
-                  { id: 'nav-generate', path: '/app/generate', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>, label: '에디터' },
-                  { id: 'nav-longform', path: '/app/longform', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>, label: '긴 글 작가' },
-                  { id: 'nav-history', path: '/app/history', icon: <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>, label: '히스토리' },
-                ]}
-              />
-            </div>
-
-            {isMobile && isSidebarOpen && (
-              <div 
-                className="fixed inset-0 bg-brand-black/50 z-20"
-                onClick={() => setIsSidebarOpen(false)}
-              ></div>
-            )}
-
-            <div className="flex-1 flex flex-col w-full h-full relative">
-              {isMobile && (
-                <header className="h-14 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center px-4 justify-between shrink-0 z-10 sticky top-0">
-                   <button onClick={() => setIsSidebarOpen(true)} className="p-2 -ml-2 text-slate-500 hover:text-brand-black">
-                      <MenuIcon />
-                   </button>
-                   <span className="font-bold text-lg text-brand-black">SEO-i</span>
-                   <div className="w-8"></div> 
-                </header>
-              )}
-
-              <main className="flex-1 overflow-hidden relative">
-                <Routes>
-                  <Route path="/" element={
-                    <DashboardHome 
-                       activeProfile={profiles.find(p => p.id === activeProfileId) || null}
-                       recentSources={sources}
-                       recentHistory={history}
-                       onProfileChange={setActiveProfileId}
-                       onAddProfile={handleAddProfile}
-                       isMobile={isMobile}
-                       profiles={profiles}
-                       isProfilesLoading={isProfilesLoading}
-                    />
-                  } />
-                  <Route path="sources" element={
-                    <KnowledgeBase 
-                      sources={sources} 
-                      profiles={profiles}
-                      onAddSource={handleAddSource} 
-                      onUpdateSource={handleUpdateSource} 
-                      onDeleteSources={handleDeleteSources}
-                      activeProfileId={activeProfileId}
-                      isMobile={isMobile}
-                      showGuidance={showGuidance}
-                    />
-                  } />
-                  <Route path="style" element={
-                    <StyleAnalysis 
-                      profiles={profiles} 
-                      activeProfileId={activeProfileId} 
-                      onSelectProfile={setActiveProfileId}
-                      onAddProfile={handleAddProfile}
-                      onUpdateProfileName={handleUpdateProfileName}
-                      onDeleteProfile={handleDeleteProfile}
-                      isAnalyzing={isAnalyzing}
-                      onAnalyze={handleAnalyze}
-                      hasSources={sources.some(s => s.category === 'STYLE' && s.metadata?.profileId === activeProfileId)}
-                      isOutdated={false}
-                      canAddProfile={canAddProfile}
-                    />
-                  } />
-                  <Route path="planner" element={
-                    <ContentPlannerPage 
-                      activeProfile={profiles.find(p => p.id === activeProfileId) || null}
-                      sources={sources}
-                      onGenerate={handleGenerateContent}
-                    />
-                  } />
-                  <Route path="generate" element={
-                    <ContentGenerator 
-                      profile={profiles.find(p => p.id === activeProfileId) || null} 
-                      profiles={profiles}
-                      sources={sources}
-                      onGenerate={handleGenerateContent} 
-                      isGenerating={isGenerating} 
-                      history={history}
-                      onUpdateContent={handleUpdateContent}
-                      onDeleteContent={handleDeleteContent}
-                      onLearnStyle={handleLearnStyle}
-                      isMobile={isMobile}
-                      showGuidance={showGuidance}
-                    />
-                  } />
-                  <Route path="longform" element={
-                    <LongFormGenerator
-                      profiles={profiles}
-                      sources={sources}
-                      activeProfileId={activeProfileId}
-                      onContentCreated={(item) => setHistory(prev => [item, ...prev])}
-                    />
-                  } />
-                  <Route path="osmu" element={
-                    <OsmuPage 
-                      activeProfile={profiles.find(p => p.id === activeProfileId) || null}
-                      sources={sources}
-                      onGenerate={handleGenerateContent}
-                      isGenerating={isGenerating}
-                      onContentCreated={(item) => setHistory(prev => [item, ...prev])}
-                    />
-                  } />
-                  <Route path="history" element={
-                    <HistoryPage 
-                      history={history} 
-                      profiles={profiles}
-                      activeProfileId={activeProfileId}
-                      onUpdateContent={handleUpdateContent} 
-                      onDeleteContent={handleDeleteContent}
-                      onLearnStyle={handleLearnStyle}
-                    />
-                  } />
-                  <Route path="connect" element={<ConnectPage />} />
-                  <Route path="admin" element={<AdminPage />} />
-                  <Route path="*" element={<Navigate to="/app" />} />
-                </Routes>
-              </main>
-            </div>
-
-            <ProfileSettings 
-              isOpen={isProfileModalOpen} 
-              onClose={() => setIsProfileModalOpen(false)} 
-            />
-            
-            <TutorialOverlay
-               isOpen={isTutorialOpen}
-               onClose={() => setIsTutorialOpen(false)}
-               onRequestOpenSidebar={() => setIsSidebarOpen(true)}
-            />
-
-            <FeedbackModal
-               isOpen={isFeedbackOpen}
-               onClose={() => setIsFeedbackOpen(false)}
-               surveyType={activeSurveyType}
-            />
-          </div>
-        ) : (
-          <Navigate to="/login" />
-        )
-      } />
-
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <Router>
+      <AuthProvider>
+        <SubscriptionProvider>
+          <NotificationProvider>
+            <ConfirmProvider>
+              <AppContent />
+            </ConfirmProvider>
+          </NotificationProvider>
+        </SubscriptionProvider>
+      </AuthProvider>
+    </Router>
   );
 }
 
@@ -666,7 +497,9 @@ export default function App() {
       <AuthProvider>
         <SubscriptionProvider>
           <NotificationProvider>
-            <AppContent />
+            <ConfirmProvider>
+              <AppContent />
+            </ConfirmProvider>
           </NotificationProvider>
         </SubscriptionProvider>
       </AuthProvider>

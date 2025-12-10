@@ -5,6 +5,7 @@ import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } fro
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
@@ -86,6 +87,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const { user } = useAuth();
   const { subscription } = useSubscription();
   const { notify } = useNotification();
+  const { confirm } = useConfirm();
   const navigate = useNavigate();
   
   // Core States
@@ -393,7 +395,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     
     const textContent = editor.getText();
 
-    if (confirm("이 글의 문체를 현재 페르소나의 '스타일 DNA'에 추가 학습시킬까요?")) {
+    const shouldLearn = await confirm({
+      title: '스타일 학습',
+      message: "이 글의 문체를 현재 페르소나의 '스타일 DNA'에 추가 학습시킬까요?",
+      confirmLabel: '학습하기',
+      variant: 'success'
+    });
+
+    if (shouldLearn) {
       setIsLearning(true);
       try {
         const success = await onLearnStyle(textContent, topic, profile.id || '');
@@ -492,7 +501,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         </div>
         <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요해요</h2>
         <p className="text-slate-500 max-w-md mb-8 leading-relaxed">
-          AI가 회원님의 문체와 패턴을 학습해야 글을 쓸 수 있어요.<br/>
+          AI가 회원님의 문체와 패턴을 학습해야 해요.<br/>
           지식 베이스에 데이터를 추가하고 분석을 실행해주세요.
         </p>
         <Link to="/app/style" className="px-8 py-4 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-1 flex items-center gap-2">

@@ -7,6 +7,7 @@ import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { editorStyles } from '../utils/editorUtils.ts';
 import { fetchHistoryItem, triggerContentWebhook } from '../services/databaseService.ts';
+import { useConfirm } from '../contexts/ConfirmContext.tsx';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -127,6 +128,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   onLearnStyle 
 }) => {
   const { user } = useAuth();
+  const { confirm } = useConfirm();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<ContentType | 'ALL'>('ALL');
@@ -249,8 +251,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     }
   };
 
-  const handleDeleteClick = (id: string) => {
-    if (confirm("정말로 이 콘텐츠를 삭제하시겠습니까?")) {
+  const handleDeleteClick = async (id: string) => {
+    const shouldDelete = await confirm({
+      title: '기록 삭제',
+      message: '이 콘텐츠를 정말 삭제하시겠습니까? 복구할 수 없습니다.',
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
+
+    if (shouldDelete) {
       onDeleteContent(id);
       if (viewingItem?.id === id) setViewingItem(null);
     }
@@ -287,7 +296,14 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     }
     if (learningId === item.id || learnedIds.has(item.id)) return;
 
-    if (confirm(`'${profileMap[item.profileId]}' 페르소나에 이 글의 스타일을 추가 학습시키시겠습니까?`)) {
+    const shouldLearn = await confirm({
+      title: '스타일 학습',
+      message: `'${profileMap[item.profileId]}' 페르소나에 이 글의 스타일을 추가 학습시키시겠습니까?`,
+      confirmLabel: '학습하기',
+      variant: 'success'
+    });
+
+    if (shouldLearn) {
       setLearningId(item.id);
       try {
         let contentToLearn = item.content;

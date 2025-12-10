@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
+import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { getPost, getPosts, savePost, deletePost, uploadBlogImage } from '../services/blogService.ts';
 import { triggerContentWebhook } from '../services/databaseService.ts';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
@@ -29,6 +30,7 @@ export const BlogEditorPage: React.FC = () => {
   const navigate = useNavigate();
   const { subscription } = useSubscription();
   const { notify } = useNotification();
+  const { confirm } = useConfirm();
   const { user } = useAuth();
   
   const [title, setTitle] = useState('');
@@ -199,7 +201,15 @@ export const BlogEditorPage: React.FC = () => {
 
   const handleDelete = async () => {
     if (!id) return;
-    if (confirm("정말로 이 글을 삭제하시겠습니까?")) {
+    
+    const shouldDelete = await confirm({
+      title: '글 삭제',
+      message: '정말로 이 글을 삭제할까요?\n복구할 수 없습니다.',
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
+
+    if (shouldDelete) {
       await deletePost(id);
       notify('success', "글이 삭제되었습니다.");
       navigate('/blog');

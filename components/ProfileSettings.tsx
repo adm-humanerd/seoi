@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { AiProvider } from '../types.ts';
 import { encryptData } from '../utils/secureStorage.ts';
 import { testApiConnection } from '../services/geminiService.ts';
@@ -29,6 +30,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
   const { user, signOut } = useAuth();
   const { subscription, upgradeToPlan } = useSubscription();
   const { notify } = useNotification();
+  const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useState<SettingsTab>('PROFILE');
   
   // Custom API Key & Provider State
@@ -90,8 +92,15 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
     notify('success', `${selectedProvider} API Key가 안전하게 저장되었습니다.`);
   };
 
-  const handleRemoveApiKey = () => {
-    if (confirm(`저장된 ${selectedProvider} API Key를 삭제하시겠습니까?`)) {
+  const handleRemoveApiKey = async () => {
+    const shouldRemove = await confirm({
+      title: 'API Key 삭제',
+      message: `저장된 ${selectedProvider} API Key를 삭제하시겠습니까?`,
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
+
+    if (shouldRemove) {
       localStorage.removeItem(`custom_api_key_${selectedProvider}`);
       setIsKeySaved(false);
       setTestResult(null);
@@ -134,8 +143,15 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
     notify('success', `${PROVIDERS.find(p => p.id === selectedProvider)?.name}가 기본 생성 모델로 설정되었습니다.`);
   };
 
-  const handleClearData = () => {
-    if (confirm("정말로 모든 앱 데이터를 초기화하시겠습니까? 이 작업은 로그아웃을 포함하며, 되돌릴 수 없습니다.")) {
+  const handleClearData = async () => {
+    const shouldClear = await confirm({
+      title: '데이터 초기화',
+      message: '정말로 모든 앱 데이터를 초기화하시겠습니까?\n이 작업은 되돌릴 수 없으며 자동으로 로그아웃됩니다.',
+      confirmLabel: '초기화',
+      variant: 'danger'
+    });
+
+    if (shouldClear) {
       localStorage.clear();
       window.location.reload();
     }

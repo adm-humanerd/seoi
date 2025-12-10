@@ -5,6 +5,7 @@ import { SourceMaterial, SourceCategory, DigitalTwinProfile } from '../types.ts'
 import { processUploadedFile } from '../services/geminiService.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
+import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { fetchSourceItem } from '../services/databaseService.ts';
 
 interface KnowledgeBaseProps {
@@ -34,6 +35,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 }) => {
   const { notify } = useNotification();
   const { subscription } = useSubscription();
+  const { confirm } = useConfirm();
   const [category, setCategory] = useState<SourceCategory>('STYLE');
   const [activeTab, setActiveTab] = useState<InputTab>('FILE');
   
@@ -53,9 +55,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
   // Mobile Modal State
   const [showMobileInput, setShowMobileInput] = useState(false);
   
-  // Selection
-  const [itemsToDelete, setItemsToDelete] = useState<string[] | null>(null);
-
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isWidget = viewMode === 'widget';
@@ -143,22 +142,20 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     }
   };
 
-  const handleDeleteClick = (id: string) => {
-    setItemsToDelete([id]);
-  };
+  const handleDeleteClick = async (id: string) => {
+    const shouldDelete = await confirm({
+      title: '자료 삭제',
+      message: '선택한 자료를 정말 삭제할까요?\n삭제된 자료는 복구할 수 없습니다.',
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
 
-  const confirmDelete = () => {
-    if (itemsToDelete && itemsToDelete.length > 0) {
-      onDeleteSources(itemsToDelete);
-      if (editingId && itemsToDelete.includes(editingId)) {
+    if (shouldDelete) {
+      onDeleteSources([id]);
+      if (editingId === id) {
         handleCancelEdit();
       }
-      setItemsToDelete(null);
     }
-  };
-
-  const cancelDelete = () => {
-    setItemsToDelete(null);
   };
 
   const checkStorageLimit = (newSize: number) => {
@@ -683,22 +680,6 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                {renderInputForm()}
             </div>
          </div>
-      )}
-
-      {itemsToDelete && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-brand-black/20 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
-           <div className="bg-white rounded-xl p-6 max-w-sm w-full shadow-2xl border border-slate-100">
-              <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center text-red-500 mb-4 mx-auto">
-                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-              </div>
-              <h3 className="font-bold text-lg text-center mb-2">정말 삭제할까요?</h3>
-              <p className="text-sm text-slate-600 text-center mb-6">선택한 자료가 완전히 삭제돼요.<br/>이 작업은 되돌릴 수 없어요.</p>
-              <div className="flex gap-3">
-                 <button onClick={cancelDelete} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600 transition-colors">취소</button>
-                 <button onClick={confirmDelete} className="flex-1 py-2.5 bg-brand-red text-white rounded-lg text-sm font-bold hover:bg-red-600 transition-colors shadow-lg shadow-red-200">삭제</button>
-              </div>
-           </div>
-        </div>
       )}
     </>
   );
