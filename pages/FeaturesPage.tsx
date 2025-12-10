@@ -19,7 +19,7 @@ export const FeaturesPage: React.FC = () => {
         {/* Hero Section */}
         <section className="pt-32 pb-24 px-6 max-w-7xl mx-auto text-center border-b border-slate-100">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-50 text-slate-500 font-bold text-xs mb-8 border border-slate-200">
-             Technical Deep Dive
+             기술 심층 분석 (Deep Dive)
           </div>
           <h1 className="fluid-h1 font-extrabold text-brand-black mb-8 leading-[1.1] text-balance keep-all break-keep">
             기술로 만든<br/>
@@ -31,15 +31,14 @@ export const FeaturesPage: React.FC = () => {
           </p>
         </section>
 
-        {/* Feature 1: Stochastic Variance Engine */}
+        {/* Feature 1: Stochastic Variance Engine (Deep Dive) */}
         <section className="py-24 md:py-32 bg-white" aria-labelledby="feature-1-title">
           <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 md:gap-16 items-center">
-            {/* Right Side: Visuals (Layered Logic + Result) */}
+            {/* Right Side: Visuals */}
             <div className="order-2 md:order-1 relative flex justify-center">
-               {/* Layer 1: Abstract Logic (Background) - Desktop Only */}
                <div className="absolute top-0 left-0 w-full h-full transform scale-90 -translate-x-8 -translate-y-8 opacity-40 blur-[1px] pointer-events-none hidden lg:block" aria-hidden="true">
                   <div className="bg-slate-50 p-8 rounded-[2.5rem] shadow-none border border-slate-200 overflow-hidden h-full">
-                      {/* Visual: Technical Analysis Data */}
+                      {/* Visual Background */}
                       <div className="space-y-6">
                          <div className="flex items-center gap-4 border-b border-slate-200 pb-4">
                             <div className="w-10 h-10 rounded-xl bg-slate-200"></div>
@@ -50,16 +49,11 @@ export const FeaturesPage: React.FC = () => {
                                <div className="h-3 bg-slate-100 w-20 rounded"></div>
                                <div className="h-3 bg-slate-200 w-10 rounded"></div>
                             </div>
-                            <div className="bg-white p-4 rounded-xl border border-slate-100 flex justify-between">
-                               <div className="h-3 bg-slate-100 w-24 rounded"></div>
-                               <div className="h-3 bg-slate-200 w-12 rounded"></div>
-                            </div>
                          </div>
                       </div>
                   </div>
                </div>
 
-               {/* Layer 2: Actual UI (Foreground) */}
                <figure className="relative z-10 transform transition-transform hover:scale-[1.02] duration-500 w-full max-w-md">
                   <div className="absolute -top-6 -right-6 z-20 bg-white border border-slate-100 shadow-xl px-4 py-2 rounded-lg animate-bounce hidden md:block">
                      <span className="text-xs font-bold text-brand-sage">Live Preview</span>
@@ -71,31 +65,33 @@ export const FeaturesPage: React.FC = () => {
             
             {/* Left Side: Description */}
             <div className="order-1 md:order-2 text-center md:text-left">
-              <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">Technology 01</div>
+              <div className="inline-block px-4 py-1.5 bg-brand-sage/10 text-brand-sage rounded-full text-xs font-bold mb-6 font-mono border border-brand-sage/20">핵심 기술 01</div>
               <h2 id="feature-1-title" className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all break-keep">
-                사람 냄새 더하기<br/>
-                (Human Touch)
+                확률적 변칙 엔진<br/>
+                (Stochastic Variance)
               </h2>
               <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
-                기계적인 느낌을 싹 뺐습니다. 때로는 짧게, 때로는 길게.<br/>
-                <strong className="text-brand-black">진짜 사람이 말하는 것처럼</strong> 자연스럽게 씁니다.
+                기존 LLM(거대언어모델)은 항상 '가장 확률 높은 단어'를 선택하도록 설계되어 있어 글이 뻔하고 지루합니다.
+                <br/><br/>
+                SEO-i는 이 과정에 의도적인 <strong>노이즈(Noise)와 변칙</strong>을 주입합니다. 
+                문장 길이를 불규칙하게 만들고, 가끔은 비문법적인 구어체를 섞어 '사람다움'을 구현합니다.
               </p>
               
               <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 text-left">
-                 <h3 className="text-sm font-bold text-brand-black mb-4">Core Mechanism</h3>
+                 <h3 className="text-sm font-bold text-brand-black mb-4">작동 원리 (Mechanism)</h3>
                  <ul className="space-y-4">
                    <li className="flex items-start gap-4">
                      <div className="w-6 h-6 bg-brand-sage rounded-full flex items-center justify-center text-white text-xs mt-0.5 shadow-md flex-shrink-0">1</div>
                      <div>
-                       <strong className="block text-sm text-slate-800 mb-1">문장 호흡 조절</strong>
-                       <span className="text-xs text-slate-500 keep-all leading-relaxed break-keep">단조로운 패턴을 깨고 짧고 긴 문장을 섞어서 씁니다.</span>
+                       <strong className="block text-sm text-slate-800 mb-1">문장 호흡 분석 (Sentence Breathing)</strong>
+                       <span className="text-xs text-slate-500 keep-all leading-relaxed break-keep">사용자의 기존 글에서 문장 길이의 표준편차를 계산하여, AI가 단문과 장문을 섞어 쓰도록 강제합니다.</span>
                      </div>
                    </li>
                    <li className="flex items-start gap-4">
                      <div className="w-6 h-6 bg-brand-sage rounded-full flex items-center justify-center text-white text-xs mt-0.5 shadow-md flex-shrink-0">2</div>
                      <div>
-                       <strong className="block text-sm text-slate-800 mb-1">의외성 한 스푼</strong>
-                       <span className="text-xs text-slate-500 keep-all leading-relaxed break-keep">뻔하지 않은 단어를 선택하여 글에 맛을 더합니다.</span>
+                       <strong className="block text-sm text-slate-800 mb-1">어휘 엔트로피 증가 (Lexical Entropy)</strong>
+                       <span className="text-xs text-slate-500 keep-all leading-relaxed break-keep">뻔한 접속사(그리고, 그래서) 대신 사용자가 자주 쓰는 독특한 연결어(솔직히, 결국)를 우선적으로 선택합니다.</span>
                      </div>
                    </li>
                  </ul>
@@ -110,19 +106,15 @@ export const FeaturesPage: React.FC = () => {
              {/* Part 1: Logic Explanation */}
              <div className="grid md:grid-cols-2 gap-12 md:gap-20 items-center mb-16 md:mb-20">
                <div className="text-center md:text-left">
-                 <div className="inline-block px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-6 font-mono border border-blue-200">Technology 02</div>
+                 <div className="inline-block px-4 py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-6 font-mono border border-blue-200">핵심 기술 02</div>
                  <h2 id="feature-2-title" className="fluid-h2 font-extrabold text-brand-black mb-6 leading-tight text-balance keep-all break-keep">
-                   My Episode<br/>
-                   (내 경험으로 시작하기)
+                   맥락 앵커링<br/>
+                   (Context Anchoring)
                  </h2>
                  <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
-                   "어제 겪은 일"만큼<br/>
-                   <strong className="text-blue-400">재미있는 시작은 없죠.</strong>
-                 </p>
-                 <p className="fluid-p text-slate-600 leading-relaxed mb-8 keep-all break-keep">
-                   "운동은 건강에 좋습니다" 같은 지루한 서론은 이제 그만.<br/>
-                   <strong>"어제 헬스장에서 있었던 일인데..."</strong> 처럼
-                   <strong className="text-brand-black">내가 겪은 이야기</strong>로 글을 시작하게 만듭니다.
+                   AI가 쓴 글이 붕 떠 보이는 이유는 '구체적인 경험'이 없기 때문입니다.
+                   SEO-i는 사용자가 입력한 짧은 에피소드(Anchor)를 글의 시작점에 강하게 고정하여,
+                   전체 글이 <strong>실제 경험담처럼</strong> 전개되도록 유도합니다.
                  </p>
                  
                  <div className="p-6 bg-white border-l-4 border-blue-500 rounded-r-2xl shadow-sm text-left mx-auto md:mx-0 max-w-lg">
@@ -159,7 +151,7 @@ export const FeaturesPage: React.FC = () => {
              {/* Part 2: Actual Implementation (Editor View) */}
              <div className="relative px-2 md:px-0">
                 <div className="absolute left-1/2 -translate-x-1/2 -top-4 md:-top-6 bg-blue-600 text-white px-4 md:px-6 py-1.5 md:py-2 rounded-full text-xs md:text-sm font-bold shadow-lg z-20 flex items-center gap-2 whitespace-nowrap">
-                   <span>▼</span> Applied in Editor
+                   <span>▼</span> 에디터 적용 화면
                 </div>
                 <div className="bg-slate-200 p-1 rounded-[1.7rem] shadow-inner mt-4 md:mt-0">
                    <HeroWorkspace />
@@ -172,24 +164,23 @@ export const FeaturesPage: React.FC = () => {
         <section className="py-24 md:py-32 bg-brand-black text-white" aria-labelledby="feature-3-title">
           <div className="max-w-7xl mx-auto px-6">
             <div className="text-center mb-16 md:mb-20">
-               <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">Technology 03</div>
+               <div className="inline-block px-4 py-1.5 bg-white/10 text-slate-300 rounded-full text-xs font-bold mb-6 font-mono border border-white/20">핵심 기술 03</div>
                <h2 id="feature-3-title" className="fluid-h2 font-extrabold mb-6 text-balance keep-all break-keep">
-                 One Writing, Multi Use<br/>(한 번 써서, 여러 곳에)
+                 원 소스 멀티 유즈<br/>(One Source Multi Use)
                </h2>
                <p className="text-slate-300 fluid-p max-w-2xl mx-auto leading-relaxed keep-all break-keep">
-                 블로그에 쓴 글, 인스타에 또 쓰기 귀찮으셨죠?<br/>
-                 버튼 한 번만 누르면, <strong className="text-white">인스타 감성, 링크드인 전문성</strong>에 맞춰<br/>
-                 AI가 알아서 싹- 바꿔드려요.
+                 블로그 글(Source)을 입력하면, 각 플랫폼의 문법에 맞춰 <strong>구조적으로 재설계(Re-architecting)</strong>합니다.
+                 단순 요약이 아니라, 플랫폼별 독자가 반응하는 훅(Hook)과 포맷으로 변환합니다.
                </p>
             </div>
             
             {/* Logic: Supported Platforms Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12 opacity-80 hover:opacity-100 transition-opacity">
                {[
-                  { icon: "📝", title: "Blog", desc: "SEO Structure", color: "bg-orange-500" },
-                  { icon: "📸", title: "Instagram", desc: "Visual Hook", color: "bg-pink-500" },
-                  { icon: "💼", title: "LinkedIn", desc: "Insight", color: "bg-blue-600" },
-                  { icon: "🎬", title: "YouTube", desc: "Script", color: "bg-red-600" }
+                  { icon: "📝", title: "Blog", desc: "SEO 최적화 구조", color: "bg-orange-500" },
+                  { icon: "📸", title: "Instagram", desc: "비주얼 훅 & 해시태그", color: "bg-pink-500" },
+                  { icon: "💼", title: "LinkedIn", desc: "전문성 & 인사이트", color: "bg-blue-600" },
+                  { icon: "🎬", title: "YouTube", desc: "구어체 대본", color: "bg-red-600" }
                ].map((item, idx) => (
                   <div key={idx} className="bg-white/5 backdrop-blur-sm border border-white/10 p-6 rounded-2xl flex flex-col items-center text-center group hover:bg-white/10 transition-colors">
                      <div className={`w-10 h-10 rounded-xl ${item.color} flex items-center justify-center text-xl mb-3 shadow-lg group-hover:scale-110 transition-transform`}>{item.icon}</div>
@@ -218,9 +209,9 @@ export const FeaturesPage: React.FC = () => {
         <section className="py-24 md:py-32 bg-slate-50 border-t border-slate-100" aria-labelledby="feature-4-title">
            <div className="max-w-7xl mx-auto px-6">
               <div className="text-center mb-16">
-                 <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold mb-6 font-mono border border-emerald-200">Technology 04</div>
+                 <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold mb-6 font-mono border border-emerald-200">핵심 기술 04</div>
                  <h2 id="feature-4-title" className="fluid-h2 font-extrabold text-brand-black mb-6">
-                    콘텐츠 하나로<br/>열매 맺기
+                    콘텐츠 기획소 (Planner)
                  </h2>
                  <p className="fluid-p text-slate-600 max-w-2xl mx-auto leading-relaxed keep-all">
                     단발성 글쓰기는 휘발됩니다. 
@@ -230,60 +221,6 @@ export const FeaturesPage: React.FC = () => {
               </div>
               <div className="mt-10">
                  <PlannerMockup />
-              </div>
-           </div>
-        </section>
-
-        {/* Workflow Summary */}
-        <section className="py-24 md:py-32 bg-white border-b border-slate-100">
-           <div className="max-w-5xl mx-auto px-6">
-              <h2 className="fluid-h2 font-extrabold text-brand-black mb-16 text-center text-balance keep-all break-keep">
-                 From Draft to Masterpiece: <span className="text-brand-sage whitespace-nowrap">The Workflow</span>
-              </h2>
-              
-              <div className="relative">
-                 {/* Connecting Line (Desktop) */}
-                 <div className="absolute top-1/2 left-0 w-full h-1 bg-gradient-to-r from-slate-100 via-brand-sage/30 to-slate-100 -z-10 hidden md:block rounded-full"></div>
-
-                 <div className="grid md:grid-cols-3 gap-12 md:gap-8">
-                    
-                    {/* Step 1 */}
-                    <article className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
-                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                          📥
-                       </div>
-                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 01</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-3">Capture & Archive</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed keep-all break-keep">
-                          평소에 쓰는 글, 보고서, 메모를 '지식 베이스'에 던져두세요. PDF, Word, URL 무엇이든 상관없습니다.
-                       </p>
-                    </article>
-
-                    {/* Step 2 */}
-                    <article className="bg-white p-8 rounded-3xl border border-brand-sage/30 shadow-xl text-center relative hover:-translate-y-2 transition-transform duration-300 group ring-4 ring-brand-sage/5">
-                       <div className="w-16 h-16 bg-brand-sage text-white rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-lg group-hover:rotate-12 transition-transform">
-                          🧠
-                       </div>
-                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-sage text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">Step 02</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-3">Decode DNA</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed keep-all break-keep">
-                          단 한번의 클릭으로 당신의 문체, 습관, 지식을 분석하여 '디지털 트윈' 프로필을 생성합니다.
-                       </p>
-                    </article>
-
-                    {/* Step 3 */}
-                    <article className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
-                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                          ✍️
-                       </div>
-                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 03</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-3">Generate & Edit</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed keep-all break-keep">
-                          주제만 입력하면 초안이 완성됩니다. 에디터에서 다듬고, 인스타/링크드인으로 즉시 변환하세요.
-                       </p>
-                    </article>
-
-                 </div>
               </div>
            </div>
         </section>

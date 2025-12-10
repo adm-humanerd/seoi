@@ -23,7 +23,7 @@ export const ContactPage: React.FC = () => {
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-black/5 text-brand-black font-bold text-xs mb-6">
               <span className="w-2 h-2 rounded-full bg-brand-sage animate-pulse"></span>
-              Enterprise Inquiry
+              엔터프라이즈 도입 문의
             </div>
             <h1 className="text-4xl md:text-5xl font-extrabold text-brand-black mb-6">
               SEO-i Enterprise 도입 문의

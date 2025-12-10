@@ -13,7 +13,7 @@ export const AboutPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-brand-sage/30 overflow-x-hidden">
       <Helmet>
-        <title>About Us | The God of Variance</title>
+        <title>About Us | SEO-i 이야기</title>
         <meta name="description" content="완벽함은 지루합니다. 우리는 AI의 질서 속에 로키(Loki)의 '매력적인 불완전함'을 주입합니다." />
       </Helmet>
 
@@ -243,7 +243,7 @@ export const AboutPage: React.FC = () => {
                        로키는 세 치 혀로 거인의 보물창고를 털어옵니다.
                     </p>
                     <p>
-                       세상을 움직이는 것은 사실(Fact)가 아닙니다.
+                       세상을 움직이는 것은 사실(Fact)이 아닙니다.
                        사람의 마음을 훔치는 것은 결국 <strong>매혹적인 이야기(Narrative)</strong>입니다.
                     </p>
                     <p>
@@ -291,7 +291,7 @@ export const AboutPage: React.FC = () => {
                        거대한 전쟁에서 승리하려면 전장을 꿰뚫어 보는 <strong>헤임달(Heimdall)</strong>의 눈이 필요합니다.
                     </p>
                     <p>
-                       SEO-i Content Planner는 당신의 콘텐츠가 어디로 흘러가야 할지 미리 내다봅니다.
+                       SEO-i 콘텐츠 기획소(Planner)는 당신의 콘텐츠가 어디로 흘러가야 할지 미리 내다봅니다.
                        하나의 씨앗(Mother Content)에서 시작해 인스타그램, 블로그, 유튜브로 뻗어 나가는 거대한 숲을 설계하세요.
                     </p>
                  </div>
