@@ -5,6 +5,21 @@ import { Extension } from '@tiptap/core';
 import Suggestion from '@tiptap/suggestion';
 import tippy from 'tippy.js';
 
+// Custom styles to override default Tippy dark theme
+const SLASH_THEME_STYLES = `
+  .tippy-box[data-theme~='slash-menu'] {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .tippy-box[data-theme~='slash-menu'] > .tippy-content {
+    padding: 0 !important;
+  }
+  .tippy-box[data-theme~='slash-menu'] > .tippy-arrow {
+    display: none !important;
+  }
+`;
+
 export const CommandList = forwardRef((props: any, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -38,37 +53,40 @@ export const CommandList = forwardRef((props: any, ref) => {
   }));
 
   return (
-    <div className="bg-white border border-slate-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] overflow-hidden min-w-[280px] p-1.5 text-sm animate-[slideIn_0.1s_ease-out]">
-      <div className="px-2 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">기본 블록</div>
-      {props.items.length ? (
-        props.items.map((item: any, index: number) => (
-          <button
-            key={index}
-            className={`w-full text-left px-3 py-2.5 flex items-center gap-3 rounded-lg transition-all duration-200 ${
-              index === selectedIndex 
-                ? 'bg-brand-sage/10 text-brand-black shadow-sm ring-1 ring-brand-sage/20' 
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-            onClick={() => selectItem(index)}
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            <div className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
-              index === selectedIndex 
-                ? 'bg-white text-brand-sage shadow-sm' 
-                : 'bg-slate-100 text-slate-500'
-            }`}>
-              {item.icon}
-            </div>
-            <div>
-              <div className="font-bold text-xs">{item.title}</div>
-              <div className={`text-[10px] ${index === selectedIndex ? 'text-brand-sage/80' : 'text-slate-400'}`}>{item.description}</div>
-            </div>
-          </button>
-        ))
-      ) : (
-        <div className="px-3 py-4 text-center text-slate-400 text-xs">결과 없음</div>
-      )}
-    </div>
+    <>
+      <style>{SLASH_THEME_STYLES}</style>
+      <div className="bg-white border border-slate-100 rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] overflow-hidden min-w-[280px] p-1.5 text-sm animate-[slideIn_0.1s_ease-out]">
+        <div className="px-2 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">기본 블록</div>
+        {props.items.length ? (
+          props.items.map((item: any, index: number) => (
+            <button
+              key={index}
+              className={`w-full text-left px-3 py-2.5 flex items-center gap-3 rounded-lg transition-all duration-200 ${
+                index === selectedIndex 
+                  ? 'bg-brand-sage/10 text-brand-black shadow-sm ring-1 ring-brand-sage/20' 
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+              onClick={() => selectItem(index)}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <div className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors ${
+                index === selectedIndex 
+                  ? 'bg-white text-brand-sage shadow-sm' 
+                  : 'bg-slate-100 text-slate-500'
+              }`}>
+                {item.icon}
+              </div>
+              <div>
+                <div className="font-bold text-xs">{item.title}</div>
+                <div className={`text-[10px] ${index === selectedIndex ? 'text-brand-sage/80' : 'text-slate-400'}`}>{item.description}</div>
+              </div>
+            </button>
+          ))
+        ) : (
+          <div className="px-3 py-4 text-center text-slate-400 text-xs">결과 없음</div>
+        )}
+      </div>
+    </>
   );
 });
 
@@ -93,7 +111,10 @@ export const renderItems = () => {
         interactive: true,
         trigger: 'manual',
         placement: 'bottom-start',
-        zIndex: 9999, // Ensure it's above other elements
+        zIndex: 9999,
+        theme: 'slash-menu', // Apply custom transparent theme
+        arrow: false,        // Disable default arrow
+        offset: [0, 8],      // Add slight spacing
       });
     },
     onUpdate(props: any) {
