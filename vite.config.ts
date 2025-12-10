@@ -1,7 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -29,8 +27,16 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
+      // rollupOptions에서 external 설정을 제거하여 모든 의존성을 번들링에 포함시킵니다.
       rollupOptions: {
-        external: ['pdfjs-dist']
+        output: {
+          manualChunks: {
+            // 번들 사이즈 최적화를 위해 벤더 청크 분리
+            vendor: ['react', 'react-dom', 'react-router-dom'],
+            tiptap: ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/core'],
+            supabase: ['@supabase/supabase-js']
+          }
+        }
       }
     }
   };
