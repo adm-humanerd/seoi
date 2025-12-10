@@ -44,6 +44,11 @@ async function generateWithGemini(model: string, prompt: string, apiKey: string)
     })
   });
 
+  if (!response.ok) {
+     const errorText = await response.text();
+     throw new Error(`Gemini API Error: ${response.status} - ${errorText}`);
+  }
+
   const data = await response.json();
   return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 }
@@ -130,7 +135,7 @@ serve(async (req) => {
   }
 
   try {
-    const { userId, userEmail, profile, outline, topic, experienceContext, isAceMode, sources } = await req.json();
+    const { userId, userEmail, profile, outline, topic, experienceContext, isAceMode, sources, apiKey } = await req.json();
     
     // NOTE: This function may take longer than the standard 60s limit depending on content length.
     // Ideally, this should be an async job, but for now we process and try to fit in the window.
@@ -138,9 +143,13 @@ serve(async (req) => {
 
     const supabaseAdmin = createClient(SUPABASE_URL ?? '', SUPABASE_SERVICE_ROLE_KEY ?? '');
     
-    // Validate API Key
-    const apiKeyToUse = GEMINI_API_KEY; 
-    if (!apiKeyToUse) throw new Error("Server GEMINI_API_KEY missing");
+    // Validate API Key - Use provided key if server key is missing (Local/Dev Fallback)
+    const apiKeyToUse = GEMINI_API_KEY || apiKey; 
+    
+    if (!apiKeyToUse) {
+       console.error("Missing Gemini API Key. Server env not set and client didn't provide one.");
+       throw new Error("Server GEMINI_API_KEY missing. Please configure Edge Function secrets.");
+    }
 
     console.log(`[Generate Long Form] Starting job for user ${userId} on topic: ${topic}`);
 
@@ -149,6 +158,7 @@ serve(async (req) => {
     let completedText = "";
     
     // 2. Generate Sections Loop
+    // Fallback to flash if pro not supported by key or if Ace mode off
     const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
 
     for (let i = 0; i < outline.length; i++) {
@@ -168,8 +178,20 @@ serve(async (req) => {
         Output only the body text for this section in Markdown.
       `;
       
-      const sectionContent = await generateWithGemini(model, prompt, apiKeyToUse);
-      completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
+      try {
+         const sectionContent = await generateWithGemini(model, prompt, apiKeyToUse);
+         completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
+      } catch (geminiError: any) {
+         console.error(`Section generation failed for ${item.title}:`, geminiError);
+         // Fallback to flash if Pro fails (e.g. 404 model not found)
+         if (model !== 'gemini-2.5-flash') {
+            console.log("Retrying with Gemini Flash...");
+            const sectionContent = await generateWithGemini('gemini-2.5-flash', prompt, apiKeyToUse);
+            completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
+         } else {
+            throw geminiError;
+         }
+      }
     }
 
     // 3. Generate Metadata
@@ -177,17 +199,17 @@ serve(async (req) => {
       Based on this content, generate JSON with title, intro, outro, summary.
       Content: ${completedText.substring(0, 5000)}...
     `;
-    const metaJsonStr = await generateWithGemini('gemini-2.5-flash', metaPrompt + "\nOutput JSON: {title, intro, outro, summary}", apiKeyToUse);
     let meta = { title: topic, intro: "", outro: "", summary: "" };
     try {
+       const metaJsonStr = await generateWithGemini('gemini-2.5-flash', metaPrompt + "\nOutput JSON: {title, intro, outro, summary}", apiKeyToUse);
        const cleanJson = metaJsonStr.replace(/```json|```/g, '');
        meta = JSON.parse(cleanJson);
     } catch (e) {
-       console.error("Meta parse fail", e);
+       console.error("Meta generation fail (non-fatal)", e);
     }
 
     // 4. Assemble Final HTML
-    let finalHtml = `<h1>${meta.title}</h1>`;
+    let finalHtml = `<h1>${meta.title || topic}</h1>`;
     if (meta.summary) finalHtml += `<blockquote><strong>📝 요약</strong><br/>${meta.summary}</blockquote>`;
     if (meta.intro) finalHtml += `<p>${meta.intro}</p><hr/>`;
     
@@ -215,7 +237,7 @@ serve(async (req) => {
 
     if (dbError) {
         console.error("DB Save Error:", dbError);
-        throw dbError;
+        throw new Error(`Database Error: ${dbError.message}`);
     }
 
     // 6. Send Email

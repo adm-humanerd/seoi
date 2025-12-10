@@ -124,29 +124,40 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         topic: state.topic,
         experienceContext: experienceInput,
         isAceMode: isAceMode,
-        sources: fullSources
+        sources: fullSources,
+        // Pass Client API Key for robustness if server env is missing
+        apiKey: process.env.API_KEY 
       };
 
       // Fire request to Edge Function
-      // We don't await the result to block UI, but we catch immediate network errors
-      fetch(`${apiBaseUrl}/v1/generate-long-form`, {
+      const res = await fetch(`${apiBaseUrl}/v1/generate-long-form`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      }).then(res => {
-         if (!res.ok) console.warn("Background job trigger warning:", res.statusText);
-      }).catch(err => {
-         console.error("Background job trigger failed:", err);
       });
+
+      if (!res.ok) {
+         // Try to read error message
+         let errorMessage = res.statusText;
+         try {
+            const errData = await res.json();
+            errorMessage = errData.error || errorMessage;
+         } catch (e) {
+            // ignore JSON parse error
+         }
+         console.warn("Background job trigger warning:", errorMessage);
+         notify('error', `작업 시작 실패: ${errorMessage}`);
+         return; // Don't advance state if failed
+      }
       
-      // Update UI immediately
+      // Update UI immediately on success
       setIsBackgroundJobStarted(true);
       setState(prev => ({ ...prev, step: 'GENERATING' }));
       notify('info', '백그라운드 생성이 시작되었습니다. 이메일로 알림을 드릴게요.');
 
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert("작업 시작 실패. 다시 시도해주세요.");
+      notify('error', `작업 시작 중 오류가 발생했습니다: ${e.message}`);
     } finally {
       setIsProcessing(false);
     }
@@ -259,10 +270,17 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               </button>
               <button 
                 onClick={handleStartBackgroundGeneration}
-                className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg flex flex-col items-center justify-center leading-tight transition-all active:scale-95"
+                disabled={isProcessing}
+                className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg flex flex-col items-center justify-center leading-tight transition-all active:scale-95 disabled:opacity-50"
               >
-                <span>백그라운드 생성 시작</span>
-                <span className="text-[10px] opacity-70 font-normal">화면을 이탈해도 작업이 계속됩니다</span>
+                {isProcessing ? (
+                   <span>작업 요청 중...</span>
+                ) : (
+                   <>
+                      <span>백그라운드 생성 시작</span>
+                      <span className="text-[10px] opacity-70 font-normal">화면을 이탈해도 작업이 계속됩니다</span>
+                   </>
+                )}
               </button>
             </div>
           </div>
