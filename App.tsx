@@ -493,7 +493,7 @@ function AppContent() {
                        location.pathname.startsWith('/blog');
 
   return (
-    <Router>
+    <>
       <ScrollToTop />
       <div className={`flex bg-brand-light ${isPublicPage ? 'min-h-screen' : 'h-screen overflow-hidden'}`}>
         {!isPublicPage && user && (
@@ -670,20 +670,22 @@ function AppContent() {
           <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} surveyType={activeSurveyType} />
         </div>
       </div>
-    </Router>
+    </>
   );
 }
 
 export default function App() {
   return (
-    <AuthProvider>
-      <SubscriptionProvider>
-        <NotificationProvider>
-          <ConfirmProvider>
-            <AppContent />
-          </ConfirmProvider>
-        </NotificationProvider>
-      </SubscriptionProvider>
-    </AuthProvider>
+    <Router>
+      <AuthProvider>
+        <SubscriptionProvider>
+          <NotificationProvider>
+            <ConfirmProvider>
+              <AppContent />
+            </ConfirmProvider>
+          </NotificationProvider>
+        </SubscriptionProvider>
+      </AuthProvider>
+    </Router>
   );
 }
