@@ -62,11 +62,11 @@ const TYPE_ICONS: Record<string, string> = {
 };
 
 const EXPANSION_OPTIONS = [
-  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸' },
-  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼' },
-  { id: ContentType.X_THREAD, label: 'X / Twitter', icon: '🐦' },
+  { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸' },
+  { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼' },
+  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🐦' },
   { id: ContentType.THREADS, label: 'Threads', icon: '🌀' },
-  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts / Reels', icon: '📱' },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱' },
 ];
 
 const PLATFORM_LIMITS: Record<string, number> = {
@@ -90,7 +90,7 @@ const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profi
 
     return (
       <div className={`text-[10px] font-mono font-bold px-3 py-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
-        {charCount} / {limit}
+        {charCount} / {limit}자
       </div>
     );
   };
@@ -775,8 +775,8 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
          }
       `}>
          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="font-bold text-sm text-slate-500 uppercase tracking-wider">Campaigns</h2>
-            <button onClick={() => setActiveCampaignId(null)} className="text-xs font-bold text-brand-sage hover:underline">+ New</button>
+            <h2 className="font-bold text-sm text-slate-500 uppercase tracking-wider">나의 기획</h2>
+            <button onClick={() => setActiveCampaignId(null)} className="text-xs font-bold text-brand-sage hover:underline">+ 새 기획</button>
          </div>
          
          <div className="flex-1 overflow-y-auto p-2 space-y-1">
@@ -794,13 +794,13 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
          {activeCampaignId && (
             <div className="h-2/3 border-t border-slate-200 flex flex-col bg-white">
                <div className="p-3 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider flex justify-between items-center">
-                  <span>Content Tree</span>
+                  <span>콘텐츠 구성도</span>
                   <div className="flex gap-2">
                      <button 
                         onClick={handleExport}
                         disabled={isExporting}
                         className="text-brand-sage hover:text-brand-black" 
-                        title="Export Campaign"
+                        title="전체 내보내기"
                      >
                         {isExporting ? (
                            <span className="w-3 h-3 border-2 border-brand-sage border-t-transparent rounded-full animate-spin inline-block"></span>
@@ -851,7 +851,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                   ))}
                   {nodes.length === 0 && (
                      <div className="p-4 text-center text-xs text-slate-400">
-                        No content yet. Start writing!
+                        아직 구성된 콘텐츠가 없습니다.
                      </div>
                   )}
                </div>
@@ -915,7 +915,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                         disabled={isSaving}
                         className="px-3 py-1.5 md:px-4 md:py-2 bg-brand-black text-white text-xs font-bold rounded-full hover:bg-slate-800 transition-all shadow-md active:scale-95 disabled:opacity-50 whitespace-nowrap"
                      >
-                        {isSaving ? '저장 중...' : '저장하기'}
+                        {isSaving ? '저장 중...' : '저장'}
                      </button>
                      <button 
                         onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}
@@ -943,7 +943,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                               disabled={isGenerating}
                               className="w-full py-2.5 bg-brand-sage text-brand-black font-bold rounded-lg hover:bg-white border border-transparent hover:border-brand-sage transition-all shadow-md text-xs flex items-center justify-center gap-2"
                            >
-                              {isGenerating ? '성장 중...' : '지식 기반 초안 생성하기'}
+                              {isGenerating ? '성장 중...' : '지식 베이스로 초안 생성'}
                            </button>
                         </div>
                      </div>
@@ -962,7 +962,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                      ✨
                   </div>
                   <h1 className="text-2xl font-extrabold text-brand-black mb-2">무엇을 기획해볼까요?</h1>
-                  <p className="text-slate-500 mb-8">주제를 입력하면 바로 글쓰기를 시작할 수 있습니다.</p>
+                  <p className="text-slate-500 mb-8">주제를 입력하면 마더 콘텐츠 작성을 시작합니다.</p>
                   
                   <div className="relative group">
                      <input 
@@ -978,7 +978,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                         disabled={!quickTopic.trim()}
                         className="absolute right-2 top-2 bottom-2 px-6 bg-brand-black text-white rounded-full font-bold hover:bg-slate-800 transition-all disabled:opacity-50"
                      >
-                        Start
+                        기획 시작
                      </button>
                   </div>
                </div>
@@ -1004,8 +1004,8 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       `}>
          <div className="p-5 border-b border-slate-100 flex justify-between items-center">
             <div>
-               <h3 className="font-bold text-sm text-brand-black">Tools & Schedule</h3>
-               <p className="text-xs text-slate-500 mt-1">확장하고 일정을 관리하세요.</p>
+               <h3 className="font-bold text-sm text-brand-black">설정 및 도구</h3>
+               <p className="text-xs text-slate-500 mt-1">채널을 확장하고 일정을 관리하세요.</p>
             </div>
             {isMobile && (
                <button onClick={() => setIsRightPanelOpen(false)} className="text-slate-400">✕</button>
@@ -1017,7 +1017,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
             {/* 1. Schedule */}
             {activeNode && (
                <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Publishing Schedule</div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">발행 일정</div>
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                      <div className="flex items-center gap-2 mb-2 text-sm text-slate-700 font-medium">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -1035,7 +1035,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
             {/* 2. Expansion */}
             <div>
-               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Target Channels</div>
+               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">채널 확장 (OSMU)</div>
                <div className="grid grid-cols-1 gap-2">
                   {EXPANSION_OPTIONS.map(opt => (
                      <button 
@@ -1047,7 +1047,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                         <span className="text-xl bg-white p-1 rounded-lg shadow-sm group-hover:scale-110 transition-transform">{opt.icon}</span>
                         <div className="flex-1">
                            <div className="font-bold text-sm text-brand-black">{opt.label}</div>
-                           <div className="text-[10px] text-slate-400">Auto-transform</div>
+                           <div className="text-[10px] text-slate-400">자동 변환</div>
                         </div>
                         <svg className="w-4 h-4 text-slate-300 group-hover:text-brand-sage -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
                      </button>
