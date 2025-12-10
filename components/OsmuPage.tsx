@@ -1,4 +1,6 @@
 
+
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -345,7 +347,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                         <span className="text-xs font-normal text-slate-500">• 나</span>
                     </div>
                     <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
-                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                        <span>전체 공개</span>
                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
@@ -409,6 +411,36 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
               <div className="text-[10px] text-slate-400 mt-2 uppercase">2시간 전</div>
               {renderCharacterCount()}
            </div>
+        </div>
+      );
+    }
+
+    // 4. X (TWITTER) SKIN
+    if (targetType === ContentType.X_TWITTER) {
+      return (
+        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
+          <div className="p-4">
+             <div className="flex gap-3">
+                <div className="flex flex-col items-center">
+                   <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 overflow-hidden">
+                      {profileInitials}
+                   </div>
+                </div>
+                <div className="flex-1 min-w-0">
+                   <div className="flex items-center gap-1 mb-0.5">
+                      <span className="font-bold text-slate-900 text-sm">{activeProfile?.name || 'Name'}</span>
+                      <span className="text-slate-500 text-sm">@username</span>
+                      <span className="text-slate-500 text-sm">· 1m</span>
+                   </div>
+                   <div className="text-slate-900 leading-normal">
+                      {children}
+                   </div>
+                </div>
+             </div>
+          </div>
+          <div className="border-t border-slate-100">
+             {renderCharacterCount()}
+          </div>
         </div>
       );
     }

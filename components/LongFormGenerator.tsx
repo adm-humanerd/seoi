@@ -1,4 +1,6 @@
 
+
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -764,4 +766,64 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                     <p className="text-xs text-slate-500 mb-4">
                        내용을 수정하고 저장해보세요.<br/>
                        '/'를 누르면 이미지를 넣거나 서식을 바꿀 수 있어요.
-                    </
+                    </p>
+                    <div className="space-y-2">
+                       <button onClick={handleSaveAndEdit} className="w-full py-2 bg-brand-black text-white text-xs font-bold rounded-lg hover:bg-slate-800 transition-colors">
+                          저장 및 발행
+                       </button>
+                       <div className="flex gap-2">
+                          {OSMU_OPTIONS.slice(0, 2).map(opt => (
+                             <button 
+                                key={opt.id}
+                                onClick={() => handleOsmu(opt.id)}
+                                className="flex-1 py-2 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors"
+                             >
+                                {opt.label} 변환
+                             </button>
+                          ))}
+                       </div>
+                    </div>
+                 </div>
+                 
+                 <button onClick={handleNavigateToHistory} className="w-full text-xs text-slate-400 font-bold hover:text-brand-black transition-colors text-center">
+                    히스토리로 이동
+                 </button>
+              </div>
+           </div>
+        )}
+
+        {/* Success Modal */}
+        {showSaveModal && (
+           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowSaveModal(false)}></div>
+              <div className="relative bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full text-center animate-[scaleIn_0.3s_ease-out]">
+                 <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                    🎉
+                 </div>
+                 <h3 className="text-xl font-extrabold text-brand-black mb-2">저장 완료!</h3>
+                 <p className="text-slate-500 mb-6 text-sm">
+                    글이 성공적으로 저장되었습니다.<br/>
+                    이제 다른 플랫폼용으로 변환해보세요.
+                 </p>
+                 <div className="flex flex-col gap-2">
+                    <button 
+                       onClick={() => navigate('/app/osmu', { state: { sourceContent: editor?.getText(), targetType: ContentType.INSTAGRAM } })}
+                       className="w-full py-3 bg-brand-sage text-brand-black font-bold rounded-xl hover:bg-white border border-transparent hover:border-brand-sage transition-all shadow-sm flex items-center justify-center gap-2"
+                    >
+                       <span>인스타그램 변환</span>
+                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                    <button 
+                       onClick={() => navigate('/app/history')}
+                       className="w-full py-3 text-slate-500 font-bold hover:bg-slate-50 rounded-xl transition-colors text-sm"
+                    >
+                       히스토리 확인
+                    </button>
+                 </div>
+              </div>
+           </div>
+        )}
+      </div>
+    </div>
+  );
+};
