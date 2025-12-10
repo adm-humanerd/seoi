@@ -1,3 +1,4 @@
+
 import { supabase } from './supabaseClient.ts';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, FeedbackEntry, WebhookConfig, ApiKey, WebhookLog, Campaign, ContentNode } from '../types.ts';
 import { hashApiKey } from '../utils/secureStorage.ts';
@@ -9,7 +10,9 @@ const dbConfig = {
   hasDeepAnalysis: true,   // profiles.deep_analysis 지원 여부
   
   // Data Type Capability
-  useIsoDate: true,        // Default to TRUE to fix Postgres timestamp 22008 error (milliseconds -> ISO String)
+  // [FIX] Default to FALSE to match DB schema (BigInt/Number) immediately.
+  // This prevents the "22P02" error on the first attempt.
+  useIsoDate: false,       
   
   // State
   isInitialized: false
@@ -89,6 +92,9 @@ create policy "Users can manage own content nodes" on public.content_nodes
       and campaigns.user_id = auth.uid()
     )
   );
+
+-- 4. Schema Cache Reload (Critical for recognizing new columns immediately)
+NOTIFY pgrst, 'reload schema';
 `;
 
 // --- Helper: Payload Sanitizer ---
@@ -102,16 +108,20 @@ const sanitizePayload = (table: string, payload: any) => {
     delete cleanPayload.deep_analysis;
   }
 
-  const dateFields = ['created_at', 'updated_at', 'analyzed_at', 'date_added', 'last_modified', 'last_triggered_at', 'last_used_at'];
+  // [FIX] Added 'scheduled_date' to ensure it gets converted to a number
+  const dateFields = ['created_at', 'updated_at', 'analyzed_at', 'date_added', 'last_modified', 'last_triggered_at', 'last_used_at', 'scheduled_date'];
   
   dateFields.forEach(field => {
     if (cleanPayload[field] !== undefined && cleanPayload[field] !== null) {
       if (dbConfig.useIsoDate) {
+        // Convert Number -> ISO String
         if (typeof cleanPayload[field] === 'number') {
           cleanPayload[field] = new Date(cleanPayload[field]).toISOString();
         }
       } else {
-        if (typeof cleanPayload[field] === 'string') {
+        // Convert String/Date -> Number (Timestamp)
+        // This fixes the 22P02 error by ensuring BigInt compatibility
+        if (typeof cleanPayload[field] === 'string' || cleanPayload[field] instanceof Date) {
           cleanPayload[field] = new Date(cleanPayload[field]).getTime();
         }
       }
@@ -165,7 +175,18 @@ const performDbOperation = async (
 
     } catch (error: any) {
       attempts++;
-      console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
+      
+      const isRetryableSchemaError = 
+        error.code === '42703' || // Column missing
+        error.code === 'PGRST204' || // Column not found (PostgREST)
+        error.code === '22008' || // Date/time field value out of range
+        error.code === '22P02';   // Invalid input syntax (Type mismatch)
+
+      if (isRetryableSchemaError) {
+         console.warn(`[Auto-Fix] DB Schema mismatch detected (${attempts}/${maxAttempts}). Adjusting config and retrying...`);
+      } else {
+         console.warn(`DB Operation Failed (${attempts}/${maxAttempts}): ${error.code} - ${error.message}`);
+      }
 
       // Exponential Backoff: Wait before retrying (1s, 2s, 4s)
       if (attempts < maxAttempts) {
@@ -184,7 +205,7 @@ const performDbOperation = async (
       let configChanged = false;
 
       // 1. Column Missing
-      if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist')) {
+      if (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('does not exist') || error.message?.includes('Could not find the')) {
         if (table === 'history' && error.message?.includes('profile_id')) {
           dbConfig.hasProfileId = false;
           configChanged = true;
@@ -193,15 +214,22 @@ const performDbOperation = async (
           dbConfig.hasDeepAnalysis = false;
           configChanged = true;
         }
+        // Planner Schema Check
+        if (table === 'content_nodes' && (error.message?.includes('order_index') || error.message?.includes('scheduled_date'))) {
+             console.warn("%c⚠️ [Planner Schema Outdated] Missing columns. Run SQL below.", "color: #ff4b4b; font-weight: bold;");
+             console.log(MISSING_PLANNER_TABLE_SQL);
+        }
       }
 
       // 2. Type Mismatch (Timestamp issues)
+      // 22008: overflow, 22P02: invalid syntax (string for bigint)
       if (error.code === '22008' || error.message?.includes('date/time field value out of range')) {
         if (!dbConfig.useIsoDate) {
            dbConfig.useIsoDate = true;
            configChanged = true;
         }
       } else if (error.code === '22P02' || error.message?.includes('invalid input syntax')) {
+        // Toggle the date format setting
         dbConfig.useIsoDate = !dbConfig.useIsoDate;
         configChanged = true;
       }
@@ -873,15 +901,24 @@ export const fetchContentNodes = async (campaignId: string): Promise<ContentNode
 
 export const createContentNode = async (node: Omit<ContentNode, 'id'>): Promise<ContentNode> => {
   // Get current max index to append to the end
-  const { data: maxOrderData } = await supabase
-    .from('content_nodes')
-    .select('order_index')
-    .eq('campaign_id', node.campaignId)
-    .order('order_index', { ascending: false })
-    .limit(1)
-    .single();
-    
-  const nextOrderIndex = (maxOrderData?.order_index ?? -1) + 1;
+  let nextOrderIndex = 0;
+  
+  try {
+    const { data: maxOrderData, error } = await supabase
+      .from('content_nodes')
+      .select('order_index')
+      .eq('campaign_id', node.campaignId)
+      .order('order_index', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+      
+    if (!error && maxOrderData) {
+      nextOrderIndex = (maxOrderData.order_index ?? -1) + 1;
+    }
+  } catch (e) {
+    // Suppress error if column missing, let insert fail naturally to trigger schema repair log
+    console.warn("Could not fetch max order index, defaulting to 0");
+  }
 
   const payload = {
     campaign_id: node.campaignId,
