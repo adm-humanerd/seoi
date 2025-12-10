@@ -35,7 +35,7 @@ interface ContentGeneratorProps {
   initialTopic?: string; 
   onLearnStyle: (content: string, topic: string, profileId: string) => Promise<boolean>;
   isMobile?: boolean;
-  showGuidance?: boolean; // Added Prop
+  showGuidance?: boolean; 
 }
 
 const ICONS = {
@@ -490,9 +490,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg border border-slate-200 mb-6">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-brand-sage"><path d="M20.2 7.8l-7.7 7.7a3.4 3.4 0 01-4.9-4.9l7.7-7.7a5.4 5.4 0 017.7 7.7l-7.7 7.7a7.4 7.4 0 01-10.5-10.5L12 3"/></svg>
         </div>
-        <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요합니다</h2>
+        <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요해요</h2>
         <p className="text-slate-500 max-w-md mb-8 leading-relaxed">
-          AI가 당신의 문체와 패턴을 학습해야 글을 쓸 수 있습니다.<br/>
+          AI가 회원님의 문체와 패턴을 학습해야 글을 쓸 수 있습니다.<br/>
           지식 베이스에 데이터를 추가하고 분석을 실행해주세요.
         </p>
         <Link to="/app/style" className="px-8 py-4 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-1 flex items-center gap-2">
@@ -660,7 +660,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                 {profile ? `${profile.name}님, 안녕하세요` : '페르소나를 선택해주세요'}
              </h2>
              <p className="text-slate-500 text-lg">
-                무엇을 쓰고 싶으신가요?
+                어떤 이야기를 하고 싶으신가요?
              </p>
           </div>
 
@@ -742,7 +742,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    onFocus={() => setIsFocused(true)}
                    onBlur={() => !topic && setIsFocused(false)}
                    onKeyDown={handleKeyDown}
-                   placeholder="주제를 입력하세요..."
+                   placeholder="예: 퍼스널 브랜딩을 위한 글쓰기 전략 5가지"
                    className="w-full bg-transparent border-none outline-none text-xl md:text-2xl font-bold text-brand-black placeholder:text-slate-200 resize-none overflow-hidden p-4 min-h-[120px] leading-relaxed pb-12"
                    rows={1}
                 />

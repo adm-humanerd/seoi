@@ -1,5 +1,4 @@
 
-
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -147,11 +146,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             
             {/* 1. Identity Passport (Who am I?) */}
             <section className="animate-[slideIn_0.4s_ease-out]">
-               {/* 
-                  Fix for Mobile Dropdown Clipping:
-                  - Changed 'overflow-hidden' to 'overflow-visible' on mobile so the dropdown can spill out.
-                  - Added 'z-20' on mobile to ensure the card (and its dropdown) stacks above subsequent sections.
-               */}
                <div className={`bg-white/80 backdrop-blur-md border border-slate-100 rounded-[1.5rem] flex flex-col md:flex-row items-center md:items-start shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] relative group ${isMobile ? 'overflow-visible p-5 gap-4 z-20' : 'overflow-hidden p-6 gap-6 hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.08)] transition-all duration-500'}`}>
                   
                   {/* Mobile: Compact Header with Profile Switcher */}
@@ -168,7 +162,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                     Active Persona
                                  </div>
                                  <h2 className="text-xl font-extrabold text-brand-black truncate max-w-[150px] flex items-center gap-2">
-                                    {activeProfile ? activeProfile.name : "Select Profile"}
+                                    {activeProfile ? activeProfile.name : "프로필 선택"}
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`text-slate-400 transition-transform ${showMobileProfileSwitcher ? 'rotate-180' : ''}`}><polyline points="6 9 12 15 18 9"/></svg>
                                  </h2>
                               </div>
@@ -230,7 +224,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                            </div>
                         ) : (
                            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
-                              <p className="text-xs text-slate-400">프로필을 선택해주세요.</p>
+                              <p className="text-xs text-slate-400">페르소나를 먼저 선택해주세요.</p>
                            </div>
                         )}
                         
@@ -268,7 +262,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                     Current Persona
                                  </div>
                                  <h2 className="text-2xl lg:text-3xl font-extrabold text-brand-black truncate tracking-tight">
-                                    {activeProfile ? activeProfile.name : "페르소나를 선택하세요"}
+                                    {activeProfile ? `${activeProfile.name}님, 오늘은 어떤 글을 써볼까요?` : "페르소나를 선택하세요"}
                                  </h2>
                               </div>
                               
@@ -285,7 +279,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                     </>
                                  ) : (
                                     <Link to="/app/style" className="px-5 py-2.5 bg-brand-black text-white rounded-full text-xs font-bold animate-pulse">
-                                       + 첫 페르소나 생성하기
+                                       + 첫 페르소나 만들기
                                     </Link>
                                  )}
                               </div>
@@ -297,7 +291,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                     <span className="text-[9px] font-bold text-slate-400 uppercase">Analysis Summary</span>
                                  </div>
                                  <p className="text-sm text-slate-600 font-serif italic leading-relaxed line-clamp-3">
-                                    "{activeProfile.analysisRaw || "아직 분석되지 않은 프로필입니다. 스타일 DNA를 분석하여 나만의 문체를 완성하세요."}"
+                                    "{activeProfile.analysisRaw || "아직 문체 분석이 안 됐어요. 스타일 DNA를 분석하면 나만의 문체로 글을 쓸 수 있습니다."}"
                                  </p>
                               </div>
                            ) : (
@@ -346,8 +340,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      {filteredSources.length === 0 && (
                         <div className={`flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-100 rounded-2xl ${isMobile ? 'w-full' : ''}`}>
                            <div className="text-2xl mb-2">📂</div>
-                           <p className="text-xs text-slate-400 font-medium">아직 등록된 지식이 없습니다.</p>
-                           <Link to="/app/sources" className="mt-2 text-xs font-bold text-brand-sage hover:underline">소스 추가하기</Link>
+                           <p className="text-xs text-slate-400 font-medium">아직 등록된 지식이 없어요.</p>
+                           <Link to="/app/sources" className="mt-2 text-xs font-bold text-brand-sage hover:underline">소스 추가하러 가기</Link>
                         </div>
                      )}
                   </div>
@@ -383,8 +377,8 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      {filteredHistory.length === 0 && (
                         <div className={`flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-slate-100 rounded-2xl ${isMobile ? 'w-full' : ''}`}>
                            <div className="text-2xl mb-2">✍️</div>
-                           <p className="text-xs text-slate-400 font-medium">작성된 글이 없습니다.</p>
-                           <Link to="/app/generate" className="mt-2 text-xs font-bold text-brand-black hover:underline">첫 글 쓰러가기</Link>
+                           <p className="text-xs text-slate-400 font-medium">아직 작성된 글이 없어요.</p>
+                           <Link to="/app/generate" className="mt-2 text-xs font-bold text-brand-black hover:underline">첫 글 써보기</Link>
                         </div>
                      )}
                   </div>

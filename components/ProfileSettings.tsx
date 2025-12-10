@@ -475,12 +475,12 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                        <hr className="border-slate-100" />
                        
                        <div className="pt-2">
-                          <h3 className="text-xs font-bold text-red-500 uppercase mb-2">위험 구역 (Danger Zone)</h3>
+                          <h3 className="text-xs font-bold text-red-500 uppercase mb-2">데이터 초기화 (Danger Zone)</h3>
                           <button 
                             onClick={handleClearData}
                             className="w-full py-2 border border-red-200 text-red-600 bg-red-50 rounded-lg text-xs font-bold hover:bg-red-100 transition-colors"
                           >
-                            앱 데이터 전체 초기화
+                            앱 데이터를 모두 지우고 초기화
                           </button>
                        </div>
                     </div>

@@ -16,7 +16,7 @@ interface KnowledgeBaseProps {
   viewMode?: 'widget' | 'full'; 
   activeProfileId?: string | null; 
   isMobile?: boolean;
-  showGuidance?: boolean; // New prop for dynamic onboarding
+  showGuidance?: boolean; 
 }
 
 type InputTab = 'FILE' | 'TEXT';
@@ -163,7 +163,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
   const checkStorageLimit = (newSize: number) => {
     if (storageUsage + newSize > storageLimit) {
-      setErrorMessage(`저장 용량이 부족합니다. (${(storageLimit / (1024*1024)).toFixed(0)}MB 제한)`);
+      // Toss UX: "저장 용량이 부족합니다" 대신 구체적인 상황 설명
+      setErrorMessage(`용량을 모두 사용했어요. (${(storageLimit / (1024*1024)).toFixed(0)}MB 제한)`);
       return false;
     }
     return true;
@@ -212,7 +213,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     if (fileArray.length === 0) return;
 
     if (isStorageFull) {
-       setErrorMessage(`저장 용량이 가득 찼습니다. 소스를 삭제하거나 플랜을 업그레이드하세요.`);
+       setErrorMessage(`저장 공간이 꽉 찼어요. 기존 파일을 정리하거나 플랜을 업그레이드해주세요.`);
        return;
     }
 
@@ -231,7 +232,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     });
 
     if (oversizedFiles.length > 0 && validFiles.length === 0) {
-       setErrorMessage(`${oversizedFiles.length}개 파일 용량 초과 (10MB 제한): ${oversizedFiles.join(', ')}`);
+       setErrorMessage(`${oversizedFiles.length}개 파일이 너무 커요 (10MB 제한): ${oversizedFiles.join(', ')}`);
        if (fileInputRef.current) fileInputRef.current.value = '';
        return;
     }
@@ -241,7 +242,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
     for (let i = 0; i < validFiles.length; i += CONCURRENCY) {
       const chunk = validFiles.slice(i, i + CONCURRENCY);
-      setProcessingStatus(`파일 처리 중 (${processedCount + 1}~${Math.min(processedCount + chunk.length, validFiles.length)}/${validFiles.length})...`);
+      setProcessingStatus(`파일을 분석하고 있어요 (${processedCount + 1}~${Math.min(processedCount + chunk.length, validFiles.length)}/${validFiles.length})...`);
       
       await Promise.all(chunk.map(async (file) => {
         try {
@@ -264,7 +265,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
           });
         } catch (error: any) {
              if (error.message === "STORAGE_LIMIT_EXCEEDED") {
-                setErrorMessage("저장 용량이 부족하여 일부 파일이 스킵되었습니다.");
+                setErrorMessage("용량이 부족해 일부 파일은 저장하지 못했어요.");
              } else {
                 failedFiles.push(file.name);
              }
@@ -277,8 +278,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     if (fileInputRef.current) fileInputRef.current.value = '';
     
     let msg = "";
-    if (oversizedFiles.length > 0) msg += `용량 초과(10MB): ${oversizedFiles.join(', ')}. `;
-    if (failedFiles.length > 0) msg += `처리 실패: ${failedFiles.join(', ')}`;
+    if (oversizedFiles.length > 0) msg += `너무 큰 파일(10MB↑): ${oversizedFiles.join(', ')}. `;
+    if (failedFiles.length > 0) msg += `실패한 파일: ${failedFiles.join(', ')}`;
     
     if (msg) setErrorMessage(msg.trim());
     if (isMobile) setShowMobileInput(false);
@@ -319,7 +320,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             onClick={() => setActiveTab('TEXT')}
             className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeTab === 'TEXT' ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
           >
-            텍스트 입력
+            텍스트 직접 입력
           </button>
         </div>
 
@@ -353,7 +354,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                          </svg>
                       </div>
                       <p className="text-sm font-bold text-brand-black animate-pulse">{processingStatus}</p>
-                      <p className="text-[10px] text-slate-400 mt-1">AI가 문서를 분석하고 있습니다...</p>
+                      <p className="text-[10px] text-slate-400 mt-1">잠시만 기다려주세요...</p>
                    </div>
                 )}
 
@@ -368,10 +369,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <div className="text-center">
                     <p className={`text-sm font-bold transition-colors ${isStorageFull ? 'text-red-600' : 'text-slate-700 group-hover:text-brand-black'}`}>
-                      {isStorageFull ? '저장 용량 가득 참' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}
+                      {isStorageFull ? '저장 공간이 가득 찼어요' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}
                     </p>
                     <p className={`text-[10px] mt-1 ${isStorageFull ? 'text-red-400' : 'text-slate-400'}`}>
-                      {isStorageFull ? '파일을 추가하려면 플랜을 업그레이드하세요.' : 'PDF, Word, PPT, JSON, 이미지 (Max 10MB)'}
+                      {isStorageFull ? '더 많은 파일을 올리려면 플랜을 업그레이드하세요.' : 'PDF, Word, PPT, 이미지 등 (최대 10MB)'}
                     </p>
                   </div>
                 </div>
@@ -400,7 +401,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   {isStorageFull && !editingId && (
                     <div className="absolute inset-0 flex items-center justify-center bg-white/50 backdrop-blur-[1px] rounded-xl">
                        <Link to="/pricing" className="text-xs font-bold text-red-500 bg-white border border-red-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-red-50">
-                          용량 부족! 업그레이드하기 →
+                          용량이 부족해요! 업그레이드하기 →
                        </Link>
                     </div>
                   )}
@@ -486,7 +487,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
                 <div className="text-center sm:text-left">
-                  <h4 className="text-sm font-bold text-red-800">저장 공간이 가득 찼습니다!</h4>
+                  <h4 className="text-sm font-bold text-red-800">저장 공간이 가득 찼어요!</h4>
                   <p className="text-xs text-red-600 mt-0.5">더 많은 지식을 학습시키려면 플랜을 업그레이드하세요.</p>
                 </div>
               </div>
@@ -630,10 +631,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       </div>
                       <div className="text-center">
                          <p className="text-sm font-bold text-slate-600 mb-1">
-                            {category === 'STYLE' ? '스타일 소스가 없습니다.' : '지식 소스가 없습니다.'}
+                            {category === 'STYLE' ? '아직 학습한 문체가 없어요.' : '참고할 지식 소스가 없어요.'}
                          </p>
                          <p className="text-xs text-slate-400">
-                            {category === 'STYLE' ? '나의 문체를 학습시킬 글을 추가해보세요.' : '글감으로 사용할 자료를 추가해보세요.'}
+                            {category === 'STYLE' ? '평소에 쓰신 글을 추가하면 AI가 문체를 배울 수 있어요.' : '글감으로 사용할 자료(PDF, URL)를 추가해보세요.'}
                          </p>
                       </div>
                   </div>
@@ -660,7 +661,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out] mb-0 sm:mb-0">
                <div className="flex justify-between items-center mb-6">
                   <h3 className="text-lg font-bold text-brand-black flex items-center gap-2">
-                     {editingId ? '소스 수정' : '소스 추가'}
+                     {editingId ? '소스 수정' : '새 소스 추가'}
                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'}`}>
                         {category}
                      </span>
@@ -691,8 +692,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
               <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center text-red-500 mb-4 mx-auto">
                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </div>
-              <h3 className="font-bold text-lg text-center mb-2">소스 삭제</h3>
-              <p className="text-sm text-slate-600 text-center mb-6">선택한 소스를 삭제하시겠습니까?<br/>이 작업은 되돌릴 수 없습니다.</p>
+              <h3 className="font-bold text-lg text-center mb-2">정말 삭제하시겠어요?</h3>
+              <p className="text-sm text-slate-600 text-center mb-6">선택한 소스가 영구적으로 삭제됩니다.<br/>이 작업은 되돌릴 수 없어요.</p>
               <div className="flex gap-3">
                  <button onClick={cancelDelete} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600 transition-colors">취소</button>
                  <button onClick={confirmDelete} className="flex-1 py-2.5 bg-brand-red text-white rounded-lg text-sm font-bold hover:bg-red-600 transition-colors shadow-lg shadow-red-200">삭제</button>
