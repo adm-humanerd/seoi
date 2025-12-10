@@ -45,6 +45,16 @@ interface ContentPlannerPageProps {
   onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string, isAceMode?: boolean, onProgress?: (step: string) => void) => Promise<boolean>;
 }
 
+const EXPANSION_OPTIONS = [
+  { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸' },
+  { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼' },
+  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🐦' },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀' },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱' },
+  { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬' },
+  { id: ContentType.EMAIL, label: '뉴스레터', icon: '✉️' },
+];
+
 export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ 
   activeProfile, 
   sources,
@@ -63,6 +73,11 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
   const [newCampaignGoal, setNewCampaignGoal] = useState('');
   const [strategyOptions, setStrategyOptions] = useState<{ title: string; outline: string }[]>([]);
   const [isGeneratingStrategy, setIsGeneratingStrategy] = useState(false);
+
+  // Expansion Plan Modal State
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
+  const [targetMotherNode, setTargetMotherNode] = useState<ContentNode | null>(null);
+  const [selectedTargets, setSelectedTargets] = useState<ContentType[]>([]);
 
   // Node Generation States
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
@@ -154,13 +169,23 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
     }
   };
 
-  const handleGeneratePlan = async (motherNode: ContentNode) => {
+  const openPlanModal = (node: ContentNode) => {
+    setTargetMotherNode(node);
+    setSelectedTargets([ContentType.INSTAGRAM, ContentType.LINKEDIN]); // Default
+    setIsPlanModalOpen(true);
+  };
+
+  const toggleTarget = (type: ContentType) => {
+    setSelectedTargets(prev => 
+      prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]
+    );
+  };
+
+  const handleGeneratePlan = async (motherNode: ContentNode, targets: ContentType[]) => {
     if (!activeProfile) return;
     setGeneratingNodeId(motherNode.id); // Show loading on mother node action
     
     try {
-      // Define target mix
-      const targets = [ContentType.INSTAGRAM, ContentType.LINKEDIN, ContentType.X_THREAD];
       const planItems = await generateContentPlan(motherNode.title, activeProfile, targets);
       
       // Create Baby Nodes
@@ -195,11 +220,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
     try {
       let contentAccumulator = "";
       
-      // We need fetch actual source contents if specific IDs are needed, 
-      // but here we rely on standard RAG from geminiService which might use context.
-      // For simplicity in Planner, let's use knowledge sources attached to profile.
       const relevantSources = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfile.id).slice(0, 5);
-      // We need full content for generation
       const fullSources = await fetchSourceContents(relevantSources.map(s => s.id));
 
       await generateContent(
@@ -260,8 +281,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
     }
   };
 
-  // --- Render Helpers ---
-
   return (
     <div className="h-full flex flex-col bg-white">
       {/* Header */}
@@ -285,7 +304,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       </div>
 
       <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar: Campaigns List - Mobile: Toggle based on selection */}
+        {/* Sidebar: Campaigns List */}
         <div className={`w-full md:w-72 border-r border-slate-200 flex flex-col bg-slate-50 overflow-y-auto ${selectedCampaignId ? 'hidden md:flex' : 'flex'}`}>
            {campaigns.length === 0 ? (
               <div className="p-6 text-center text-slate-400 text-sm">
@@ -310,11 +329,10 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
            )}
         </div>
 
-        {/* Main: Node Tree / Kanban - Mobile: Toggle based on selection */}
+        {/* Main: Node Tree / Kanban */}
         <div className={`flex-1 overflow-y-auto p-4 md:p-8 bg-white relative ${selectedCampaignId ? 'flex' : 'hidden md:flex flex-col'}`}>
            {selectedCampaignId ? (
               <div className="w-full max-w-4xl mx-auto space-y-8">
-                 {/* Mobile Back Button */}
                  <button 
                     onClick={() => setSelectedCampaignId(null)}
                     className="md:hidden flex items-center gap-1 text-slate-500 hover:text-brand-black font-bold text-sm mb-4"
@@ -348,7 +366,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                                 </button>
                              )}
                              
-                             <button onClick={() => handleGeneratePlan(mother)} disabled={generatingNodeId !== null} className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">
+                             <button onClick={() => openPlanModal(mother)} disabled={generatingNodeId !== null} className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">
                                 다른 채널로 확장하기 (SNS)
                              </button>
                              <button onClick={() => handleDeleteNode(mother.id)} className="text-xs text-red-400 hover:text-red-600 px-2">삭제</button>
@@ -451,6 +469,43 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                )}
             </div>
          </div>
+      )}
+
+      {/* Plan Selection Modal */}
+      {isPlanModalOpen && targetMotherNode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/60 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md animate-[scaleIn_0.2s_ease-out]">
+                <h3 className="text-xl font-bold text-brand-black mb-1">확장할 채널 선택</h3>
+                <p className="text-sm text-slate-500 mb-4">어떤 플랫폼으로 콘텐츠를 확장할까요?</p>
+                
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                    {EXPANSION_OPTIONS.map(opt => (
+                        <button
+                            key={opt.id}
+                            onClick={() => toggleTarget(opt.id)}
+                            className={`flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${selectedTargets.includes(opt.id) ? 'border-brand-sage bg-brand-sage/5 ring-1 ring-brand-sage' : 'border-slate-200 hover:bg-slate-50'}`}
+                        >
+                            <span className="text-xl">{opt.icon}</span>
+                            <span className={`text-sm font-bold ${selectedTargets.includes(opt.id) ? 'text-brand-black' : 'text-slate-600'}`}>{opt.label}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <div className="flex gap-3">
+                    <button onClick={() => setIsPlanModalOpen(false)} className="flex-1 py-3 text-slate-500 font-bold hover:bg-slate-50 rounded-xl">취소</button>
+                    <button 
+                        onClick={() => {
+                            handleGeneratePlan(targetMotherNode, selectedTargets);
+                            setIsPlanModalOpen(false);
+                        }}
+                        disabled={selectedTargets.length === 0}
+                        className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 disabled:opacity-50"
+                    >
+                        확장 계획 생성 ({selectedTargets.length}개)
+                    </button>
+                </div>
+            </div>
+        </div>
       )}
 
       {/* Content Viewer Modal */}
