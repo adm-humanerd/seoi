@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
 import { DnaAnalysisCard, OsmuTransformer, PlannerMockup, HeroWorkspace } from '../components/LandingMockups.tsx';
@@ -220,6 +221,38 @@ export const FeaturesPage: React.FC = () => {
               </div>
               <div className="mt-10">
                  <PlannerMockup />
+              </div>
+           </div>
+        </section>
+
+        {/* CTA Section */}
+        <section className="py-32 bg-brand-black text-center px-6 relative overflow-hidden">
+           {/* Background Decor */}
+           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-brand-sage/10 rounded-full blur-[100px] pointer-events-none"></div>
+           
+           <div className="max-w-4xl mx-auto relative z-10">
+              <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-8 leading-tight keep-all">
+                 지금 바로, <br/>
+                 <span className="text-brand-sage">가장 '나'다운 AI</span>를 만나보세요.
+              </h2>
+              <p className="text-slate-400 mb-12 text-lg leading-relaxed keep-all">
+                 더 이상 AI가 쓴 글을 고치느라 시간을 쓰지 마세요.<br/>
+                 SEO-i가 당신의 문체를 완벽하게 학습하여 대신 써드립니다.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row justify-center gap-4">
+                 <Link 
+                    to="/login" 
+                    className="px-10 py-4 bg-brand-sage text-brand-black text-lg font-bold rounded-full hover:bg-white transition-all shadow-[0_0_20px_rgba(151,160,124,0.3)] hover:scale-105"
+                 >
+                    무료로 시작하기
+                 </Link>
+                 <Link 
+                    to="/pricing" 
+                    className="px-10 py-4 bg-transparent border border-white/20 text-white text-lg font-bold rounded-full hover:bg-white/10 transition-all"
+                 >
+                    요금제 보기
+                 </Link>
               </div>
            </div>
         </section>
