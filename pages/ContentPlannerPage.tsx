@@ -798,18 +798,21 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                {/* Editor Container */}
                <div className="flex-1 overflow-y-auto bg-slate-50/30 relative">
                   {/* Empty State Action for Mother Nodes */}
-                  {activeNode.type === 'MOTHER' && !activeNode.generatedContentId && !editor.getText().trim() && (
+                  {/* Corrected Condition: Ensure editor is defined and checked safely */}
+                  {activeNode.type === 'MOTHER' && !activeNode.generatedContentId && (!editor || editor.isEmpty) && (
                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10">
                         <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-xl text-center pointer-events-auto border border-brand-sage/20 animate-[slideUp_0.3s_ease-out]">
                            <div className="w-12 h-12 bg-brand-sage/10 text-brand-sage rounded-full flex items-center justify-center text-xl mb-3 mx-auto">🌱</div>
-                           <h3 className="font-bold text-slate-800 mb-1">씨앗을 심으셨네요!</h3>
-                           <p className="text-xs text-slate-500 mb-4">지식 베이스의 영양분으로<br/>나무(콘텐츠)를 키워볼까요?</p>
+                           <h3 className="font-bold text-slate-800 mb-1">씨앗(지식 베이스)에서 싹 틔우기</h3>
+                           <p className="text-xs text-slate-500 mb-4">
+                              등록된 지식 자료를 바탕으로<br/>AI가 <strong>마더 콘텐츠(초안)</strong>를 생성합니다.
+                           </p>
                            <button 
                               onClick={handleGenerateMotherContent}
                               disabled={isGenerating}
-                              className="w-full py-2 bg-brand-sage text-brand-black font-bold rounded-lg hover:bg-white border border-transparent hover:border-brand-sage transition-all shadow-md text-xs flex items-center justify-center gap-2"
+                              className="w-full py-2.5 bg-brand-sage text-brand-black font-bold rounded-lg hover:bg-white border border-transparent hover:border-brand-sage transition-all shadow-md text-xs flex items-center justify-center gap-2"
                            >
-                              {isGenerating ? '성장 중...' : 'AI로 싹 틔우기 (초안 생성)'}
+                              {isGenerating ? '성장 중...' : '지식 기반 초안 생성하기'}
                            </button>
                         </div>
                      </div>
