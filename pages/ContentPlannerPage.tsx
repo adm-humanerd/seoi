@@ -45,6 +45,18 @@ interface ContentPlannerPageProps {
   onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[]) => Promise<boolean>;
 }
 
+// --- Icons Helper ---
+const getPlatformIcon = (type: string) => {
+  switch (type) {
+    case 'INSTAGRAM': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>;
+    case 'LINKEDIN': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>;
+    case 'X_THREAD': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg>;
+    case 'BLOG': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
+    case 'YOUTUBE_SCRIPT': return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>;
+    default: return <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>;
+  }
+};
+
 // --- Inline Node Editor Component ---
 const NodeEditor = ({ content, onSave, onClose, isSaving }: { content: string, onSave: (html: string) => void, onClose: () => void, isSaving: boolean }) => {
   const editor = useEditor({
@@ -285,7 +297,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
             setCascadeStatus(`Sprouting ${babies.length} variations...`);
             
             // Create Context from Mother Content
-            // We trick the generator by passing the Mother content as a "SourceMaterial"
             const contextSource: SourceMaterial = {
                 id: 'cascade-context',
                 title: `[Original Context] ${motherNode.title}`,
@@ -330,9 +341,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
                 };
 
                 await addHistoryToDB(user.id, babyHistoryItem);
-                // No webhook for babies to avoid spam? Or trigger? Let's trigger.
-                // await triggerContentWebhook(user.id, babyHistoryItem);
-
+                
                 // Update Node
                 await updateContentNodeStatus(baby.id, 'COMPLETED', babyContentId);
                 
@@ -371,7 +380,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
   // --- Modal Logic ---
   const handleNodeClick = async (node: ContentNode) => {
       if (!node.generatedContentId) {
-          // If draft mother, maybe trigger plan generation?
           return;
       }
 
@@ -399,11 +407,9 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       
       setIsSavingContent(true);
       try {
-          // Update History Table
           await updateHistoryInDB(user.id, {
               id: viewingNode.generatedContentId,
               content: newHtml,
-              // Required by type but not updated here
               originalTopic: viewingNode.title, 
               contentType: viewingNode.contentType,
               createdAt: Date.now()
@@ -421,143 +427,152 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       }
   };
 
-  // --- VISUAL RENDERER (Hub & Spoke) ---
+  // --- ZEN TREE RENDERER ---
   const renderCascadeTree = () => {
       const mothers = nodes.filter(n => n.type === 'MOTHER');
       
       return (
-          <div className="space-y-16 pb-20">
+          <div className="space-y-20 pb-20">
               {mothers.map(mother => {
                   const babies = nodes.filter(n => n.parentId === mother.id);
                   const isMotherProcessing = processingNodes.has(mother.id);
                   const isMotherCompleted = !!mother.generatedContentId;
 
                   return (
-                      <div key={mother.id} className="relative">
-                          {/* 1. Hub (Mother) */}
-                          <div className={`relative z-10 mx-auto max-w-3xl bg-white border-2 rounded-3xl p-8 shadow-xl transition-all duration-500 ${isMotherProcessing ? 'border-brand-sage shadow-brand-sage/20 scale-105' : 'border-slate-100'}`}>
-                              <div className="flex justify-between items-start">
+                      <div key={mother.id} className="relative group/tree">
+                          {/* 1. Mother Node (Header Style) */}
+                          <div className={`relative z-10 mx-auto max-w-4xl bg-white border-2 rounded-2xl p-6 shadow-sm transition-all duration-500 ${isMotherProcessing ? 'border-brand-sage ring-4 ring-brand-sage/10' : 'border-slate-100 hover:border-slate-300'}`}>
+                              <div className="flex justify-between items-center gap-6">
                                   <div className="flex-1">
-                                      <div className="flex items-center gap-3 mb-4">
-                                          <span className="bg-brand-black text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Mother Node</span>
-                                          <span className="text-xs font-bold text-slate-400">Blog / Article</span>
-                                          {isMotherCompleted && <span className="bg-green-100 text-green-700 text-[10px] font-bold px-2 py-0.5 rounded-full">Completed</span>}
+                                      <div className="flex items-center gap-2 mb-2">
+                                          <span className="bg-brand-black text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Root</span>
+                                          {isMotherCompleted && <span className="text-green-600 text-[10px] font-bold flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>Ready</span>}
                                       </div>
-                                      <h3 className="text-2xl font-extrabold text-brand-black mb-3 leading-tight">{mother.title}</h3>
-                                      <p className="text-sm text-slate-500 mb-6 leading-relaxed max-w-xl">{mother.outline}</p>
-                                      
-                                      <div className="flex gap-3">
-                                          {isMotherCompleted ? (
-                                              <button 
-                                                  onClick={() => handleNodeClick(mother)}
-                                                  className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl text-sm hover:bg-slate-50 hover:border-slate-300 transition-all flex items-center gap-2"
-                                              >
-                                                  <span>📄 내용 보기</span>
-                                              </button>
-                                          ) : (
-                                              <button 
-                                                  disabled // Manual generation disabled in favor of cascade
-                                                  className="px-5 py-2.5 bg-slate-50 text-slate-400 font-bold rounded-xl text-sm cursor-not-allowed"
-                                              >
-                                                  대기 중...
-                                              </button>
-                                          )}
-
-                                          {/* Main Cascade Trigger */}
-                                          <button 
-                                              onClick={() => handleCascadeGeneration(mother)}
-                                              disabled={isMotherProcessing}
-                                              className={`
-                                                  px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg flex items-center gap-2 transition-all
-                                                  ${isMotherProcessing 
-                                                      ? 'bg-slate-100 text-slate-400 cursor-wait' 
-                                                      : 'bg-brand-sage text-brand-black hover:bg-brand-black hover:text-white hover:scale-105'
-                                                  }
-                                              `}
-                                          >
-                                              {isMotherProcessing ? (
-                                                  <><span className="animate-spin w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full"></span> {cascadeStatus || 'Processing...'}</>
-                                              ) : (
-                                                  <>{isMotherCompleted ? '⚡ OSMU 다시 실행' : '⚡ 글쓰기 & OSMU 시작'}</>
-                                              )}
-                                          </button>
-                                          
-                                          {!isMotherCompleted && babies.length === 0 && (
-                                              <button 
-                                                  onClick={() => handleGeneratePlan(mother)}
-                                                  className="px-5 py-2.5 bg-blue-50 text-blue-600 font-bold rounded-xl text-sm hover:bg-blue-100 transition-all"
-                                              >
-                                                  + 파생 계획만 추가
-                                              </button>
-                                          )}
-                                      </div>
+                                      <h3 className="text-xl font-extrabold text-brand-black leading-tight cursor-pointer hover:text-brand-sage transition-colors" onClick={() => isMotherCompleted && handleNodeClick(mother)}>
+                                          {mother.title}
+                                      </h3>
+                                      <p className="text-xs text-slate-400 mt-1 line-clamp-1">{mother.outline}</p>
                                   </div>
-                                  <button onClick={(e) => handleDeleteNode(mother.id, e)} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
-                                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                  </button>
+
+                                  <div className="flex items-center gap-3 shrink-0">
+                                      {/* View Button */}
+                                      {isMotherCompleted && (
+                                          <button 
+                                              onClick={() => handleNodeClick(mother)}
+                                              className="p-2 text-slate-400 hover:text-brand-black hover:bg-slate-50 rounded-full transition-colors"
+                                              title="View Content"
+                                          >
+                                              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                          </button>
+                                      )}
+
+                                      {/* Cascade Trigger Button */}
+                                      <button 
+                                          onClick={() => handleCascadeGeneration(mother)}
+                                          disabled={isMotherProcessing}
+                                          className={`
+                                              px-5 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 transition-all
+                                              ${isMotherProcessing 
+                                                  ? 'bg-slate-100 text-slate-400 cursor-wait' 
+                                                  : 'bg-brand-sage text-brand-black hover:bg-brand-black hover:text-white hover:scale-105'
+                                              }
+                                          `}
+                                      >
+                                          {isMotherProcessing ? (
+                                              <><span className="animate-spin w-3 h-3 border-2 border-slate-400 border-t-transparent rounded-full"></span> Processing...</>
+                                          ) : (
+                                              <>{isMotherCompleted ? '⚡ Re-Cascade' : '⚡ Start Cascade'}</>
+                                          )}
+                                      </button>
+                                      
+                                      {/* Delete */}
+                                      <button onClick={(e) => handleDeleteNode(mother.id, e)} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                      </button>
+                                  </div>
                               </div>
+                              
+                              {/* Add Baby Plan Button if empty */}
+                              {!isMotherCompleted && babies.length === 0 && (
+                                  <div className="absolute -bottom-3 left-1/2 -translate-x-1/2">
+                                      <button 
+                                          onClick={() => handleGeneratePlan(mother)}
+                                          className="px-3 py-1 bg-white border border-slate-200 text-slate-500 font-bold rounded-full text-[10px] hover:border-brand-sage hover:text-brand-sage transition-all shadow-sm"
+                                      >
+                                          + Add Plan
+                                      </button>
+                                  </div>
+                              )}
                           </div>
 
-                          {/* 2. Connector Line */}
+                          {/* 2. Connection Lines */}
                           {babies.length > 0 && (
-                              <div className="absolute left-1/2 -translate-x-1/2 top-[80%] h-20 w-0.5 bg-slate-200 -z-0"></div>
-                          )}
+                              <div className="relative mt-8">
+                                  {/* Vertical Line from Mother */}
+                                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 h-8 w-px bg-slate-200"></div>
+                                  
+                                  {/* Horizontal Line for Babies */}
+                                  <div className="absolute top-0 left-4 right-4 h-px bg-slate-200"></div>
 
-                          {/* 3. Spokes (Babies) */}
-                          {babies.length > 0 && (
-                              <div className="mt-12">
-                                  {/* Horizontal Connector Bar */}
-                                  <div className="relative w-full max-w-4xl mx-auto mb-8">
-                                      <div className="absolute top-0 left-4 right-4 h-0.5 bg-slate-200"></div>
-                                  </div>
-
-                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto px-4">
+                                  {/* Baby Grid */}
+                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-2 pt-6">
                                       {babies.map(baby => {
                                           const isBabyProcessing = processingNodes.has(baby.id);
                                           const isBabyCompleted = !!baby.generatedContentId;
 
                                           return (
-                                              <div 
-                                                  key={baby.id} 
-                                                  className={`
-                                                      relative flex flex-col p-6 rounded-2xl border transition-all duration-300 group
-                                                      ${isBabyCompleted 
-                                                          ? 'bg-white border-slate-200 hover:border-brand-sage shadow-sm' 
-                                                          : 'bg-slate-50 border-slate-100 border-dashed'
-                                                      }
-                                                      ${isBabyProcessing ? 'scale-95 opacity-80' : 'scale-100'}
-                                                  `}
-                                              >
-                                                  {/* Vertical Connector to Horizontal Bar */}
-                                                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-0.5 h-8 bg-slate-200"></div>
+                                              <div key={baby.id} className="relative flex flex-col items-center group/baby">
+                                                  {/* Vertical Line to Baby */}
+                                                  <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-px h-6 bg-slate-200 group-hover/baby:bg-brand-sage/50 transition-colors"></div>
 
-                                                  <div className="flex justify-between items-start mb-3">
-                                                      <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded ${isBabyCompleted ? 'bg-brand-sage/10 text-brand-sage' : 'bg-white text-slate-400 border border-slate-200'}`}>
-                                                          {baby.contentType}
-                                                      </span>
-                                                      <button onClick={(e) => handleDeleteNode(baby.id, e)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                                                  {/* Baby Chip Card */}
+                                                  <div 
+                                                      onClick={() => isBabyCompleted && handleNodeClick(baby)}
+                                                      className={`
+                                                          w-full relative p-3 rounded-xl border transition-all duration-200 cursor-pointer flex flex-col gap-2
+                                                          ${isBabyCompleted 
+                                                              ? 'bg-white border-slate-200 hover:border-brand-sage hover:shadow-md' 
+                                                              : 'bg-slate-50 border-slate-100 border-dashed text-slate-400'
+                                                          }
+                                                          ${isBabyProcessing ? 'scale-95 opacity-80 border-brand-sage animate-pulse' : ''}
+                                                      `}
+                                                  >
+                                                      <div className="flex justify-between items-center">
+                                                          <div className={`p-1.5 rounded-lg ${isBabyCompleted ? 'bg-brand-sage/10 text-brand-sage' : 'bg-slate-200 text-slate-400'}`}>
+                                                              {getPlatformIcon(baby.contentType)}
+                                                          </div>
+                                                          {isBabyCompleted ? (
+                                                              <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_5px_#4ade80]"></div>
+                                                          ) : isBabyProcessing ? (
+                                                              <div className="w-2 h-2 rounded-full bg-brand-sage animate-ping"></div>
+                                                          ) : (
+                                                              <div className="w-2 h-2 rounded-full bg-slate-300"></div>
+                                                          )}
+                                                      </div>
+                                                      
+                                                      <div className="min-w-0">
+                                                          <h4 className={`text-xs font-bold truncate ${isBabyCompleted ? 'text-slate-700' : 'text-slate-400'}`}>
+                                                              {baby.title}
+                                                          </h4>
+                                                          <p className="text-[10px] text-slate-400 truncate opacity-70">
+                                                              {baby.contentType}
+                                                          </p>
+                                                      </div>
+
+                                                      {/* Hover Tooltip for Outline (Desktop) */}
+                                                      <div className="absolute left-0 bottom-full mb-2 w-full bg-brand-black text-white text-[10px] p-2 rounded-lg shadow-xl opacity-0 group-hover/baby:opacity-100 pointer-events-none transition-opacity z-20 hidden md:block">
+                                                          {baby.outline}
+                                                          <div className="absolute bottom-[-4px] left-1/2 -translate-x-1/2 w-2 h-2 bg-brand-black rotate-45"></div>
+                                                      </div>
                                                   </div>
                                                   
-                                                  <h4 className="font-bold text-sm text-slate-800 mb-2 leading-snug line-clamp-2">{baby.title}</h4>
-                                                  <p className="text-xs text-slate-500 mb-4 line-clamp-3 flex-1">{baby.outline}</p>
-                                                  
-                                                  {isBabyProcessing ? (
-                                                      <div className="mt-auto flex items-center justify-center gap-2 text-xs font-bold text-brand-sage animate-pulse py-2">
-                                                          <span className="w-2 h-2 rounded-full bg-brand-sage animate-bounce"></span>
-                                                          Generating...
-                                                      </div>
-                                                  ) : isBabyCompleted ? (
-                                                      <button 
-                                                          onClick={() => handleNodeClick(baby)}
-                                                          className="mt-auto w-full py-2 bg-white border border-slate-200 text-brand-black font-bold rounded-lg text-xs hover:bg-slate-50 transition-colors shadow-sm"
-                                                      >
-                                                          결과 확인
-                                                      </button>
-                                                  ) : (
-                                                      <div className="mt-auto text-center text-[10px] text-slate-400 font-medium py-2 bg-slate-100 rounded-lg">
-                                                          대기 중 (Mother 완료 시 자동 생성)
-                                                      </div>
-                                                  )}
+                                                  {/* Delete Baby Button (Hover only) */}
+                                                  <button 
+                                                      onClick={(e) => handleDeleteNode(baby.id, e)}
+                                                      className="absolute -top-2 -right-2 bg-white rounded-full p-1 text-slate-300 hover:text-red-500 shadow-sm border border-slate-100 opacity-0 group-hover/baby:opacity-100 transition-opacity scale-75 hover:scale-100"
+                                                  >
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                                  </button>
                                               </div>
                                           );
                                       })}
@@ -577,9 +592,9 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({
       <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">🗺️</span> 콘텐츠 기획소 (Cascade Planner)
+            <span className="text-2xl">🗺️</span> 콘텐츠 기획소 (Zen Planner)
           </h2>
-          <p className="text-xs text-slate-500 mt-1">Mother 콘텐츠를 확정하면, Baby 콘텐츠들이 자동으로 피어납니다.</p>
+          <p className="text-xs text-slate-500 mt-1">하나의 주제에서 파생되는 콘텐츠 트리를 한눈에 관리하세요.</p>
         </div>
         <button 
             onClick={() => setIsCreatingCampaign(true)}
