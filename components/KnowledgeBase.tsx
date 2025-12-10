@@ -137,7 +137,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
        if (isMobile) setShowMobileInput(true);
     } catch (e) {
        console.error(e);
-       setErrorMessage("내용을 불러오는데 실패했습니다.");
+       setErrorMessage("내용을 불러오지 못했어요.");
     } finally {
        setIsLoadingContent(false);
     }
@@ -163,8 +163,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
 
   const checkStorageLimit = (newSize: number) => {
     if (storageUsage + newSize > storageLimit) {
-      // Toss UX: "저장 용량이 부족합니다" 대신 구체적인 상황 설명
-      setErrorMessage(`용량을 모두 사용했어요. (${(storageLimit / (1024*1024)).toFixed(0)}MB 제한)`);
+      setErrorMessage(`용량을 모두 썼어요. (${(storageLimit / (1024*1024)).toFixed(0)}MB 제한)`);
       return false;
     }
     return true;
@@ -213,7 +212,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
     if (fileArray.length === 0) return;
 
     if (isStorageFull) {
-       setErrorMessage(`저장 공간이 꽉 찼어요. 기존 파일을 정리하거나 플랜을 업그레이드해주세요.`);
+       setErrorMessage(`용량이 가득 찼어요. 기존 파일을 정리하거나 플랜을 업그레이드해주세요.`);
        return;
     }
 
@@ -314,13 +313,13 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             onClick={() => setActiveTab('FILE')}
             className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeTab === 'FILE' ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
           >
-            파일 업로드
+            파일 올리기
           </button>
           <button 
             onClick={() => setActiveTab('TEXT')}
             className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${activeTab === 'TEXT' ? 'bg-white text-brand-black shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
           >
-            텍스트 직접 입력
+            직접 입력하기
           </button>
         </div>
 
@@ -369,10 +368,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                   </div>
                   <div className="text-center">
                     <p className={`text-sm font-bold transition-colors ${isStorageFull ? 'text-red-600' : 'text-slate-700 group-hover:text-brand-black'}`}>
-                      {isStorageFull ? '저장 공간이 가득 찼어요' : (isMobile ? '터치하여 파일 선택' : '클릭 또는 파일 드래그')}
+                      {isStorageFull ? '저장 공간이 가득 찼어요' : (isMobile ? '파일 선택하기' : '파일을 드래그하거나 클릭해서 선택해주세요')}
                     </p>
                     <p className={`text-[10px] mt-1 ${isStorageFull ? 'text-red-400' : 'text-slate-400'}`}>
-                      {isStorageFull ? '더 많은 파일을 올리려면 플랜을 업그레이드하세요.' : 'PDF, Word, PPT, 이미지 등 (최대 10MB)'}
+                      {isStorageFull ? '용량을 늘리려면 플랜을 업그레이드해주세요.' : 'PDF, Word, PPT, 이미지 등 (최대 10MB)'}
                     </p>
                   </div>
                 </div>
@@ -384,7 +383,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
              <div className="space-y-3 animate-[fadeIn_0.2s_ease-out]">
                 <input 
                   type="text" 
-                  placeholder="제목 (예: 내 블로그 글 모음)" 
+                  placeholder="제목 (예: 블로그 글 모음)" 
                   value={titleInput} 
                   onChange={(e) => setTitleInput(e.target.value)} 
                   className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-brand-black focus:ring-1 focus:ring-brand-black transition-colors" 
@@ -392,7 +391,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 />
                 <div className="relative">
                   <textarea 
-                    placeholder="내용을 붙여넣거나 직접 작성하세요..." 
+                    placeholder="여기에 내용을 입력하거나 붙여넣어 주세요." 
                     value={textInput} 
                     onChange={(e) => setTextInput(e.target.value)} 
                     className={`w-full px-4 py-3 border rounded-xl text-sm font-medium h-32 resize-none outline-none transition-colors custom-scrollbar ${isStorageFull && !editingId ? 'bg-slate-50 border-slate-200' : 'border-slate-200 focus:border-brand-black focus:ring-1 focus:ring-brand-black'}`}
@@ -435,14 +434,14 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 {activeProfileId ? (
                    <span>{profileNameMap[activeProfileId] || 'Unknown'} 지식 베이스</span>
                 ) : (
-                   <span>전체 소스 관리</span>
+                   <span>지식 베이스 관리</span>
                 )}
               </h2>
               <div className="flex items-center gap-4 mt-2">
                  <p className="text-xs text-slate-500">
                     {activeProfileId 
                        ? `${profileNameMap[activeProfileId]}의 스타일과 지식을 학습시킬 데이터를 관리합니다.` 
-                       : '모든 페르소나의 학습 데이터를 통합 관리합니다.'}
+                       : 'AI가 학습할 모든 데이터를 관리해요.'}
                  </p>
                  {/* Storage Bar */}
                  <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
@@ -460,7 +459,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             </div>
             {activeProfileId && (
                <div className="flex flex-col items-end">
-                 <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Active Profile</span>
+                 <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">선택된 페르소나</span>
                  <span className="text-sm font-bold text-brand-black">{profileNameMap[activeProfileId] || 'Unknown'}</span>
                </div>
             )}
@@ -516,8 +515,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 >
                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors ${category === 'STYLE' ? 'bg-brand-sage text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}`}>🎭</div>
                    <div className="text-center">
-                      <div className={`text-sm font-bold ${category === 'STYLE' ? 'text-brand-sage' : 'text-slate-600'}`}>스타일 학습용 (Style)</div>
-                      <div className="text-[10px] text-slate-400 mt-1">내 말투와 어조를 분석할 데이터</div>
+                      <div className={`text-sm font-bold ${category === 'STYLE' ? 'text-brand-sage' : 'text-slate-600'}`}>스타일 학습용</div>
+                      <div className="text-[10px] text-slate-400 mt-1">내 말투와 스타일을 분석할 글이에요.</div>
                    </div>
                 </button>
                 <button 
@@ -526,8 +525,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                 >
                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors ${category === 'KNOWLEDGE' ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}`}>🧠</div>
                    <div className="text-center">
-                      <div className={`text-sm font-bold ${category === 'KNOWLEDGE' ? 'text-blue-600' : 'text-slate-600'}`}>지식 참조용 (Knowledge)</div>
-                      <div className="text-[10px] text-slate-400 mt-1">글의 소재나 근거로 사용할 데이터</div>
+                      <div className={`text-sm font-bold ${category === 'KNOWLEDGE' ? 'text-blue-600' : 'text-slate-600'}`}>지식 참조용</div>
+                      <div className="text-[10px] text-slate-400 mt-1">글감이나 근거로 사용할 자료예요.</div>
                    </div>
                 </button>
              </div>
@@ -545,7 +544,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
              <div className="mb-4 px-1 relative">
                 <input 
                   type="text" 
-                  placeholder="소스 검색..." 
+                  placeholder="자료 검색..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:bg-white focus:ring-1 focus:ring-brand-black transition-all"
@@ -612,7 +611,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                             {/* Card Footer: Badges */}
                             <div className="flex items-center gap-2 pt-2 border-t border-slate-50">
                                <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide ${source.category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'}`}>
-                                  {source.category === 'STYLE' ? 'Style' : 'Know.'}
+                                  {source.category === 'STYLE' ? '스타일' : '지식'}
                                </span>
                                {source.metadata?.profileId && !activeProfileId && (
                                   <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 truncate max-w-[100px]">
@@ -631,10 +630,10 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
                       </div>
                       <div className="text-center">
                          <p className="text-sm font-bold text-slate-600 mb-1">
-                            {category === 'STYLE' ? '아직 학습한 문체가 없어요.' : '참고할 지식 소스가 없어요.'}
+                            {category === 'STYLE' ? '아직 등록된 스타일 자료가 없어요.' : '참조할 지식 소스가 없어요.'}
                          </p>
                          <p className="text-xs text-slate-400">
-                            {category === 'STYLE' ? '평소에 쓰신 글을 추가하면 AI가 문체를 배울 수 있어요.' : '글감으로 사용할 자료(PDF, URL)를 추가해보세요.'}
+                            {category === 'STYLE' ? '평소에 쓴 글을 추가하면 AI가 내 문체를 배울 수 있어요.' : '글감으로 사용할 자료(PDF, URL)를 추가해보세요.'}
                          </p>
                       </div>
                   </div>
@@ -661,7 +660,7 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
             <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl p-6 animate-[slideIn_0.3s_ease-out] mb-0 sm:mb-0">
                <div className="flex justify-between items-center mb-6">
                   <h3 className="text-lg font-bold text-brand-black flex items-center gap-2">
-                     {editingId ? '소스 수정' : '새 소스 추가'}
+                     {editingId ? '자료 수정' : '자료 추가'}
                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${category === 'STYLE' ? 'bg-brand-sage/10 text-brand-sage' : 'bg-blue-50 text-blue-600'}`}>
                         {category}
                      </span>
@@ -692,8 +691,8 @@ export const KnowledgeBase: React.FC<KnowledgeBaseProps> = ({
               <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center text-red-500 mb-4 mx-auto">
                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </div>
-              <h3 className="font-bold text-lg text-center mb-2">정말 삭제하시겠어요?</h3>
-              <p className="text-sm text-slate-600 text-center mb-6">선택한 소스가 영구적으로 삭제됩니다.<br/>이 작업은 되돌릴 수 없어요.</p>
+              <h3 className="font-bold text-lg text-center mb-2">정말 삭제할까요?</h3>
+              <p className="text-sm text-slate-600 text-center mb-6">선택한 자료가 완전히 삭제돼요.<br/>이 작업은 되돌릴 수 없어요.</p>
               <div className="flex gap-3">
                  <button onClick={cancelDelete} className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm font-bold text-slate-600 transition-colors">취소</button>
                  <button onClick={confirmDelete} className="flex-1 py-2.5 bg-brand-red text-white rounded-lg text-sm font-bold hover:bg-red-600 transition-colors shadow-lg shadow-red-200">삭제</button>

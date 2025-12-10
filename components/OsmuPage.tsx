@@ -24,16 +24,16 @@ interface OsmuPageProps {
 }
 
 const OSMU_TARGETS = [
-  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸', desc: '비주얼 훅 + 해시태그 (요약형)', limit: 2200 },
-  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼', desc: '전문적인 인사이트 (논리형)', limit: 3000 },
-  { id: ContentType.X_THREAD, label: 'X (Twitter)', icon: '🧵', desc: '짧고 강렬한 스레드 (분절형)', limit: 280 },
-  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '편안한 대화형 (단일형)', limit: 500 },
-  { id: ContentType.BLOG, label: 'Blog Post', icon: '📝', desc: '구조화된 아티클 (긴글형)', limit: 0 },
-  { id: ContentType.YOUTUBE_SCRIPT, label: 'YouTube', icon: '🎬', desc: '구어체 대본 (스크립트)', limit: 0 },
-  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts/Reels', icon: '📱', desc: '숏폼 대본 (Reels/Shorts)', limit: 0 },
-  { id: ContentType.PODCAST_SCRIPT, label: 'Podcast', icon: '🎙️', desc: '팟캐스트 (대화형)', limit: 0 },
-  { id: ContentType.EMAIL, label: 'Email', icon: '✉️', desc: '개인화된 뉴스레터 (서신형)', limit: 0 },
-  { id: ContentType.PRESS_RELEASE, label: 'Press Release', icon: '📰', desc: '공식 보도자료 (건조체)', limit: 0 },
+  { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸', desc: '사진과 함께 올리기 좋은 짧은 글이에요', limit: 2200 },
+  { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼', desc: '전문적인 지식을 논리적으로 나눠요', limit: 3000 },
+  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🧵', desc: '짧고 강렬하게, 여러 번 나눠 써요', limit: 280 },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '친구에게 말하듯 편안하게 써요', limit: 500 },
+  { id: ContentType.BLOG, label: '블로그', icon: '📝', desc: '정보를 짜임새 있게 정리해요', limit: 0 },
+  { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬', desc: '말하는 것처럼 자연스러운 대본이에요', limit: 0 },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱', desc: '짧은 영상에 딱 맞는 대본이에요', limit: 0 },
+  { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️', desc: '듣기 좋은 대화 형식으로 써요', limit: 0 },
+  { id: ContentType.EMAIL, label: '이메일', icon: '✉️', desc: '다정한 편지처럼 소식을 전해요', limit: 0 },
+  { id: ContentType.PRESS_RELEASE, label: '보도자료', icon: '📰', desc: '공식적인 소식을 깔끔하게 전해요', limit: 0 },
 ];
 
 export const OsmuPage: React.FC<OsmuPageProps> = ({ 
@@ -50,7 +50,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const [sourceContent, setSourceContent] = useState('');
   const [targetType, setTargetType] = useState<ContentType>(ContentType.INSTAGRAM);
   const [localIsGenerating, setLocalIsGenerating] = useState(false);
-  const [showHelp, setShowHelp] = useState(true);
   const [charCount, setCharCount] = useState(0);
 
   // Load initial state
@@ -75,7 +74,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       StarterKit,
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
-      Placeholder.configure({ placeholder: "변환된 결과가 실시간으로 작성됩니다..." }),
+      Placeholder.configure({ placeholder: "변환된 글이 여기에 써져요..." }),
     ],
     editorProps: {
       attributes: {
@@ -90,11 +89,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   const handleTransform = async () => {
     if (!activeProfile) {
-        alert("먼저 페르소나를 선택해주세요.");
+        alert("페르소나를 먼저 선택해주세요.");
         return;
     }
     if (!sourceContent.trim()) {
-        alert("Step 1에 변환하고 싶은 내용을 입력해주세요.");
+        alert("바꿀 글을 입력해주세요.");
         return;
     }
     
@@ -252,7 +251,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         
     } catch (e) {
         console.error(e);
-        alert("변환 중 오류가 발생했습니다.");
+        alert("변환하는 중에 문제가 생겼어요.");
     } finally {
         setLocalIsGenerating(false);
     }
@@ -343,7 +342,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                  <div>
                     <div className="font-bold text-sm text-slate-800 flex items-center gap-1">
                         {activeProfile?.name || 'Name'} 
-                        <span className="text-xs font-normal text-slate-500">• You</span>
+                        <span className="text-xs font-normal text-slate-500">• 나</span>
                     </div>
                     <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -398,227 +397,141 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                  <div className="flex gap-4 text-brand-black">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                  </div>
-                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2-2z"/></svg>
+                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
               </div>
-              <div className="font-bold text-sm mb-2 text-brand-black">128 likes</div>
+              <div className="font-bold text-sm mb-2">좋아요 1,234개</div>
               <div className="text-sm leading-snug">
-                 <span className="font-bold mr-2 text-brand-black">{activeProfile?.name || 'user'}</span>
-                 <span className="text-brand-black inline-block w-full">
-                    {children}
-                 </span>
+                 <span className="font-bold mr-2">{activeProfile?.name || 'username'}</span>
+                 {children}
               </div>
+              <div className="text-[10px] text-slate-400 mt-2 uppercase">2시간 전</div>
               {renderCharacterCount()}
            </div>
         </div>
       );
     }
 
-    // 4. X (TWITTER) SKIN
-    if (targetType === ContentType.X_THREAD) {
-      return (
-        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 font-sans">
-           <div className="flex gap-3">
-              <div className="w-10 h-10 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
-                 {profileInitials}
-              </div>
-              <div className="flex-1 min-w-0">
-                 <div className="flex items-center gap-1 mb-0.5">
-                    <span className="font-bold text-brand-black text-[15px]">{activeProfile?.name || 'Name'}</span>
-                    <span className="text-slate-500 text-[15px]">@{activeProfile?.name?.replace(/\s+/g, '').toLowerCase() || 'handle'}</span>
-                    <span className="text-slate-500 text-[15px]">· 1m</span>
-                 </div>
-                 <div className="text-[15px] text-brand-black leading-normal mb-3">
-                    {children}
-                 </div>
-                 
-                 {/* Tweet Actions */}
-                 <div className="flex justify-between text-slate-500 max-w-[80%]">
-                    <div className="flex items-center gap-1 group cursor-pointer hover:text-blue-500">
-                       <div className="p-2 rounded-full group-hover:bg-blue-50">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                       </div>
-                       <span className="text-xs">2</span>
-                    </div>
-                    <div className="flex items-center gap-1 group cursor-pointer hover:text-green-500">
-                       <div className="p-2 rounded-full group-hover:bg-green-50">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                       </div>
-                       <span className="text-xs">5</span>
-                    </div>
-                    <div className="flex items-center gap-1 group cursor-pointer hover:text-pink-500">
-                       <div className="p-2 rounded-full group-hover:bg-pink-50">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                       </div>
-                       <span className="text-xs">24</span>
-                    </div>
-                    <div className="flex items-center gap-1 group cursor-pointer hover:text-blue-500">
-                       <div className="p-2 rounded-full group-hover:bg-blue-50">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
-                       </div>
-                       <span className="text-xs">120</span>
-                    </div>
-                 </div>
-              </div>
-           </div>
-           <div className="border-t border-slate-100 mt-2">
-              {renderCharacterCount()}
-           </div>
-        </div>
-      );
-    }
-
-    // Default (Blog, Email etc.)
+    // Default Fallback Skin
     return (
-      <div className="w-full h-full relative flex flex-col">
-         <div className="flex-1">
-            {children}
-         </div>
-         <div className="border-t border-slate-100 mt-4">
-            {renderCharacterCount()}
-         </div>
-      </div>
+        <div className="w-full bg-white border border-slate-200 rounded-xl p-6 font-sans leading-relaxed text-slate-700 min-h-[300px]">
+           {children}
+           <div className="mt-4 border-t border-slate-100 pt-2">
+              {renderCharacterCount()}
+           </div>
+        </div>
     );
   };
 
   return (
-    <div className="h-full flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <style>{editorStyles}</style>
-      
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-        <div className="flex items-center gap-3">
-            <h2 className="text-lg font-bold text-brand-black flex items-center gap-2">
-                <span className="text-xl">✨</span> OSMU 스튜디오
-            </h2>
-            <span className="text-xs font-medium text-slate-500 bg-white px-2 py-1 rounded border border-slate-200">
-               원 소스 멀티 유즈 (One Source Multi Use)
-            </span>
-        </div>
-        <button onClick={() => navigate(-1)} className="text-xs font-bold text-slate-400 hover:text-brand-black">
-            나가기
-        </button>
-      </div>
-
-      {showHelp && (
-         <div className="bg-brand-sage/10 px-6 py-3 text-xs text-brand-black font-medium border-b border-brand-sage/20 flex justify-between items-center animate-[slideDown_0.2s_ease-out]">
-            <span>💡 <strong>Tip:</strong> 긴 블로그 글을 넣으면, 플랫폼에 맞는 포맷(길이, 톤, 해시태그)으로 자동 변환해줍니다.</span>
-            <button onClick={() => setShowHelp(false)} className="text-brand-sage hover:text-brand-black">✕</button>
-         </div>
-      )}
-
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0 bg-slate-50">
-        
-        {/* COL 1: Source Material (Input) */}
-        <div className="flex-1 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white m-0 lg:m-4 lg:rounded-2xl shadow-sm">
-            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                   <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">1</div>
-                   <span className="text-sm font-bold text-slate-700">원본 내용 (입력)</span>
-                </div>
-                {sourceContent && (
-                   <button onClick={() => setSourceContent('')} className="text-[10px] text-slate-400 hover:text-red-500 font-bold">지우기</button>
-                )}
+    <div className="flex flex-col h-full bg-slate-50 relative">
+        {/* Header */}
+        <div className="bg-white px-6 py-4 border-b border-slate-200 flex justify-between items-center shrink-0">
+            <div>
+                <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
+                    <span className="text-2xl">✨</span> OSMU 스튜디오
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">하나의 글을 다양한 플랫폼에 맞게 바꿔드려요.</p>
             </div>
-            <div className="flex-1 p-4 relative group">
-                <textarea 
-                    className="w-full h-full bg-transparent border-none resize-none outline-none text-sm text-slate-600 leading-relaxed font-mono focus:ring-0 p-1 custom-scrollbar"
-                    value={sourceContent}
-                    onChange={(e) => setSourceContent(e.target.value)}
-                    placeholder="여기에 변환하고 싶은 글을 붙여넣으세요. (블로그 초안, 보고서, 메모 등)"
-                />
-            </div>
-        </div>
-
-        {/* COL 2: Controls (Middle) */}
-        <div className="w-full lg:w-72 flex-shrink-0 p-6 flex flex-col justify-center gap-8 z-10">
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-6">
-                   <div className="w-6 h-6 rounded-full bg-brand-sage text-white flex items-center justify-center text-xs font-bold">2</div>
-                   <span className="text-sm font-bold text-slate-700">채널 선택 (Select)</span>
-                </div>
-                
-                <div className="space-y-4">
-                   <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">타겟 플랫폼</label>
-                      <div className="relative">
-                          <select 
-                              value={targetType}
-                              onChange={(e) => setTargetType(e.target.value as ContentType)}
-                              className="w-full appearance-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-brand-black focus:ring-2 focus:ring-brand-sage focus:border-transparent outline-none cursor-pointer hover:border-slate-300 transition-colors"
-                          >
-                              {OSMU_TARGETS.map(t => (
-                                  <option key={t.id} value={t.id}>{t.icon} {t.label}</option>
-                              ))}
-                          </select>
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">▼</div>
-                      </div>
-                      <p className="text-[11px] text-slate-500 px-1 mt-1 leading-tight">
-                         {currentConfig.desc}
-                         {currentConfig.limit > 0 && <span className="block mt-1 text-slate-400">최대 {currentConfig.limit}자</span>}
-                      </p>
-                   </div>
-                </div>
-            </div>
-
-            <button 
-                onClick={handleTransform}
-                disabled={!sourceContent || localIsGenerating}
-                className={`
-                    w-full py-4 rounded-2xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-95 group
-                    ${(!sourceContent || localIsGenerating) ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-black hover:bg-slate-800 hover:-translate-y-1'}
-                `}
+            <button
+                onClick={handleSaveAndExit}
+                className="text-sm font-bold text-slate-500 hover:text-brand-black transition-colors"
             >
-                {localIsGenerating ? (
-                    <><span className="animate-spin w-4 h-4 border-2 border-white/30 border-t-white rounded-full"></span> 변환 중...</>
-                ) : (
-                    <>
-                       <span>변환하기</span>
-                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="group-hover:translate-x-1 transition-transform"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
-                    </>
-                )}
+                나가기
             </button>
         </div>
 
-        {/* COL 3: Result (Native Preview) */}
-        <div className="flex-1 flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-100/50 m-0 lg:m-4 lg:rounded-2xl shadow-inner overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-white sticky top-0 z-10">
-                <div className="flex items-center gap-2">
-                   <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">3</div>
-                   <span className="text-sm font-bold text-slate-700">미리보기 (Preview)</span>
+        <div className="flex-1 overflow-hidden flex flex-col lg:flex-row">
+            {/* LEFT: Source & Config */}
+            <div className="w-full lg:w-1/3 bg-white border-r border-slate-200 flex flex-col overflow-y-auto">
+                <div className="p-6 space-y-8">
+                    
+                    {/* Step 1: Source */}
+                    <div className="space-y-3">
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">1</span>
+                            원본 글
+                        </label>
+                        <textarea
+                            value={sourceContent}
+                            onChange={(e) => setSourceContent(e.target.value)}
+                            placeholder="바꾸고 싶은 글을 여기에 입력하세요..."
+                            className="w-full h-48 p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-sage focus:bg-white transition-all resize-none"
+                        />
+                    </div>
+
+                    {/* Step 2: Target Platform */}
+                    <div className="space-y-3">
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">2</span>
+                            바꿀 형식
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                            {OSMU_TARGETS.map(target => (
+                                <button
+                                    key={target.id}
+                                    onClick={() => setTargetType(target.id)}
+                                    className={`text-left p-3 rounded-xl border transition-all flex flex-col gap-1 ${targetType === target.id ? 'bg-brand-sage/10 border-brand-sage ring-1 ring-brand-sage' : 'bg-white border-slate-200 hover:bg-slate-50'}`}
+                                >
+                                    <div className="text-lg">{target.icon}</div>
+                                    <div className="font-bold text-xs text-brand-black">{target.label}</div>
+                                    <div className="text-[10px] text-slate-500 leading-tight">{target.desc}</div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={handleTransform}
+                        disabled={localIsGenerating || !sourceContent.trim()}
+                        className="w-full py-4 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-all shadow-lg flex items-center justify-center gap-2"
+                    >
+                        {localIsGenerating ? (
+                            <>
+                                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                변환하고 있어요...
+                            </>
+                        ) : (
+                            <>
+                                <span>변환하기</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><path d="m21 2-2 2 4 4"/></svg>
+                            </>
+                        )}
+                    </button>
                 </div>
-                {editor && !editor.isEmpty && (
-                   <button 
-                       onClick={handleSaveAndExit}
-                       className="text-xs font-bold text-white bg-brand-sage px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors shadow-sm flex items-center gap-1.5"
-                   >
-                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
-                       저장 완료
-                   </button>
-                )}
             </div>
-            
-            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar relative flex flex-col items-center">
-                <div className="w-full max-w-[600px] transition-all">
-                   <NativeSkinWrapper>
-                      <EditorContent editor={editor} />
-                   </NativeSkinWrapper>
+
+            {/* RIGHT: Preview & Edit */}
+            <div className="flex-1 bg-slate-100/50 p-6 overflow-y-auto flex flex-col items-center">
+                <div className="w-full max-w-2xl">
+                    <div className="flex justify-between items-center mb-4">
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">3</span>
+                            결과 확인
+                        </label>
+                        <div className="flex gap-2">
+                            <button 
+                                onClick={handleSaveAndExit}
+                                className="text-xs font-bold text-brand-black bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                            >
+                                저장하기
+                            </button>
+                        </div>
+                    </div>
+
+                    <NativeSkinWrapper>
+                        <EditorContent editor={editor} />
+                    </NativeSkinWrapper>
+                    
+                    <div className="mt-6 text-center">
+                        <p className="text-xs text-slate-400">
+                            💡 텍스트를 직접 수정할 수 있어요.
+                        </p>
+                    </div>
                 </div>
-                
-                {/* Empty State / Generating Overlay */}
-                {localIsGenerating && (
-                   <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-20 flex items-center justify-center">
-                      <div className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg animate-pulse flex items-center gap-2">
-                         <span className="w-2 h-2 bg-green-400 rounded-full"></span>
-                         {targetType} 스타일로 변환 중...
-                      </div>
-                   </div>
-                )}
             </div>
         </div>
-
-      </div>
     </div>
   );
 };

@@ -164,7 +164,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       const url = await uploadBlogImage(file);
       return url;
     } catch (error) {
-      notify('error', "이미지 업로드에 실패했습니다.");
+      notify('error', "이미지 업로드에 실패했어요.");
       return null;
     } finally {
       setIsUploading(false);
@@ -305,7 +305,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           onUpdateContent(updatedItem);
           await updateHistoryInDB(user.id, updatedItem);
           await triggerContentWebhook(user.id, updatedItem, 'post.updated');
-          notify('success', '내용이 수정되었습니다.');
+          notify('success', '내용을 수정했어요.');
        }
     } else {
        const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
@@ -321,7 +321,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
        await addHistoryToDB(user.id, newItem);
        await triggerContentWebhook(user.id, newItem, 'post.created');
        setActiveContentId(newId);
-       notify('success', '새 글이 저장되었습니다.');
+       notify('success', '새 글을 저장했어요.');
     }
   };
 
@@ -329,7 +329,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     if (!topic.trim()) return;
     
     setViewState('UNFOLDING');
-    setLoadingStep(isAceMode ? 'Agent: 작가(Writer) 대기 중...' : '구조 설계 중...');
+    setLoadingStep(isAceMode ? '심층 교정 (ACE)' : '구조 설계 중...');
     setInitialGeneration('');
     setActiveContentId(null);
     setCharacterCount(0); 
@@ -393,7 +393,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     
     const textContent = editor.getText();
 
-    if (confirm("이 글의 문체를 현재 페르소나의 '스타일 DNA'에 추가 학습시키시겠습니까?")) {
+    if (confirm("이 글의 문체를 현재 페르소나의 '스타일 DNA'에 추가 학습시킬까요?")) {
       setIsLearning(true);
       try {
         const success = await onLearnStyle(textContent, topic, profile.id || '');
@@ -468,7 +468,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                       <div className="absolute inset-2 bg-brand-sage rounded-full animate-pulse"></div>
                    </div>
                    <div className="text-left">
-                      <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">ACE 모드 활성</div>
+                      <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">심층 교정 중 (ACE)</div>
                       <span className="text-sm font-bold text-brand-black">{loadingStep || "생각 중..."}</span>
                    </div>
                 </div>
@@ -492,7 +492,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         </div>
         <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요해요</h2>
         <p className="text-slate-500 max-w-md mb-8 leading-relaxed">
-          AI가 회원님의 문체와 패턴을 학습해야 글을 쓸 수 있습니다.<br/>
+          AI가 회원님의 문체와 패턴을 학습해야 글을 쓸 수 있어요.<br/>
           지식 베이스에 데이터를 추가하고 분석을 실행해주세요.
         </p>
         <Link to="/app/style" className="px-8 py-4 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-1 flex items-center gap-2">
@@ -513,36 +513,36 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
            <div className={`flex-shrink-0 bg-white/50 backdrop-blur-md border-b border-slate-100 flex justify-between items-start z-20 transition-all ${isMobile ? 'px-4 py-3 flex-col gap-2' : 'px-6 py-6 gap-6'}`}>
               <div className="flex-1 w-full">
                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-2">
-                    주제 (Topic)
-                    {isGenerating && <span className="text-brand-sage animate-pulse">• 생성 중...</span>}
+                    주제
+                    {isGenerating && <span className="text-brand-sage animate-pulse">• 쓰는 중...</span>}
                  </div>
                  <div className="flex items-center gap-2">
-                    <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} className={`w-full font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate ${isMobile ? 'text-lg' : 'text-xl md:text-2xl'}`} placeholder="주제를 입력하세요" />
+                    <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} className={`w-full font-bold text-brand-black bg-transparent outline-none placeholder:text-slate-300 truncate ${isMobile ? 'text-lg' : 'text-xl md:text-2xl'}`} placeholder="주제를 입력해주세요" />
                  </div>
               </div>
               
               <div className={`flex items-center gap-2 w-full ${isMobile ? 'justify-between overflow-x-auto no-scrollbar pt-1' : ''}`}>
                  <button onClick={handleStartNew} disabled={isGenerating} className="p-2 rounded-xl text-slate-400 hover:text-brand-black hover:bg-slate-100 transition-all flex items-center gap-1 font-bold text-xs shrink-0" title="새로 만들기">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
-                    {!isMobile && "새 글"}
+                    {!isMobile && "새로 쓰기"}
                  </button>
                  <div className="h-4 w-px bg-slate-200 mx-1 shrink-0"></div>
                  <button onClick={handleLearnStyle} disabled={isGenerating || isLearning || !user} className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition-all shrink-0 ${learnSuccess ? 'bg-green-100 text-green-700' : 'bg-white border border-slate-200 text-slate-500 hover:text-brand-sage hover:border-brand-sage'}`}>
                     {isLearning ? (<span className="w-3 h-3 rounded-full border-2 border-slate-300 border-t-brand-sage animate-spin"></span>) : learnSuccess ? (<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>) : (<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 6 11.5 7.4 12.8a1 1 0 0 0 1.2 0C14 21.5 20 15.4 20 10a8 8 0 0 0-8-8z"/><circle cx="12" cy="10" r="3"/></svg>)}
-                    {!isMobile && (learnSuccess ? "학습됨" : "학습")}
+                    {!isMobile && (learnSuccess ? "학습 완료" : "스타일 학습")}
                  </button>
                  <button onClick={handleSaveContent} disabled={isGenerating} className="bg-brand-black text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg hover:bg-slate-800 transition-all flex items-center gap-2 shrink-0">
-                    {activeContentId ? '수정' : '저장'}
+                    {activeContentId ? '저장하기' : '저장하기'}
                  </button>
                  <div className="relative shrink-0">
                     <button onClick={() => setShowRepurposeMenu(!showRepurposeMenu)} disabled={isGenerating} className="bg-brand-sage/10 text-brand-sage text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-brand-sage hover:text-white transition-all flex items-center gap-1">
                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><path d="m21 2-2 2 4 4"/></svg>
-                       {!isMobile && "변환"}
+                       {!isMobile && "포맷 변환"}
                     </button>
                     {showRepurposeMenu && (
                        <div className={`absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 z-50 overflow-hidden animate-[slideIn_0.1s_ease-out] ${isMobile ? 'fixed bottom-20 left-4 right-4 w-auto' : ''}`}>
                           <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                             변환 대상 (Convert To)
+                             변환할 포맷
                           </div>
                           {CONTENT_TYPES.filter(t => t.id !== selectedType).map(type => (
                              <button key={type.id} onClick={() => handleRepurpose(type.id)} className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center gap-3 transition-colors border-b border-slate-50 last:border-0">
@@ -599,7 +599,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                           <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.2s]"></span>
                           <span className="w-2 h-2 bg-brand-sage rounded-full animate-[bounce_1s_infinite_0.4s]"></span>
                       </div>
-                      <span className="text-sm font-bold tracking-wide">{loadingStep || 'AI가 작성 중입니다...'}</span>
+                      <span className="text-sm font-bold tracking-wide">{loadingStep || 'AI가 글을 쓰고 있어요...'}</span>
                   </div>
               </div>
            )}
@@ -609,11 +609,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                  <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full bg-brand-sage/10 flex items-center justify-center text-brand-sage text-lg">💡</div>
                     <div>
-                       <h4 className="font-bold text-sm text-brand-black mb-1">수정 사항을 학습할까요?</h4>
-                       <p className="text-xs text-slate-500 mb-3">작성하신 내용이 AI 초안과 많이 달라졌습니다.<br/>이 수정 패턴을 페르소나에 반영하면 더 나은 글을 쓸 수 있습니다.</p>
+                       <h4 className="font-bold text-sm text-brand-black mb-1">수정한 내용을 학습할까요?</h4>
+                       <p className="text-xs text-slate-500 mb-3">AI가 쓴 글을 많이 고치셨네요. 이 내용을 학습하면 다음엔 더 비슷하게 쓸 수 있어요.</p>
                        <div className="flex gap-2">
-                          <button onClick={() => handleProposalResponse(true)} className="px-3 py-1.5 bg-brand-sage text-white text-xs font-bold rounded-lg hover:bg-brand-black transition-colors">네, 학습하기</button>
-                          <button onClick={() => handleProposalResponse(false)} className="px-3 py-1.5 bg-slate-100 text-slate-500 text-xs font-bold rounded-lg hover:bg-slate-200 transition-colors">아니요</button>
+                          <button onClick={() => handleProposalResponse(true)} className="px-3 py-1.5 bg-brand-sage text-white text-xs font-bold rounded-lg hover:bg-brand-black transition-colors">네, 학습할게요</button>
+                          <button onClick={() => handleProposalResponse(false)} className="px-3 py-1.5 bg-slate-100 text-slate-500 text-xs font-bold rounded-lg hover:bg-slate-200 transition-colors">아니요, 괜찮아요</button>
                        </div>
                     </div>
                  </div>
@@ -636,7 +636,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
        {isProfileOutdated && showOutdatedWarning && (
           <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-orange-50 border border-orange-200 rounded-full px-4 py-2 flex items-center gap-3 shadow-sm animate-[slideIn_0.3s_ease-out]">
              <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></div>
-             <span className="text-xs font-bold text-orange-800">새로운 학습 데이터가 감지되었습니다.</span>
+             <span className="text-xs font-bold text-orange-800">새로운 학습 데이터가 감지됐어요.</span>
              <Link to="/app/style" className="text-xs font-bold text-orange-600 hover:text-orange-900 underline">재분석 하기</Link>
              <button onClick={() => setShowOutdatedWarning(false)} className="text-orange-400 hover:text-orange-600 ml-1">✕</button>
           </div>
@@ -698,10 +698,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <button 
                       onClick={() => setIsAceMode(!isAceMode)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border ${isAceMode ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' : 'bg-slate-50 text-slate-400 border-transparent hover:bg-slate-100'}`}
-                      title="Deep Refine Mode (Writer -> Critic -> Editor)"
+                      title="심층 교정 모드 (작성 -> 비평 -> 수정)"
                    >
                       <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-brand-sage animate-pulse' : 'bg-slate-300'}`}></span>
-                      ACE 모드
+                      심층 교정
                    </button>
 
                    <button 
@@ -709,7 +709,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                       className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 ${selectedSourceIds.length > 0 ? 'bg-brand-black text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
                    >
                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                      {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}` : '참조'}
+                      {selectedSourceIds.length > 0 ? `${selectedSourceIds.length}` : '참조 자료'}
                    </button>
                 </div>
              </div>
@@ -727,7 +727,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                       </button>
                    )) : (
                       <div className="col-span-full text-center py-4 text-xs text-slate-400">
-                         등록된 지식 소스가 없습니다. <Link to="/app/sources" className="underline hover:text-brand-sage">소스 추가하기</Link>
+                         등록된 지식 자료가 없어요. <Link to="/app/sources" className="underline hover:text-brand-sage">자료 추가하기</Link>
                       </div>
                    )}
                 </div>
@@ -758,7 +758,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                          <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-brand-sage/20 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                          </div>
-                         <span>스토리 앵커 (에피소드) 추가</span>
+                         <span>경험 추가</span>
                       </button>
                    )}
                 </div>
@@ -789,7 +789,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                       value={experienceInput}
                       onChange={(e) => setExperienceInput(e.target.value)}
                       className="w-full bg-transparent text-sm font-medium text-slate-700 outline-none resize-none placeholder:text-slate-400 pr-8"
-                      placeholder="어제 있었던 일, 특정 에피소드 등 글의 시작점이 될 경험을 적어주세요. (AI가 이 내용으로 서론을 대체합니다)"
+                      placeholder="어제 겪은 일이나 에피소드를 적어주세요. AI가 이 내용으로 글을 시작해요."
                       rows={2}
                       autoFocus
                    />
@@ -800,7 +800,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           <div className={`mt-8 text-center transition-opacity duration-500 ${isFocused ? 'opacity-0' : 'opacity-100'}`}>
              <p className="text-sm text-slate-400 font-medium">
                 <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 text-xs mr-2">Tip</span>
-                <span>Enter</span>로 생성, <span>Shift + Enter</span>로 줄바꿈
+                <span>Enter</span>를 누르면 글을 써요, <span>Shift + Enter</span>로 줄바꿈
              </p>
           </div>
 

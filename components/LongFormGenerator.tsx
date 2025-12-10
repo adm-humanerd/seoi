@@ -113,7 +113,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       const url = await uploadBlogImage(file);
       return url;
     } catch (error) {
-      alert("이미지 업로드에 실패했습니다.");
+      alert("이미지 업로드에 실패했어요.");
       return null;
     } finally {
       setIsUploading(false);
@@ -238,7 +238,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       const outline = await generateBlogOutline(state.topic, activeProfile, experienceInput.trim() || undefined);
       setState(prev => ({ ...prev, step: 'OUTLINE', outline }));
     } catch (e) {
-      alert("목차 생성에 실패했습니다. 다시 시도해주세요.");
+      alert("목차를 만들지 못했어요. 다시 시도해주세요.");
       console.error(e);
     } finally {
       setIsProcessing(false);
@@ -261,7 +261,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
     setState(prev => ({
       ...prev,
-      outline: [...prev.outline, { id: newId, title: "새로운 챕터", description: "내용을 입력하세요..." }]
+      outline: [...prev.outline, { id: newId, title: "새 챕터", description: "내용을 입력하세요..." }]
     }));
   };
 
@@ -323,7 +323,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     }
 
     // Finalize: Intro/Outro/Title
-    setCurrentProcessingSection("마무리 중 (서론, 결론, 제목)...");
+    setCurrentProcessingSection("서론과 결론 쓰기...");
     try {
       const meta = await generateBlogMetadata(completedText, activeProfile!);
       setState(prev => ({
@@ -336,12 +336,12 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       }));
 
       // Generate Thumbnail
-      setCurrentProcessingSection("썸네일 생성 중...");
+      setCurrentProcessingSection("썸네일 만들기...");
       let thumb = await generateBlogThumbnail(state.topic, meta.summary);
       
       // Auto-upload if thumbnail is base64 (which it usually is from Gemini)
       if (thumb && thumb.startsWith('data:')) {
-         setCurrentProcessingSection("썸네일 클라우드 저장 중...");
+         setCurrentProcessingSection("썸네일 저장 중...");
          try {
             thumb = await uploadBase64Image(thumb);
          } catch (err) {
@@ -417,8 +417,8 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 text-slate-400">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </div>
-        <h3 className="text-xl font-bold text-brand-black mb-2">페르소나가 필요합니다</h3>
-        <p className="text-slate-500 mb-6">Long-Form Writer를 사용하려면 먼저 스타일 분석이 완료된 프로필을 선택해주세요.</p>
+        <h3 className="text-xl font-bold text-brand-black mb-2">페르소나가 필요해요</h3>
+        <p className="text-slate-500 mb-6">긴 글을 쓰려면 먼저 스타일 분석이 끝난 페르소나를 선택해주세요.</p>
         <button onClick={() => navigate('/app/style')} className="px-6 py-2 bg-brand-black text-white rounded-full font-bold">스타일 설정하기</button>
       </div>
     );
@@ -431,9 +431,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg border border-slate-200 mb-6">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-brand-sage"><path d="M20.2 7.8l-7.7 7.7a3.4 3.4 0 01-4.9-4.9l7.7-7.7a5.4 5.4 0 017.7 7.7l-7.7 7.7a7.4 7.4 0 01-10.5-10.5L12 3"/></svg>
         </div>
-        <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요합니다</h2>
+        <h2 className="text-2xl font-extrabold text-brand-black mb-3">스타일 DNA 분석이 필요해요</h2>
         <p className="text-slate-500 max-w-md mb-8 leading-relaxed">
-          AI가 긴 글을 작성하려면 당신의 문체와 패턴을 학습해야 합니다.<br/>
+          AI가 긴 글을 작성하려면 문체와 패턴을 학습해야 해요.<br/>
           지식 베이스에 데이터를 추가하고 분석을 실행해주세요.
         </p>
         <Link to="/app/style" className="px-8 py-4 bg-brand-black text-white font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-1 flex items-center gap-2">
@@ -463,7 +463,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       {isProfileOutdated && showOutdatedWarning && (
           <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-orange-50 border border-orange-200 rounded-full px-4 py-2 flex items-center gap-3 shadow-sm animate-[slideIn_0.3s_ease-out]">
              <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></div>
-             <span className="text-xs font-bold text-orange-800">새로운 학습 데이터가 감지되었습니다.</span>
+             <span className="text-xs font-bold text-orange-800">새로운 학습 데이터가 감지됐어요.</span>
              <Link to="/app/style" className="text-xs font-bold text-orange-600 hover:text-orange-900 underline">재분석 하기</Link>
              <button onClick={() => setShowOutdatedWarning(false)} className="text-orange-400 hover:text-orange-600 ml-1">✕</button>
           </div>
@@ -473,18 +473,18 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
         <div>
           <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">✍️</span> 긴 글 작가 (Long-Form)
+            <span className="text-2xl">✍️</span> 긴 글 쓰기 (Long-Form)
           </h2>
-          <p className="text-xs text-slate-500 mt-1">AI와 함께 호흡하며 완성하는 심층 블로그 작성기</p>
+          <p className="text-xs text-slate-500 mt-1">AI와 함께 완성하는 긴 호흡의 글쓰기</p>
         </div>
         <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
           <span className={state.step === 'TOPIC' ? 'text-brand-sage' : ''}>1. 기획</span>
           <span>→</span>
           <span className={state.step === 'OUTLINE' ? 'text-brand-sage' : ''}>2. 목차</span>
           <span>→</span>
-          <span className={state.step === 'GENERATING' ? 'text-brand-sage' : ''}>3. 집필</span>
+          <span className={state.step === 'GENERATING' ? 'text-brand-sage' : ''}>3. 쓰기</span>
           <span>→</span>
-          <span className={state.step === 'REVIEW' ? 'text-brand-sage' : ''}>4. 편집 및 완성</span>
+          <span className={state.step === 'REVIEW' ? 'text-brand-sage' : ''}>4. 다듬기</span>
         </div>
       </div>
 
@@ -494,12 +494,12 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         {state.step === 'TOPIC' && (
           <div className="max-w-2xl mx-auto mt-10 space-y-6">
             <div className="text-center mb-8">
-              <h3 className="text-2xl font-bold text-brand-black mb-2">어떤 글을 쓰고 싶으신가요?</h3>
-              <p className="text-slate-500">주제를 입력하면 AI가 최적의 목차를 제안합니다.</p>
+              <h3 className="text-2xl font-bold text-brand-black mb-2">어떤 글을 써볼까요?</h3>
+              <p className="text-slate-500">주제를 입력하면 AI가 목차를 제안해드려요.</p>
             </div>
             
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">주제 (Topic)</label>
+              <label className="block text-sm font-bold text-slate-700 mb-2">주제</label>
               <input 
                 type="text" 
                 value={state.topic} 
@@ -517,7 +517,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                         onClick={() => setShowExperienceInput(true)}
                         className="text-xs font-bold text-slate-400 hover:text-brand-sage transition-colors flex items-center gap-1 border border-slate-200 px-4 py-2 rounded-full bg-white/50 backdrop-blur-sm"
                      >
-                        <span>✨</span> 내 경험/에피소드 섞기 (Story Anchor)
+                        <span>✨</span> 내 경험 추가하기 (Story Anchor)
                      </button>
                   ) : (
                      <div className="w-full animate-[fadeIn_0.3s_ease-out]">
@@ -538,7 +538,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                            </button>
                         </div>
                         <p className="text-[10px] text-brand-sage text-center mt-2 font-bold opacity-80">
-                           ✨ AI가 지루한 서론을 생략하고 이 이야기로 글을 시작합니다.
+                           ✨ AI가 지루한 서론을 생략하고 이 이야기로 글을 시작해요.
                         </p>
                      </div>
                   )}
@@ -548,7 +548,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
             <div className="bg-brand-sage/5 p-4 rounded-xl border border-brand-sage/20 flex items-center gap-3">
                <div className="w-10 h-10 rounded-full bg-brand-sage text-white flex items-center justify-center font-bold text-sm">DNA</div>
                <div>
-                  <div className="text-xs font-bold text-brand-sage uppercase">작성자 페르소나 (Writing As)</div>
+                  <div className="text-xs font-bold text-brand-sage uppercase">작성자</div>
                   <div className="font-bold text-brand-black">{activeProfile.name}</div>
                </div>
             </div>
@@ -561,9 +561,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                {isProcessing ? (
                  <>
                    <span className="animate-spin w-5 h-5 border-2 border-white/30 border-t-white rounded-full"></span>
-                   목차 제안받는 중...
+                   목차를 만들고 있어요...
                  </>
-               ) : '목차 제안받기 →'}
+               ) : '목차 제안받기'}
             </button>
           </div>
         )}
@@ -573,10 +573,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
           <div className="max-w-3xl mx-auto space-y-6">
             <div className="flex justify-between items-end mb-4">
                <div>
-                  <h3 className="text-xl font-bold text-brand-black">목차 구성 (Outline)</h3>
-                  <p className="text-sm text-slate-500">AI가 제안한 목차입니다. 내용을 수정하거나 순서를 변경하세요.</p>
+                  <h3 className="text-xl font-bold text-brand-black">목차 구성</h3>
+                  <p className="text-sm text-slate-500">AI가 제안한 목차예요. 내용을 수정하거나 순서를 바꿀 수 있어요.</p>
                </div>
-               <button onClick={addOutlineItem} className="text-xs font-bold text-brand-sage hover:underline">+ 챕터 추가</button>
+               <button onClick={addOutlineItem} className="text-xs font-bold text-brand-sage hover:underline">+ 챕터 추가하기</button>
             </div>
 
             <div className="space-y-3">
@@ -597,7 +597,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                       value={item.description}
                       onChange={(e) => updateOutlineItem(index, 'description', e.target.value)}
                       className="w-full bg-transparent text-sm text-slate-600 outline-none resize-none h-12 placeholder:text-slate-300"
-                      placeholder="이 챕터에서 다룰 핵심 내용..."
+                      placeholder="이 챕터에 들어갈 핵심 내용..."
                     />
                   </div>
                   <button onClick={() => removeOutlineItem(index)} className="text-slate-300 hover:text-red-500 p-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -612,13 +612,13 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                 onClick={() => setState(prev => ({ ...prev, step: 'TOPIC' }))}
                 className="flex-1 py-3 border border-slate-300 text-slate-600 font-bold rounded-xl hover:bg-slate-50"
               >
-                뒤로
+                이전
               </button>
               <button 
                 onClick={handleStartGeneration}
                 className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg"
               >
-                글쓰기 시작하기
+                글쓰기 시작
               </button>
             </div>
           </div>
@@ -638,13 +638,13 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
              </div>
              
              <div>
-                <h3 className="text-2xl font-bold text-brand-black mb-2">글을 작성하고 있습니다...</h3>
+                <h3 className="text-2xl font-bold text-brand-black mb-2">글을 쓰고 있어요...</h3>
                 <p className="text-slate-500 animate-pulse">{currentProcessingSection || "준비 중..."}</p>
                 {/* Engine Indicator */}
                 <div className="text-xs font-bold mt-2 flex items-center justify-center gap-2">
                    <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                    <span className={`${isAceMode ? 'text-purple-600' : 'text-blue-600'}`}>
-                      작동 엔진: {isAceMode ? 'ACE 모드' : '표준 모드'}
+                      작동 모드: {isAceMode ? '심층 교정' : '표준'}
                    </span>
                 </div>
              </div>
@@ -655,10 +655,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
              
              <div className="text-xs text-slate-400 bg-slate-50 p-4 rounded-lg inline-block text-left">
                 <p>✓ 목차 분석 완료</p>
-                <p>✓ 페르소나 스타일 로딩</p>
-                <p>👉 섹션별 본문 생성 중 (순차 진행)</p>
-                <p className="opacity-50">☐ 서론 및 결론 작성</p>
-                <p className="opacity-50">☐ 썸네일 생성 및 업로드</p>
+                <p>✓ 스타일 불러오기 완료</p>
+                <p>👉 본문을 차례대로 쓰고 있어요</p>
+                <p className="opacity-50">☐ 서론과 결론 쓰기</p>
+                <p className="opacity-50">☐ 썸네일 만들기</p>
              </div>
           </div>
         )}
@@ -760,10 +760,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               {/* Sidebar Actions */}
               <div className="w-64 flex-shrink-0 space-y-4">
                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 sticky top-4">
-                    <h4 className="font-bold text-brand-black mb-2">작성 완료!</h4>
+                    <h4 className="font-bold text-brand-black mb-2">글이 완성됐어요!</h4>
                     <p className="text-xs text-slate-500 mb-4">
-                       내용을 자유롭게 수정하고 저장하세요.<br/>
-                       '/'를 눌러 다양한 기능을 사용할 수 있습니다.
+                       내용을 수정하고 저장해보세요.<br/>
+                       '/'를 누르면 이미지를 넣거나 서식을 바꿀 수 있어요.
                     </p>
                     <button 
                        onClick={handleSaveAndEdit}
@@ -775,7 +775,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                        onClick={() => setState({ step: 'TOPIC', topic: '', outline: [], generatedSections: {}, progress: 0 })}
                        className="w-full py-2 bg-white border border-slate-300 text-slate-600 font-bold rounded-lg hover:bg-slate-50"
                     >
-                       새로 만들기
+                       새로 쓰기
                     </button>
                  </div>
               </div>
@@ -797,10 +797,10 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-2xl animate-[bounce_0.5s]">
                  🎉
               </div>
-              <h3 className="text-2xl font-extrabold text-brand-black mb-2">저장 완료!</h3>
+              <h3 className="text-2xl font-extrabold text-brand-black mb-2">저장했어요!</h3>
               <p className="text-slate-500 mb-8">
-                 히스토리에 안전하게 저장되었습니다.<br/>
-                 이 글을 다른 채널용으로 바로 변환하시겠습니까? (OSMU)
+                 작성 기록에 저장됐어요.<br/>
+                 이 글을 다른 곳에 올릴 수 있게 바꿔드릴까요?
               </p>
               
               <div className="grid grid-cols-2 gap-4 mb-6">
@@ -821,7 +821,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                     onClick={handleNavigateToHistory}
                     className="flex-1 py-3 text-slate-500 font-bold hover:bg-slate-50 rounded-xl transition-colors"
                  >
-                    히스토리로 이동
+                    작성 기록 보기
                  </button>
                  <button 
                     onClick={() => { setShowSaveModal(false); setState({ step: 'TOPIC', topic: '', outline: [], generatedSections: {}, progress: 0 }); }}

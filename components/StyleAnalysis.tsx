@@ -87,7 +87,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
        // Analysis Just Finished
        if (activeProfile?.analyzedAt) {
           if (isReanalysis.current) {
-             notify('success', '스타일이 업데이트되었습니다.', 3000);
+             notify('success', '스타일이 업데이트됐어요.', 3000);
           } else {
              setShowCelebration(true);
           }
@@ -213,7 +213,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
         try {
            await navigator.clipboard.writeText(shareCaption);
            // Show a quick native alert to inform the user (blocking to ensure they read it)
-           alert("📝 캡션이 복사되었습니다!\n\nSNS(인스타, 스레드 등) 선택 후 붙여넣기 하세요.");
+           alert("📝 캡션이 복사됐어요!\n\nSNS(인스타, 스레드 등) 선택 후 붙여넣기 하세요.");
         } catch (clipErr) {
            console.warn("Clipboard copy failed", clipErr);
         }
@@ -234,9 +234,9 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
       
       try {
          await navigator.clipboard.writeText(shareCaption);
-         alert("캡션이 클립보드에 복사되었습니다.\n\n이미지 저장을 눌러 직접 공유해주세요.");
+         alert("캡션이 클립보드에 복사됐어요.\n\n이미지 저장을 눌러 직접 공유해주세요.");
       } catch (clipErr) {
-         alert("공유 기능을 사용할 수 없습니다. 이미지 저장을 이용해주세요.");
+         alert("공유 기능을 사용할 수 없어요. 이미지 저장을 이용해주세요.");
       }
     }
   };
@@ -285,7 +285,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 <div className="flex items-center gap-2">
                     <span className={`w-1.5 h-1.5 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-400 shadow-[0_0_8px_#4ade80]' : 'bg-red-400'}`}></span>
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-widest">
-                      {activeProfile?.analyzedAt ? 'DNA 활성 (Active)' : '분석 전'}
+                      {activeProfile?.analyzedAt ? '분석 완료' : '분석 필요'}
                     </span>
                 </div>
               </div>
@@ -316,11 +316,11 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                   }`}
                 >
                   {isAnalyzing ? (
-                      <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-full"></span> 분석 중...</>
+                      <><span className="animate-spin w-3 h-3 border-2 border-current border-t-transparent rounded-full"></span> 분석하고 있어요...</>
                   ) : (
                       <>
                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                        {isOutdated || !activeProfile.analyzedAt ? '분석 시작' : '재분석'}
+                        {isOutdated || !activeProfile.analyzedAt ? '분석하기' : '다시 분석하기'}
                       </>
                   )}
                 </button>
@@ -343,17 +343,17 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                       <div className="w-24 h-24 rounded-full bg-brand-sage/20 border border-brand-sage/50 flex items-center justify-center mb-6 text-brand-sage shadow-[0_0_30px_rgba(151,160,124,0.2)] animate-pulse">
                           <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                       </div>
-                      <h3 className="text-lg font-bold text-white mb-2">데이터 준비 완료</h3>
+                      <h3 className="text-lg font-bold text-white mb-2">분석할 준비가 됐어요</h3>
                       <p className="text-sm text-slate-400 max-w-[240px] leading-relaxed mb-8">
-                          학습할 소스가 준비되었습니다.<br/>
-                          상단의 <strong>분석 시작</strong> 버튼을 눌러주세요.
+                          학습할 자료가 준비됐어요.<br/>
+                          상단의 <strong>분석하기</strong> 버튼을 눌러주세요.
                       </p>
                       <button 
                           onClick={handleAnalyzeClick}
                           disabled={isAnalyzing}
                           className="px-8 py-3 bg-brand-sage text-brand-black rounded-full text-sm font-bold hover:bg-white hover:scale-105 transition-all shadow-xl flex items-center gap-2"
                       >
-                          {isAnalyzing ? '분석 중...' : '지금 분석 시작하기'}
+                          {isAnalyzing ? '분석하고 있어요...' : '지금 분석하기'}
                       </button>
                     </>
                 ) : (
@@ -362,10 +362,10 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                       <div className="w-24 h-24 rounded-full border border-dashed border-white/20 flex items-center justify-center mb-6 text-white/20 animate-[spin_10s_linear_infinite]">
                           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                       </div>
-                      <h3 className="text-lg font-bold text-white mb-2">Style DNA Empty</h3>
+                      <h3 className="text-lg font-bold text-white mb-2">분석할 데이터가 없어요</h3>
                       <p className="text-sm text-slate-400 max-w-[240px] leading-relaxed mb-6">
-                          학습 데이터가 없습니다.<br/>
-                          데이터를 추가해야 문체 분석이 가능합니다.
+                          학습할 자료가 없어요.<br/>
+                          데이터를 추가해야 문체 분석이 가능해요.
                       </p>
                       <Link to="/app/sources" className="px-5 py-2.5 bg-white/10 text-white rounded-full text-xs font-bold hover:bg-brand-sage hover:text-brand-black transition-all border border-white/10 hover:border-transparent flex items-center gap-2">
                           + 지식 베이스에 글 추가하기
@@ -380,7 +380,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 <div className="relative bg-white/5 rounded-2xl p-6 border border-white/10 backdrop-blur-sm shadow-xl flex-shrink-0">
                     <div className="text-[10px] font-bold text-brand-sage uppercase tracking-widest mb-3 flex items-center gap-2">
                       <span className="w-1.5 h-1.5 bg-brand-sage rounded-full animate-pulse"></span>
-                      분석 요약 (Executive Summary)
+                      스타일 요약
                     </div>
                     {/* Fixed Height with Scroll for consistency */}
                     <div className="max-h-[120px] overflow-y-auto custom-scrollbar pr-2">
@@ -394,23 +394,23 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                    {/* 2. Visual Trait Bars */}
                    {traits && (
                      <div className="space-y-1">
-                         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">성향 매트릭스 (Personality Matrix)</div>
+                         <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">성향 분석</div>
                          <TraitBar 
-                           label="어조 (Tone)" 
+                           label="어조" 
                            value={traits.emotion} 
                            leftLabel="논리적" 
                            rightLabel="감성적" 
                            color="#97A07C" 
                          />
                          <TraitBar 
-                           label="격식 (Formality)" 
+                           label="격식" 
                            value={traits.formality} 
                            leftLabel="편안함" 
                            rightLabel="격식" 
                            color="#6366f1" 
                          />
                          <TraitBar 
-                           label="밀도 (Density)" 
+                           label="길이" 
                            value={traits.length} 
                            leftLabel="간결" 
                            rightLabel="상세" 
@@ -425,12 +425,12 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                          
                          <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2 shrink-0 relative z-10">
                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
-                             인간미 DNA (변칙성)
+                             인간적인 특징
                          </div>
                          
                          <div className="space-y-4 overflow-y-auto pr-2 relative z-10 flex-1 custom-scrollbar">
                              <div>
-                               <div className="text-[10px] text-slate-500 mb-2">종결어미 패턴 (Endings)</div>
+                               <div className="text-[10px] text-slate-500 mb-2">말끝 맺음</div>
                                <div className="flex flex-wrap gap-2">
                                    {/* SAFE RENDER */}
                                    {(Array.isArray(level5?.endingHabits) ? level5.endingHabits : []).map((habit, i) => (
@@ -442,7 +442,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                              </div>
 
                              <div>
-                               <div className="text-[10px] text-slate-500 mb-2">습관 & 버릇 (Quirks)</div>
+                               <div className="text-[10px] text-slate-500 mb-2">글쓰기 습관</div>
                                <div className="flex flex-wrap gap-2">
                                    {/* SAFE RENDER */}
                                    {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).map((quirk, i) => (
@@ -454,7 +454,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                              </div>
 
                              <div>
-                               <div className="text-[10px] text-slate-500 mb-1">문장 호흡 (Breathing)</div>
+                               <div className="text-[10px] text-slate-500 mb-1">문장 호흡</div>
                                <p className="text-xs text-slate-300 leading-relaxed opacity-80">{level5.sentenceBreathing}</p>
                              </div>
                          </div>
@@ -464,7 +464,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
                 {/* 4. Signature Keywords Cloud */}
                 <div>
-                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 pl-1">주요 키워드 (Signature Keywords)</div>
+                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3 pl-1">자주 쓰는 단어</div>
                     <div className="flex flex-wrap gap-2">
                       {/* SAFE RENDER */}
                       {(Array.isArray(activeProfile.keywords) ? activeProfile.keywords : []).map((k, idx) => (
@@ -482,7 +482,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                         onClick={() => onDeleteProfile(activeProfile.id || '')}
                         className="text-[10px] text-red-400 hover:text-red-300 transition-colors flex items-center gap-2 border-b border-transparent hover:border-red-400 pb-0.5"
                       >
-                        프로필 삭제 (Delete Profile DNA)
+                        프로필 삭제하기
                       </button>
                   </div>
                 )}
@@ -521,15 +521,15 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
 
               {/* Personality Matrix */}
               <div className="space-y-2">
-                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">성향 매트릭스</div>
+                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">성향 분석</div>
                  <TraitBar label="어조" value={traits.emotion} leftLabel="논리적" rightLabel="감성적" color="#97A07C" />
                  <TraitBar label="격식" value={traits.formality} leftLabel="편안함" rightLabel="격식" color="#6366f1" />
-                 <TraitBar label="밀도" value={traits.length} leftLabel="간결" rightLabel="상세" color="#f43f5e" />
+                 <TraitBar label="길이" value={traits.length} leftLabel="간결" rightLabel="상세" color="#f43f5e" />
               </div>
 
               {/* Human Touch (Simplified for Card) */}
               <div className="bg-white/5 rounded-xl p-5 border border-white/5">
-                 <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-3">인간미 (변칙성)</div>
+                 <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-3">인간적인 특징</div>
                  <div className="flex flex-wrap gap-2">
                     {/* SAFE RENDER */}
                     {(Array.isArray(level5?.humanQuirks) ? level5.humanQuirks : []).slice(0, 3).map((q, i) => (
@@ -581,10 +581,10 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                   🧬
               </div>
               
-              <h3 className="text-2xl font-extrabold text-brand-black mb-3">분석 완료!</h3>
+              <h3 className="text-2xl font-extrabold text-brand-black mb-3">분석을 마쳤어요!</h3>
               <p className="text-slate-600 mb-8 leading-relaxed text-sm">
-                  스타일 DNA 추출이 성공적으로 끝났습니다.<br/>
-                  <span className="font-bold text-brand-sage">나만의 디지털 트윈</span>이 준비되었습니다.
+                  내 문체 분석이 끝났어요.<br/>
+                  <span className="font-bold text-brand-sage">나만의 AI 파트너</span>가 준비됐어요.
               </p>
               
               <div className="flex flex-col gap-3">
@@ -593,7 +593,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                       className="w-full py-3.5 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-xl hover:-translate-y-0.5 flex items-center justify-center gap-2"
                   >
                       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                      분석 결과 공유하기
+                      결과 공유하기
                   </button>
                   <button
                       onClick={() => setShowCelebration(false)}
@@ -613,7 +613,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
            <div className="relative bg-[#1A1D21] border border-white/10 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] animate-[scaleIn_0.2s_ease-out]">
               
               <div className="p-4 border-b border-white/10 flex justify-between items-center">
-                 <h3 className="text-white font-bold text-lg">DNA 공유 (Share DNA)</h3>
+                 <h3 className="text-white font-bold text-lg">분석 결과 공유</h3>
                  <button onClick={() => setIsShareModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
               </div>
 
@@ -625,7 +625,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                     ) : (
                        <div className="flex flex-col items-center gap-2 text-slate-500">
                           <span className="w-5 h-5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin"></span>
-                          <span className="text-xs">이미지 생성 중...</span>
+                          <span className="text-xs">이미지를 만들고 있어요...</span>
                        </div>
                     )}
                  </div>
@@ -651,7 +651,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                     disabled={!shareImage}
                     className="flex-1 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50"
                  >
-                    이미지 저장
+                    이미지로 저장
                  </button>
                  <button 
                     onClick={shareNative}
@@ -659,7 +659,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                     className="flex-[2] py-3 bg-brand-sage text-brand-black hover:bg-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                  >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                    SNS 공유
+                    SNS로 공유
                  </button>
               </div>
            </div>
