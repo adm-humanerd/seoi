@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Campaign, ContentNode, DigitalTwinProfile, SourceMaterial, ContentType, NodeStatus } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -40,12 +40,19 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
   const [nodes, setNodes] = useState<ContentNode[]>([]);
+  const [loadingInitial, setLoadingInitial] = useState(true);
   
   // UI State
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
   const [newCampaignGoal, setNewCampaignGoal] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
+  const [isBulkGenerating, setIsBulkGenerating] = useState(false);
+
+  // UX Features State
+  const [activePlatformFilter, setActivePlatformFilter] = useState<ContentType | 'ALL'>('ALL');
+  const [draggedNode, setDraggedNode] = useState<ContentNode | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
 
   // Strategy Modal State
   const [selectedMotherNode, setSelectedMotherNode] = useState<ContentNode | null>(null);
@@ -79,28 +86,124 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
   // Load Campaigns (Filtered by Profile)
   useEffect(() => {
-    if (user && activeProfile?.id) {
-      // Clear previous state when profile changes
-      setCampaigns([]);
-      setActiveCampaign(null);
-      setNodes([]);
-
-      fetchCampaigns(user.id, activeProfile.id).then(data => {
-        setCampaigns(data);
-        // Default to first campaign if exists
-        if (data.length > 0) {
-           handleSelectCampaign(data[0]);
+    let isMounted = true;
+    
+    const loadCampaigns = async () => {
+        if (!user) return;
+        
+        // If activeProfile is not yet loaded, wait (but show loading)
+        if (!activeProfile?.id) {
+            setLoadingInitial(false); // Stop loading if simply no profile selected
+            return;
         }
-      }).catch(() => {
-         // Silently fail or handled by DB service log
-      });
-    }
+
+        setLoadingInitial(true);
+        try {
+            const data = await fetchCampaigns(user.id, activeProfile.id);
+            if (isMounted) {
+                setCampaigns(data);
+                if (data.length > 0) {
+                   await handleSelectCampaign(data[0]);
+                } else {
+                   // Reset if no campaigns
+                   setActiveCampaign(null);
+                   setNodes([]);
+                }
+            }
+        } catch (error) {
+            console.error("Failed to load campaigns", error);
+        } finally {
+            if (isMounted) setLoadingInitial(false);
+        }
+    };
+
+    loadCampaigns();
+
+    return () => { isMounted = false; };
   }, [user, activeProfile?.id]);
 
   const handleSelectCampaign = async (campaign: Campaign) => {
     setActiveCampaign(campaign);
     const nodesData = await fetchContentNodes(campaign.id);
     setNodes(nodesData);
+  };
+
+  // --- Drag & Drop Handlers ---
+  const handleDragStart = (e: React.DragEvent, node: ContentNode) => {
+    setDraggedNode(node);
+    e.dataTransfer.effectAllowed = 'move';
+    // Transparent drag image or default
+    e.currentTarget.classList.add('opacity-50');
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    setDraggedNode(null);
+    setDragOverColumn(null);
+    e.currentTarget.classList.remove('opacity-50');
+  };
+
+  const handleDragOver = (e: React.DragEvent, columnId: string) => {
+    e.preventDefault();
+    if (dragOverColumn !== columnId) {
+        setDragOverColumn(columnId);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetStatus: string, targetType: 'MOTHER' | 'BABY') => {
+    e.preventDefault();
+    setDragOverColumn(null);
+
+    if (!draggedNode) return;
+
+    // Logic: Only allow moving Baby nodes between Planning (Draft) <-> Queue (Approved)
+    // Mother nodes are usually static in Strategy column
+    if (draggedNode.type === 'MOTHER') return; 
+
+    // Prevent dropping into same status
+    if (draggedNode.status === targetStatus) return;
+
+    // Allowed Transitions for Baby Nodes:
+    // DRAFT -> APPROVED (Queue)
+    // APPROVED -> DRAFT (Back to Planning)
+    // * -> COMPLETED (Manual Finish)
+    
+    let newStatus = targetStatus;
+    
+    // Optimistic Update
+    setNodes(prev => prev.map(n => n.id === draggedNode.id ? { ...n, status: newStatus as NodeStatus } : n));
+    
+    try {
+        await updateContentNodeStatus(draggedNode.id, newStatus);
+        notify('success', '상태가 변경되었습니다.');
+    } catch (error) {
+        console.error("Move failed", error);
+        // Revert
+        setNodes(prev => prev.map(n => n.id === draggedNode.id ? { ...n, status: draggedNode.status } : n));
+        notify('error', '이동 실패');
+    }
+  };
+
+  // --- Bulk Action Handlers ---
+  const handleBulkGenerate = async () => {
+    const queueNodes = nodes.filter(n => n.type === 'BABY' && (n.status === 'APPROVED' || n.status === 'ERROR'));
+    
+    if (queueNodes.length === 0) {
+        notify('info', '대기 중인 항목이 없습니다.');
+        return;
+    }
+
+    if (!confirm(`${queueNodes.length}개의 콘텐츠를 일괄 생성하시겠습니까? 시간이 다소 소요될 수 있습니다.`)) return;
+
+    setIsBulkGenerating(true);
+    
+    // Sequential Generation to avoid rate limits
+    for (const node of queueNodes) {
+        // Skip if user cancelled or navigated away (check mounted logic if needed, simplifed here)
+        await handleGenerateNode(node, true); // true = silent mode (no individual success toast)
+    }
+
+    setIsBulkGenerating(false);
+    notify('success', '일괄 생성이 완료되었습니다.');
   };
 
   const handleCreateCampaign = async () => {
@@ -161,15 +264,10 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
     setIsAiLoading(true);
     const node = selectedMotherNode;
-    
-    // Close modal immediately to show loading on card
     setSelectedMotherNode(null);
 
     try {
-       // 1. Update status of Mother Node
        await updateContentNodeStatus(node.id, 'APPROVED');
-       
-       // 2. Generate Baby Nodes using selected platforms
        const plan = await generateContentPlan(node.title, activeProfile, selectedPlatforms);
        
        const babyNodes = await Promise.all(plan.map(async (item) => {
@@ -185,7 +283,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
           });
        }));
        
-       // Update Local State
        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'APPROVED' as NodeStatus } : n).concat(babyNodes));
        notify('success', '선택한 플랫폼으로 기획안이 확장되었습니다.');
 
@@ -220,22 +317,20 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                 html: htmlBody
              }
           });
-          notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
+          if (!isBulkGenerating) notify('success', '모든 작업 완료! 이메일로 알림을 보냈습니다.');
        } catch (e) {
           console.error("Email trigger failed", e);
        }
     }
   };
 
-  const handleGenerateNode = async (node: ContentNode) => {
+  const handleGenerateNode = async (node: ContentNode, silentMode = false) => {
     if (!user || !activeProfile) return;
     
     setGeneratingNodeId(node.id);
     try {
        await updateContentNodeStatus(node.id, 'GENERATING');
-       
-       const generatingNodes = nodes.map(n => n.id === node.id ? { ...n, status: 'GENERATING' as NodeStatus } : n);
-       setNodes(generatingNodes);
+       setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'GENERATING' as NodeStatus } : n));
 
        let generatedText = "";
        
@@ -265,17 +360,19 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
        await updateContentNodeStatus(node.id, 'COMPLETED', historyId);
        
-       const completedNodes = nodes.map(n => n.id === node.id ? { ...n, status: 'COMPLETED' as NodeStatus, generatedContentId: historyId } : n);
-       setNodes(completedNodes);
+       setNodes(prev => {
+           const updated = prev.map(n => n.id === node.id ? { ...n, status: 'COMPLETED' as NodeStatus, generatedContentId: historyId } : n);
+           checkCompletionAndNotify(updated);
+           return updated;
+       });
        
-       notify('success', '콘텐츠 생성이 완료되었습니다.');
-       checkCompletionAndNotify(completedNodes);
+       if (!silentMode) notify('success', '콘텐츠 생성이 완료되었습니다.');
 
     } catch (e) {
        console.error(e);
        await updateContentNodeStatus(node.id, 'ERROR');
        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'ERROR' as NodeStatus } : n));
-       notify('error', '생성 중 오류 발생');
+       notify('error', `생성 실패: ${node.title.substring(0, 10)}...`);
     } finally {
        setGeneratingNodeId(null);
     }
@@ -288,19 +385,38 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
      }
   };
 
-  const motherNodes = nodes.filter(n => n.type === 'MOTHER' && n.status === 'DRAFT');
-  const planningNodes = nodes.filter(n => (n.type === 'MOTHER' && n.status === 'APPROVED') || (n.type === 'BABY' && n.status === 'DRAFT'));
-  const queueNodes = nodes.filter(n => n.type === 'BABY' && (n.status === 'APPROVED' || n.status === 'GENERATING' || n.status === 'ERROR'));
-  const doneNodes = nodes.filter(n => n.status === 'COMPLETED');
+  // Filtered Nodes
+  const filteredNodes = useMemo(() => {
+      if (activePlatformFilter === 'ALL') return nodes;
+      return nodes.filter(n => n.type === 'MOTHER' || n.contentType === activePlatformFilter);
+  }, [nodes, activePlatformFilter]);
 
+  const motherNodes = filteredNodes.filter(n => n.type === 'MOTHER' && n.status === 'DRAFT');
+  const planningNodes = filteredNodes.filter(n => (n.type === 'MOTHER' && n.status === 'APPROVED') || (n.type === 'BABY' && n.status === 'DRAFT'));
+  const queueNodes = filteredNodes.filter(n => n.type === 'BABY' && (n.status === 'APPROVED' || n.status === 'GENERATING' || n.status === 'ERROR'));
+  const doneNodes = filteredNodes.filter(n => n.status === 'COMPLETED');
+
+  // Loading Screen
+  if (loadingInitial) {
+      return (
+        <div className="h-full flex items-center justify-center bg-slate-50">
+            <div className="flex flex-col items-center gap-4">
+                <div className="w-10 h-10 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                <p className="text-slate-500 font-bold animate-pulse">기획소 불러오는 중...</p>
+            </div>
+        </div>
+      );
+  }
+
+  // Empty Profile State
   if (!activeProfile) {
      return (
-        <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-slate-50">
+        <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-slate-50 animate-[fadeIn_0.5s_ease-out]">
            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 text-slate-300 shadow-sm">
               <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
            </div>
            <h3 className="text-xl font-bold text-brand-black mb-2">기획자(Planner)를 설정해주세요</h3>
-           <p className="text-slate-500 mb-6">콘텐츠 기획을 시작하려면 먼저 페르소나를 선택해야 합니다.</p>
+           <p className="text-slate-500 mb-6">콘텐츠 기획을 시작하려면 먼저 왼쪽 사이드바에서 페르소나를 선택해야 합니다.</p>
         </div>
      );
   }
@@ -308,7 +424,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   return (
     <div className="h-full flex flex-col bg-slate-50 relative">
       {/* Header */}
-      <div className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm z-10">
+      <div className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm z-10 shrink-0">
          <div>
             <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
                <span className="text-2xl">💡</span> 아이디어 기획소 (Idea Lab)
@@ -318,7 +434,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
          
          <div className="flex gap-3">
             <select 
-               className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 font-bold text-slate-700 focus:outline-none"
+               className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50 font-bold text-slate-700 focus:outline-none cursor-pointer hover:border-slate-300 transition-colors"
                value={activeCampaign?.id || ''}
                onChange={(e) => {
                   const camp = campaigns.find(c => c.id === e.target.value);
@@ -337,6 +453,26 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                <span>+ 새 주제 기획하기</span>
             </button>
          </div>
+      </div>
+
+      {/* Filter Bar (New Feature) */}
+      <div className="px-6 py-3 bg-white border-b border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-2">Filter:</span>
+         <button 
+            onClick={() => setActivePlatformFilter('ALL')}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${activePlatformFilter === 'ALL' ? 'bg-brand-black text-white border-brand-black' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}
+         >
+            ALL
+         </button>
+         {OSMU_PLATFORMS.map(p => (
+            <button
+               key={p.id}
+               onClick={() => setActivePlatformFilter(p.id)}
+               className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border flex items-center gap-1 ${activePlatformFilter === p.id ? 'bg-brand-sage text-white border-brand-sage' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}
+            >
+               <span>{p.icon}</span> {p.label}
+            </button>
+         ))}
       </div>
 
       {/* Campaign Creation Modal */}
@@ -369,16 +505,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       <div className="flex-1 overflow-x-auto overflow-y-hidden p-6">
          <div className="flex gap-6 h-full min-w-[1000px]">
             
-            {/* Column 1: Strategy (Mother) */}
-            <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
-               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+            {/* Column 1: Strategy (Mother) - Static */}
+            <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100/50 rounded-2xl border border-slate-200/60 backdrop-blur-sm">
+               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-orange-400"></span> 핵심 전략 (Mother)
                   </h3>
-                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{motherNodes.length}</span>
+                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400 border border-slate-100">{motherNodes.length}</span>
                </div>
                <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-                  {motherNodes.length === 0 && !isAiLoading && <div className="text-center text-slate-400 text-xs py-10">새 주제를 입력하면<br/>AI가 전략을 제안합니다.</div>}
+                  {motherNodes.length === 0 && !isAiLoading && <div className="text-center text-slate-400 text-xs py-10 border-2 border-dashed border-slate-200 rounded-xl m-2">새 주제를 입력하면<br/>AI가 전략을 제안합니다.</div>}
                   {motherNodes.map(node => (
                      <div 
                         key={node.id} 
@@ -394,7 +530,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                               ✕
                            </button>
                         </div>
-                        <h4 className="font-bold text-slate-800 text-sm mb-2">{node.title}</h4>
+                        <h4 className="font-bold text-slate-800 text-sm mb-2 leading-snug">{node.title}</h4>
                         <p className="text-xs text-slate-500 line-clamp-3 mb-3">{node.outline}</p>
                         <button 
                            onClick={(e) => { e.stopPropagation(); handleOpenStrategyModal(node); }}
@@ -408,39 +544,56 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                </div>
             </div>
 
-            {/* Column 2: Planning (Expansion) */}
-            <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
-               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+            {/* Column 2: Planning (Draft) - Drop Zone */}
+            <div 
+                className={`flex-1 flex flex-col min-w-[300px] rounded-2xl border transition-colors duration-300 ${dragOverColumn === 'PLANNING' ? 'bg-blue-50 border-blue-300' : 'bg-slate-100/50 border-slate-200/60'}`}
+                onDragOver={(e) => handleDragOver(e, 'PLANNING')}
+                onDrop={(e) => handleDrop(e, 'DRAFT', 'BABY')}
+            >
+               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-blue-400"></span> 파생 아이디어 (Baby)
                   </h3>
-                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{planningNodes.length}</span>
+                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400 border border-slate-100">{planningNodes.length}</span>
                </div>
-               <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+               
+               <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar relative">
+                  {planningNodes.length === 0 && (
+                      <div className="absolute inset-0 m-4 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-400 pointer-events-none">
+                          <span className="text-2xl mb-2">↩️</span>
+                          <span className="text-xs font-medium">반려된 카드를 이곳으로<br/>드래그하세요</span>
+                      </div>
+                  )}
                   {planningNodes.map(node => (
-                     <div key={node.id} className={`bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all relative ${node.type === 'MOTHER' ? 'border-l-4 border-l-orange-400' : ''}`}>
+                     <div 
+                        key={node.id} 
+                        draggable={node.type === 'BABY'}
+                        onDragStart={(e) => handleDragStart(e, node)}
+                        onDragEnd={handleDragEnd}
+                        className={`bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all relative ${node.type === 'MOTHER' ? 'border-l-4 border-l-orange-400 opacity-80' : 'cursor-move active:cursor-grabbing hover:border-blue-400'}`}
+                     >
                         <div className="flex justify-between items-start mb-2">
                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${node.type === 'MOTHER' ? 'bg-orange-50 text-orange-600' : 'bg-blue-50 text-blue-600'}`}>
                               {node.type === 'MOTHER' ? 'Approved Mother' : node.contentType}
                            </span>
                            {node.type === 'BABY' && <span className="text-[10px] text-slate-400 font-medium">{node.platform}</span>}
                         </div>
-                        <h4 className="font-bold text-slate-800 text-sm mb-1">{node.title}</h4>
+                        <h4 className="font-bold text-slate-800 text-sm mb-1 leading-snug">{node.title}</h4>
                         {node.type === 'MOTHER' ? (
                            <p className="text-xs text-slate-400 mb-2">Expanded to {nodes.filter(n => n.parentId === node.id).length} items</p>
                         ) : (
                            <>
                               <p className="text-xs text-slate-500 line-clamp-2 mb-3">{node.outline}</p>
                               <div className="flex gap-2">
-                                 <button onClick={() => handleDeleteNode(node.id)} className="flex-1 py-1.5 border border-slate-200 text-slate-500 text-xs font-bold rounded hover:bg-slate-50">삭제</button>
+                                 <button onClick={() => handleDeleteNode(node.id)} className="flex-1 py-1.5 border border-slate-200 text-slate-500 text-xs font-bold rounded hover:bg-slate-50 transition-colors">삭제</button>
                                  <button 
                                     onClick={() => {
                                        setNodes(prev => prev.map(n => n.id === node.id ? { ...n, status: 'APPROVED' as NodeStatus } : n));
                                        updateContentNodeStatus(node.id, 'APPROVED');
                                     }}
-                                    className="flex-[2] py-1.5 bg-blue-600 text-white text-xs font-bold rounded hover:bg-blue-700"
+                                    className="flex-[2] py-1.5 bg-blue-600 text-white text-xs font-bold rounded hover:bg-blue-700 transition-colors"
                                  >
-                                    제작 큐에 추가 →
+                                    제작 승인 →
                                  </button>
                               </div>
                            </>
@@ -450,51 +603,87 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                </div>
             </div>
 
-            {/* Column 3: Production Queue */}
-            <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
-               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+            {/* Column 3: Production Queue (Approved) - Drop Zone */}
+            <div 
+                className={`flex-1 flex flex-col min-w-[300px] rounded-2xl border transition-colors duration-300 ${dragOverColumn === 'QUEUE' ? 'bg-purple-50 border-purple-300' : 'bg-slate-100/50 border-slate-200/60'}`}
+                onDragOver={(e) => handleDragOver(e, 'QUEUE')}
+                onDrop={(e) => handleDrop(e, 'APPROVED', 'BABY')}
+            >
+               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-purple-400"></span> 제작 대기 (Queue)
                   </h3>
-                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{queueNodes.length}</span>
+                  {queueNodes.length > 0 && !isBulkGenerating && !isAiLoading && (
+                      <button 
+                        onClick={handleBulkGenerate}
+                        className="text-[10px] font-bold bg-purple-600 text-white px-3 py-1 rounded-full hover:bg-purple-700 transition-colors shadow-sm animate-[pulse_2s_infinite]"
+                      >
+                        ⚡️ 모두 생성
+                      </button>
+                  )}
                </div>
-               <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+               
+               <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar relative">
+                  {queueNodes.length === 0 && (
+                      <div className="absolute inset-0 m-4 border-2 border-dashed border-purple-200 rounded-xl flex flex-col items-center justify-center text-purple-300 pointer-events-none">
+                          <span className="text-2xl mb-2">📥</span>
+                          <span className="text-xs font-bold">제작할 카드를 이곳으로<br/>드래그하세요</span>
+                      </div>
+                  )}
                   {queueNodes.map(node => (
-                     <div key={node.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
+                     <div 
+                        key={node.id} 
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, node)}
+                        onDragEnd={handleDragEnd}
+                        className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-move active:cursor-grabbing hover:border-purple-400"
+                     >
                         <div className="flex justify-between items-start mb-2">
                            <span className="text-[10px] font-bold bg-purple-50 text-purple-600 px-2 py-0.5 rounded">{node.platform || node.contentType}</span>
                            <span className={`text-[10px] font-bold ${node.status === 'GENERATING' ? 'text-purple-600 animate-pulse' : 'text-slate-400'}`}>
                               {node.status}
                            </span>
                         </div>
-                        <h4 className="font-bold text-slate-800 text-sm mb-3">{node.title}</h4>
-                        <button 
-                           onClick={() => handleGenerateNode(node)}
-                           disabled={generatingNodeId === node.id}
-                           className="w-full py-2 bg-purple-600 text-white text-xs font-bold rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex justify-center items-center gap-2"
-                        >
-                           {generatingNodeId === node.id ? (
-                              <><span className="animate-spin w-3 h-3 border-2 border-white/30 border-t-white rounded-full"></span> 작성 중...</>
-                           ) : (
-                              <><span>✨ AI 생성 시작</span></>
-                           )}
-                        </button>
+                        <h4 className="font-bold text-slate-800 text-sm mb-3 leading-snug">{node.title}</h4>
+                        
+                        {/* Progress Bar for Generating Status */}
+                        {node.status === 'GENERATING' ? (
+                            <div className="w-full bg-purple-100 rounded-full h-1.5 mb-2 overflow-hidden">
+                                <div className="bg-purple-600 h-full rounded-full animate-[loading_2s_ease-in-out_infinite] w-2/3"></div>
+                            </div>
+                        ) : (
+                            <button 
+                               onClick={() => handleGenerateNode(node)}
+                               disabled={generatingNodeId === node.id || isBulkGenerating}
+                               className="w-full py-2 bg-purple-600 text-white text-xs font-bold rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors flex justify-center items-center gap-2"
+                            >
+                               {generatingNodeId === node.id ? (
+                                  <><span className="animate-spin w-3 h-3 border-2 border-white/30 border-t-white rounded-full"></span> 작성 중...</>
+                               ) : (
+                                  <><span>✨ AI 생성 시작</span></>
+                               )}
+                            </button>
+                        )}
                      </div>
                   ))}
                </div>
             </div>
 
             {/* Column 4: Completed */}
-            <div className="flex-1 flex flex-col min-w-[300px] bg-slate-100 rounded-2xl border border-slate-200">
-               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+            <div 
+                className="flex-1 flex flex-col min-w-[300px] bg-slate-100/50 rounded-2xl border border-slate-200/60 backdrop-blur-sm"
+                onDragOver={(e) => handleDragOver(e, 'DONE')}
+                onDrop={(e) => handleDrop(e, 'COMPLETED', 'BABY')}
+            >
+               <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
                   <h3 className="font-bold text-slate-700 flex items-center gap-2">
                      <span className="w-2 h-2 rounded-full bg-green-400"></span> 완료 (Done)
                   </h3>
-                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400">{doneNodes.length}</span>
+                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-slate-400 border border-slate-100">{doneNodes.length}</span>
                </div>
                <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                   {doneNodes.map(node => (
-                     <div key={node.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col opacity-80 hover:opacity-100 transition-opacity">
+                     <div key={node.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col opacity-80 hover:opacity-100 transition-opacity hover:border-green-300">
                         <div className="flex justify-between items-center mb-2">
                            <span className="text-[10px] font-bold bg-green-50 text-green-600 px-2 py-0.5 rounded border border-green-100">DONE</span>
                            <span className="text-[10px] text-slate-400">{new Date().toLocaleDateString()}</span>
