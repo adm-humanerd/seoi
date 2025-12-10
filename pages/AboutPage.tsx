@@ -33,7 +33,7 @@ export const AboutPage: React.FC = () => {
              <div className="max-w-4xl mx-auto text-center">
                <div className="mb-12 animate-[fadeIn_1s_ease-out]">
                   <span className="inline-block py-1.5 px-4 border border-white/10 bg-white/5 rounded-full text-[11px] font-bold tracking-[0.2em] uppercase text-slate-400 backdrop-blur-md">
-                    Prologue
+                    프롤로그
                   </span>
                </div>
                
@@ -112,8 +112,8 @@ export const AboutPage: React.FC = () => {
                              <span className="text-4xl grayscale opacity-50">👁️</span>
                           </div>
                           <div className="mt-6 font-mono text-[10px] text-slate-600 tracking-widest uppercase">
-                             Predictability: 100%<br/>
-                             Entropy: 0.00
+                             예측 가능성: 100%<br/>
+                             엔트로피: 0.00
                           </div>
                        </div>
                     </div>
@@ -216,7 +216,7 @@ export const AboutPage: React.FC = () => {
                  <p className="text-lg text-slate-600 leading-relaxed keep-all font-medium">
                     로키를 잡으려 하지 마세요. 그는 손안에서 미꾸라지처럼 빠져나갑니다.<br/>
                     본질은 유지한 채, 담기는 그릇에 따라 자유자재로 모습을 바꾸는 유연함.<br/>
-                    그것이 바로 <strong>OSMU(One Source Multi Use)</strong>의 힘입니다.
+                    그것이 바로 <strong>원 소스 멀티 유즈(OSMU)</strong>의 힘입니다.
                  </p>
               </div>
            </div>

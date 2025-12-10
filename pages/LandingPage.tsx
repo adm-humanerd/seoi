@@ -8,10 +8,10 @@ import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer, PlannerMockup } from '
 // 비교 시연을 위한 시나리오 데이터
 const COMPARISON_SCENARIOS = [
   {
-    role: "Founder & Leader",
-    topic: "우리 팀의 치열한 문화(Hard Work)에 대한 생각",
+    role: "창업가 & 리더",
+    topic: "우리 팀의 치열한 문화에 대한 생각",
     generic: {
-      label: "일반 AI (Base Model)",
+      label: "일반 AI (기본 모델)",
       text: "우리 회사는 성장을 최우선 가치로 둡니다. 때로는 업무 강도가 높을 수 있지만, 이는 개인과 회사의 동반 성장을 위한 과정입니다. 열정적인 인재들과 함께 최고의 성과를 만들어가고 있습니다.",
       tag: "단조로운 패턴"
     },
@@ -23,10 +23,10 @@ const COMPARISON_SCENARIOS = [
     }
   },
   {
-    role: "Marketer",
+    role: "마케터",
     topic: "신제품 런칭이 늦어진 이유 (사과문)",
     generic: {
-      label: "일반 AI (Base Model)",
+      label: "일반 AI (기본 모델)",
       text: "고객 여러분, 신제품 출시가 예상보다 지연되어 죄송합니다. 내부 품질 검수 과정에서 보완할 점이 발견되어 부득이하게 일정을 연기하게 되었습니다. 더 완벽한 제품으로 찾아뵙겠습니다.",
       tag: "예측 가능한 답변"
     },
@@ -88,9 +88,6 @@ export const LandingPage: React.FC = () => {
         <meta name="description" content="단순한 생성을 넘어, 당신의 고유한 문체와 경험을 학습하여 '진짜 나'처럼 글을 쓰는 AI 파트너 SEO-i를 만나보세요." />
         <meta property="og:title" content="SEO-i | 내 문체를 복제하는 AI 콘텐츠 스튜디오" />
         <meta property="og:description" content="AI의 한계인 '평균 회귀'를 넘어, 당신만의 불완전함과 매력을 완벽하게 복제합니다." />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://seo-i.app/" />
-        <meta property="og:image" content="https://i.postimg.cc/9QdbJckX/baegyeongjegeo-seoi-logo.png" />
       </Helmet>
 
       <PublicNavbar />
@@ -131,7 +128,7 @@ export const LandingPage: React.FC = () => {
               </Link>
             </div>
 
-            {/* [NEW] Workspace Mockup Visual */}
+            {/* Workspace Mockup Visual */}
             <div className="animate-[slideUp_0.8s_ease-out] delay-300 mt-8 px-2 md:px-0">
                <HeroWorkspace />
             </div>
@@ -149,104 +146,7 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 2. The Gap: Why AI feels boring (Cognitive Science) */}
-        <section className="py-24 md:py-32 bg-white border-y border-slate-100 overflow-hidden">
-           <div className="max-w-7xl mx-auto px-6">
-              <div className="flex flex-col md:flex-row gap-12 md:gap-16 items-center">
-                 <div className="flex-1 text-center md:text-left">
-                    <div className="inline-block px-3 py-1 bg-red-50 text-red-500 rounded-full text-xs font-bold mb-6 border border-red-100">
-                       AI의 한계
-                    </div>
-                    {/* Fluid H2 */}
-                    <h2 className="fluid-h2 font-extrabold mb-8 text-brand-black text-balance keep-all break-keep">
-                       AI가 쓴 글,<br/>
-                       <span className="text-slate-400 decoration-slate-300 underline underline-offset-8">읽다가 조신 적 있나요?</span>
-                    </h2>
-                    {/* Fluid P */}
-                    <div className="space-y-6">
-                        <p className="fluid-p text-slate-600 keep-all break-keep">
-                           사람은 <strong>'다음 내용이 궁금할 때'</strong> 글을 계속 읽습니다.
-                           하지만 AI는 늘 <strong>깔끔하게 정돈된 말</strong>만 골라서 하죠.
-                        </p>
-                        <p className="fluid-p text-slate-600 keep-all break-keep">
-                           그래서 우리는 일부러 <strong>'빈틈'</strong>을 만들었어요.
-                        </p>
-                    </div>
-                 </div>
-                 
-                 {/* Visual: Dopamine Curve Graph */}
-                 <div className="flex-1 relative w-full max-w-lg mx-auto">
-                    <div className="aspect-[4/3] bg-[#1A1D21] rounded-3xl border border-white/10 shadow-2xl p-6 md:p-8 relative overflow-hidden flex flex-col justify-end group">
-                       
-                       {/* Grid Background */}
-                       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-                       
-                       {/* Labels */}
-                       <div className="absolute top-6 left-6 z-20">
-                          <span className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest">흥미도 (Dopamine)</span>
-                       </div>
-
-                       {/* Legend */}
-                       <div className="absolute top-6 right-6 z-20 flex flex-col gap-2 items-end">
-                          <div className="flex items-center gap-2">
-                             <span className="text-[9px] md:text-[10px] text-slate-400 font-bold uppercase whitespace-nowrap">설명문 같은 글</span>
-                             <span className="w-6 md:w-8 h-0.5 bg-slate-600"></span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                             <span className="text-[9px] md:text-[10px] text-brand-sage font-bold uppercase whitespace-nowrap">이야기 같은 글</span>
-                             <span className="w-6 md:w-8 h-0.5 bg-brand-sage"></span>
-                          </div>
-                       </div>
-
-                       {/* Graph Container */}
-                       <div className="relative w-full h-40 md:h-48 z-10 flex items-end">
-                          
-                          {/* Generic AI Line */}
-                          <svg className="absolute bottom-0 left-0 w-full h-full overflow-visible" preserveAspectRatio="none">
-                             <path 
-                                d="M0,40 C50,45 100,35 150,40 C200,45 250,38 300,42 C350,40 400,43 450,40"
-                                fill="none"
-                                stroke="#4B5563"
-                                strokeWidth="2"
-                                strokeDasharray="4,4"
-                                className="opacity-50"
-                             />
-                          </svg>
-
-                          {/* SEO-i Line */}
-                          <svg className="absolute bottom-0 left-0 w-full h-full overflow-visible" preserveAspectRatio="none">
-                             <defs>
-                                <linearGradient id="gradientLine" x1="0%" y1="0%" x2="100%" y2="0%">
-                                   <stop offset="0%" stopColor="#97A07C" stopOpacity="0.2" />
-                                   <stop offset="50%" stopColor="#97A07C" stopOpacity="1" />
-                                   <stop offset="100%" stopColor="#97A07C" stopOpacity="0.2" />
-                                </linearGradient>
-                             </defs>
-                             <path 
-                                d="M0,40 C30,40 50,100 80,120 C110,60 140,20 160,140 C190,50 220,100 250,130 C280,40 320,150 350,80 C380,40 420,40 450,40"
-                                fill="none"
-                                stroke="url(#gradientLine)"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                                className="drop-shadow-sm"
-                             />
-                          </svg>
-
-                          {/* Highlights */}
-                          <div className="absolute left-[35%] bottom-[80%] w-2 h-2 md:w-3 md:h-3 bg-white rounded-full shadow-[0_0_15px_white]"></div>
-                          <div className="absolute left-[70%] bottom-[60%] w-1.5 h-1.5 md:w-2 md:h-2 bg-brand-sage rounded-full shadow-[0_0_10px_#97A07C]"></div>
-                       </div>
-                       
-                       <div className="mt-4 text-center">
-                          <p className="text-[10px] md:text-xs text-brand-sage font-bold uppercase tracking-widest">변칙이 있어야 재밌습니다</p>
-                       </div>
-                    </div>
-                 </div>
-              </div>
-           </div>
-        </section>
-
-        {/* 3. The Solution: Live Demo (Expanded) */}
+        {/* 2. The Solution: Live Demo (Comparison) */}
         <section className="py-24 md:py-32 bg-slate-50">
            <div className="max-w-7xl mx-auto px-6 text-center mb-16 md:mb-20">
               <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 text-balance keep-all break-keep">
@@ -344,7 +244,7 @@ export const LandingPage: React.FC = () => {
            </div>
         </section>
 
-        {/* Feature 1: Style Analysis (Redesigned for Landing - Focus on Benefit) */}
+        {/* Feature 1: Style Analysis (Benefit Focused) */}
         <section className="py-24 md:py-32 bg-white">
           <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-16 md:gap-20 items-center">
             <div className="order-2 md:order-1 flex justify-center">
@@ -382,7 +282,7 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Feature 2: Contextual Anchoring (Marketing Ver) */}
+        {/* Feature 2: Contextual Anchoring (Benefit Focused) */}
         <section className="py-24 md:py-32 bg-slate-50 border-y border-slate-100">
            <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-16 md:gap-20 items-center">
               <div className="text-center md:text-left">
@@ -460,84 +360,6 @@ export const LandingPage: React.FC = () => {
               </div>
               <div className="mt-10">
                  <PlannerMockup />
-              </div>
-           </div>
-        </section>
-
-        {/* Workflow Integration */}
-        <section className="py-24 md:py-32 bg-white border-b border-slate-100">
-           <div className="max-w-5xl mx-auto px-6">
-              <h2 className="fluid-h2 font-extrabold text-brand-black mb-16 text-center text-balance keep-all break-keep">
-                 쓰는 방식이 완전히 달라집니다
-              </h2>
-              
-              <div className="relative">
-                 {/* Connecting Line (Desktop) */}
-                 <div className="absolute top-1/2 left-0 w-full h-1 bg-gradient-to-r from-slate-100 via-brand-sage/30 to-slate-100 -z-10 hidden md:block rounded-full"></div>
-
-                 <div className="grid md:grid-cols-3 gap-12 md:gap-8">
-                    
-                    {/* Step 1 */}
-                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
-                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                          📥
-                       </div>
-                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 01</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-3">자료 수집</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed keep-all break-keep">
-                          평소에 쓰는 글, 보고서, 메모를 '지식 베이스'에 던져두세요. PDF, Word, URL 무엇이든 상관없습니다.
-                       </p>
-                    </div>
-
-                    {/* Step 2 */}
-                    <div className="bg-white p-8 rounded-3xl border border-brand-sage/30 shadow-xl text-center relative hover:-translate-y-2 transition-transform duration-300 group ring-4 ring-brand-sage/5">
-                       <div className="w-16 h-16 bg-brand-sage text-white rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-lg group-hover:rotate-12 transition-transform">
-                          🧠
-                       </div>
-                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand-sage text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">Step 02</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-3">스타일 분석</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed keep-all break-keep">
-                          단 한번의 클릭으로 당신의 문체, 습관, 지식을 분석하여 '디지털 트윈' 프로필을 생성합니다.
-                       </p>
-                    </div>
-
-                    {/* Step 3 */}
-                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-lg text-center relative hover:-translate-y-2 transition-transform duration-300 group">
-                       <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                          ✍️
-                       </div>
-                       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-slate-200 rounded-full text-xs font-bold text-slate-400">Step 03</div>
-                       <h3 className="text-xl font-bold text-brand-black mb-3">자동 생성</h3>
-                       <p className="text-sm text-slate-600 leading-relaxed keep-all break-keep">
-                          주제만 입력하면 초안이 완성됩니다. 에디터에서 다듬고, 인스타/링크드인으로 즉시 변환하세요.
-                       </p>
-                    </div>
-
-                 </div>
-              </div>
-           </div>
-        </section>
-
-        {/* Security & Privacy */}
-        <section className="py-24 bg-slate-50">
-           <div className="max-w-4xl mx-auto px-6 text-center">
-              <h2 className="text-2xl md:text-3xl font-extrabold text-brand-black mb-10">데이터 보안 및 프라이버시</h2>
-              <div className="grid md:grid-cols-3 gap-8">
-                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="text-3xl mb-4">🔒</div>
-                    <h3 className="font-bold text-lg mb-2">학습 데이터 사용 금지</h3>
-                    <p className="text-sm text-slate-500 keep-all break-keep">입력하신 모든 데이터는 AI 모델 학습에 절대 사용되지 않습니다. (API Privacy Policy 준수)</p>
-                 </div>
-                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="text-3xl mb-4">🔑</div>
-                    <h3 className="font-bold text-lg mb-2">로컬 키 저장</h3>
-                    <p className="text-sm text-slate-500 keep-all break-keep">API Key는 브라우저 로컬 스토리지에 암호화되어 저장되며 서버로 전송되지 않습니다.</p>
-                 </div>
-                 <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="text-3xl mb-4">🗑️</div>
-                    <h3 className="font-bold text-lg mb-2">자동 삭제 정책</h3>
-                    <p className="text-sm text-slate-500 keep-all break-keep">구독 만료 후 일정 기간(7일 유예)이 지나면 모든 사용자 데이터는 영구 삭제됩니다.</p>
-                 </div>
               </div>
            </div>
         </section>

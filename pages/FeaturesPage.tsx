@@ -1,9 +1,8 @@
 
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
-import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer, PlannerMockup } from '../components/LandingMockups.tsx';
+import { DnaAnalysisCard, OsmuTransformer, PlannerMockup, HeroWorkspace } from '../components/LandingMockups.tsx';
 
 export const FeaturesPage: React.FC = () => {
   return (
@@ -223,31 +222,6 @@ export const FeaturesPage: React.FC = () => {
                  <PlannerMockup />
               </div>
            </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="py-24 md:py-32 text-center px-6 bg-white border-t border-slate-200">
-          <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all break-keep">
-            가장 '나다운' 글쓰기,<br/>
-            이제 AI에게 맡겨보세요.
-          </h2>
-          <p className="text-slate-600 mb-12 fluid-p text-balance keep-all break-keep">
-            14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-             <Link 
-               to="/login"
-               className="w-full sm:w-auto px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 whitespace-nowrap"
-             >
-               무료로 시작하기
-             </Link>
-             <Link 
-               to="/pricing"
-               className="w-full sm:w-auto px-10 py-5 bg-white border border-slate-300 text-brand-black text-lg font-bold rounded-full hover:bg-slate-50 transition-all shadow-sm hover:shadow-md whitespace-nowrap"
-             >
-               요금제 보기
-             </Link>
-          </div>
         </section>
       </main>
     </div>
