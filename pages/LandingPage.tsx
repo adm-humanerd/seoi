@@ -112,12 +112,10 @@ export const LandingPage: React.FC = () => {
       
       <main>
         {/* 1. Hero Section: The Hook */}
-        <section className="relative pt-32 pb-20 md:pt-40 md:pb-32 px-6 overflow-hidden min-h-[90vh] flex flex-col justify-center">
-          {/* Background Decor */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150%] md:w-[1000px] h-[600px] bg-gradient-to-b from-brand-sage/5 to-transparent rounded-full blur-3xl -z-10 pointer-events-none"></div>
-
+        <section className="relative pt-32 pb-20 md:pt-40 md:pb-32 px-6 flex flex-col justify-center bg-brand-light/50">
+          
           <div className="max-w-7xl mx-auto text-center relative z-10 w-full">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] mb-8 border border-slate-200 animate-[fadeIn_0.5s_ease-out] tracking-wide uppercase">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-slate-600 font-bold text-[10px] mb-8 border border-slate-200 animate-[fadeIn_0.5s_ease-out] tracking-wide uppercase">
               <span className="w-2 h-2 rounded-full bg-brand-sage animate-pulse"></span>
               Human Touch Engine™ v2.0
             </div>
@@ -142,7 +140,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20 animate-[slideIn_0.7s_ease-out] delay-200 relative z-20 px-4">
               <Link 
                 to="/login"
-                className="w-full sm:w-auto px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-2xl hover:shadow-brand-sage/20 hover:-translate-y-1 flex items-center justify-center gap-2 group keep-all whitespace-nowrap"
+                className="w-full sm:w-auto px-10 py-5 bg-brand-black text-white text-lg font-bold rounded-full hover:bg-slate-800 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 flex items-center justify-center gap-2 group keep-all whitespace-nowrap"
               >
                 내 '글쓰기 스타일' 만들기
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -156,7 +154,7 @@ export const LandingPage: React.FC = () => {
           </div>
           
           {/* Trust Banner */}
-          <div className="border-t border-slate-100 pt-10 text-center animate-[fadeIn_1s_ease-out] delay-500 mt-20">
+          <div className="border-t border-slate-200 pt-10 text-center animate-[fadeIn_1s_ease-out] delay-500 mt-20">
              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">Trusted by Professionals</p>
              <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500 px-6">
                 <span className="text-base md:text-lg font-serif font-bold text-slate-600 whitespace-nowrap">Brunch Authors</span>
@@ -168,7 +166,7 @@ export const LandingPage: React.FC = () => {
         </section>
 
         {/* 2. The Gap: Why AI feels boring (Cognitive Science) */}
-        <section className="py-24 md:py-32 bg-slate-50 border-y border-slate-200 overflow-hidden">
+        <section className="py-24 md:py-32 bg-white border-y border-slate-100 overflow-hidden">
            <div className="max-w-7xl mx-auto px-6">
               <div className="flex flex-col md:flex-row gap-12 md:gap-16 items-center">
                  <div className="flex-1 text-center md:text-left">
@@ -240,13 +238,6 @@ export const LandingPage: React.FC = () => {
                                    <stop offset="50%" stopColor="#97A07C" stopOpacity="1" />
                                    <stop offset="100%" stopColor="#97A07C" stopOpacity="0.2" />
                                 </linearGradient>
-                                <filter id="glow">
-                                   <feGaussianBlur stdDeviation="2.5" result="coloredBlur"/>
-                                   <feMerge>
-                                      <feMergeNode in="coloredBlur"/>
-                                      <feMergeNode in="SourceGraphic"/>
-                                   </feMerge>
-                                </filter>
                              </defs>
                              <path 
                                 d="M0,40 C30,40 50,100 80,120 C110,60 140,20 160,140 C190,50 220,100 250,130 C280,40 320,150 350,80 C380,40 420,40 450,40"
@@ -254,29 +245,17 @@ export const LandingPage: React.FC = () => {
                                 stroke="url(#gradientLine)"
                                 strokeWidth="3"
                                 strokeLinecap="round"
-                                filter="url(#glow)"
-                                className="drop-shadow-[0_0_8px_rgba(151,160,124,0.6)]"
-                             >
-                                <animate 
-                                   attributeName="stroke-dasharray" 
-                                   from="0, 1000" 
-                                   to="1000, 0" 
-                                   dur="3s" 
-                                   fill="freeze"
-                                   calcMode="spline"
-                                   keySplines="0.4 0 0.2 1"
-                                   keyTimes="0;1"
-                                />
-                             </path>
+                                className="drop-shadow-sm"
+                             />
                           </svg>
 
                           {/* Highlights */}
-                          <div className="absolute left-[35%] bottom-[80%] w-2 h-2 md:w-3 md:h-3 bg-white rounded-full shadow-[0_0_15px_white] animate-pulse"></div>
-                          <div className="absolute left-[70%] bottom-[60%] w-1.5 h-1.5 md:w-2 md:h-2 bg-brand-sage rounded-full shadow-[0_0_10px_#97A07C] animate-pulse delay-700"></div>
+                          <div className="absolute left-[35%] bottom-[80%] w-2 h-2 md:w-3 md:h-3 bg-white rounded-full shadow-[0_0_15px_white]"></div>
+                          <div className="absolute left-[70%] bottom-[60%] w-1.5 h-1.5 md:w-2 md:h-2 bg-brand-sage rounded-full shadow-[0_0_10px_#97A07C]"></div>
                        </div>
                        
                        <div className="mt-4 text-center">
-                          <p className="text-[10px] md:text-xs text-brand-sage font-bold uppercase tracking-widest animate-pulse">High Variance = Engagement</p>
+                          <p className="text-[10px] md:text-xs text-brand-sage font-bold uppercase tracking-widest">High Variance = Engagement</p>
                        </div>
                     </div>
                  </div>
@@ -285,7 +264,7 @@ export const LandingPage: React.FC = () => {
         </section>
 
         {/* 3. The Solution: Live Demo (Expanded) */}
-        <section className="py-24 md:py-32 bg-white">
+        <section className="py-24 md:py-32 bg-slate-50">
            <div className="max-w-7xl mx-auto px-6 text-center mb-16 md:mb-20">
               <h2 className="fluid-h2 font-extrabold text-brand-black mb-6 text-balance keep-all break-keep">
                  "어? 이거 완전 <span className="text-brand-sage whitespace-nowrap">내 말투인데?</span>"
@@ -298,7 +277,7 @@ export const LandingPage: React.FC = () => {
 
            {/* Input Simulation */}
            <div className="max-w-3xl mx-auto mb-12 md:mb-16 px-4">
-              <div className="inline-flex items-center gap-2 bg-slate-50 px-4 py-3 md:px-8 md:py-4 rounded-2xl border border-slate-200 shadow-inner w-full">
+              <div className="inline-flex items-center gap-2 bg-white px-4 py-3 md:px-8 md:py-4 rounded-2xl border border-slate-200 shadow-sm w-full">
                  <span className="text-xs md:text-sm font-bold text-slate-400 uppercase shrink-0 font-mono">Topic &gt;</span>
                  <span className="text-lg md:text-2xl font-bold text-brand-black flex-1 text-left truncate font-mono">
                    {typedTopic}
@@ -311,17 +290,17 @@ export const LandingPage: React.FC = () => {
            <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-8 md:gap-10 relative">
               {/* Left: Generic */}
               <div 
-                className={`bg-slate-50 p-6 md:p-10 rounded-[2rem] border border-slate-200 transition-all duration-700 ${showResult ? 'opacity-100 translate-y-0' : 'opacity-50 translate-y-4'}`}
+                className={`bg-white p-6 md:p-10 rounded-[2rem] border border-slate-200 transition-all duration-700 ${showResult ? 'opacity-100 translate-y-0' : 'opacity-50 translate-y-4'}`}
               >
                  <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8">
-                    <div className="w-10 h-10 md:w-14 md:h-14 bg-white border border-slate-200 rounded-full flex items-center justify-center text-2xl md:text-3xl grayscale opacity-50">🤖</div>
+                    <div className="w-10 h-10 md:w-14 md:h-14 bg-slate-50 border border-slate-100 rounded-full flex items-center justify-center text-2xl md:text-3xl grayscale opacity-50">🤖</div>
                     <div className="text-left">
                        <div className="font-bold text-slate-700 text-base md:text-lg">{currentScenario.generic.label}</div>
                        <div className="text-[10px] md:text-xs text-slate-400 font-mono uppercase tracking-wider">{currentScenario.generic.tag}</div>
                     </div>
                  </div>
                  <div className="space-y-4">
-                    <div className="bg-white p-6 md:p-8 rounded-2xl text-sm md:text-base leading-relaxed text-slate-600 min-h-[220px] shadow-sm keep-all break-keep">
+                    <div className="bg-slate-50 p-6 md:p-8 rounded-2xl text-sm md:text-base leading-relaxed text-slate-600 min-h-[220px] shadow-inner keep-all break-keep">
                       {showResult ? (
                          currentScenario.generic.text
                       ) : (
@@ -337,14 +316,12 @@ export const LandingPage: React.FC = () => {
 
               {/* Right: SEO-i */}
               <div 
-                 className={`bg-brand-black p-6 md:p-10 rounded-[2rem] border-2 border-brand-black shadow-2xl relative overflow-hidden transition-all duration-700 delay-100 transform ${showResult ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-95'}`}
+                 className={`bg-brand-black p-6 md:p-10 rounded-[2rem] border-2 border-brand-black shadow-xl relative overflow-hidden transition-all duration-700 delay-100 transform ${showResult ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-8 scale-95'}`}
               >
                  <div className="absolute top-0 right-0 bg-brand-sage text-brand-black text-[10px] md:text-xs font-bold px-4 md:px-5 py-1.5 md:py-2 rounded-bl-2xl uppercase tracking-wide z-10">
                     Human Touch™
                  </div>
-                 {/* Abstract BG */}
-                 <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-brand-sage/20 to-transparent pointer-events-none"></div>
-
+                 
                  <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8 relative z-10">
                     <div className="w-10 h-10 md:w-14 md:h-14 bg-brand-sage text-brand-black rounded-full flex items-center justify-center font-bold border-4 border-white/10 text-sm md:text-lg">Me</div>
                     <div className="text-left">
@@ -386,8 +363,6 @@ export const LandingPage: React.FC = () => {
 
         {/* 4. Deep Dive: Contextual Anchoring */}
         <section className="py-24 md:py-32 bg-slate-900 text-white overflow-hidden relative">
-           {/* Grid Background */}
-           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5"></div>
            
            <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-16 md:gap-20 items-center relative z-10">
               <div className="text-center md:text-left">

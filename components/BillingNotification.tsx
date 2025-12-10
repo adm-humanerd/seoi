@@ -35,11 +35,12 @@ export const BillingNotification: React.FC = () => {
   }
 
   // Condition 2: Expired & In Grace Period (Critical Warning)
+  // Removed animate-pulse to follow Rule 5 (No negative/anxious animation)
   if (subscription.status === 'EXPIRED' && !subscription.dataWiped && graceDaysRemaining !== null) {
     return (
-      <div className="bg-red-600 text-white px-6 py-4 shadow-md flex flex-col md:flex-row items-center justify-between gap-3 animate-[pulse_3s_infinite] relative z-30">
+      <div className="bg-red-600 text-white px-6 py-4 shadow-md flex flex-col md:flex-row items-center justify-between gap-3 animate-[slideIn_0.3s_ease-out] relative z-30">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-white/20 rounded-full animate-bounce">
+          <div className="p-2 bg-white/20 rounded-full">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
           <div>

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.ts';
@@ -78,12 +79,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-brand-light p-4 relative overflow-hidden">
-      {/* Background Shapes */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-         <div className="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] bg-brand-sage/20 rounded-full blur-3xl"></div>
-         <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-brand-red/10 rounded-full blur-3xl"></div>
-      </div>
-
+      
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-100 relative z-10">
         <div className="text-center mb-8 flex flex-col items-center">
           <Link to="/" className="mb-2 hover:opacity-80 transition-opacity">

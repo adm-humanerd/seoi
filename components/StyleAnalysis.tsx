@@ -244,10 +244,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
   return (
     <div className="h-full flex flex-col relative">
       <div id="style-dna-panel" className="bg-[#1A1D21] rounded-2xl shadow-lg text-white h-full flex flex-col relative overflow-hidden transition-all duration-300 border border-white/5 group/panel">
-        {/* Background Decor - Abstract Cyber Globs */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-sage rounded-full opacity-5 blur-[100px] pointer-events-none mix-blend-screen animate-[pulse_8s_infinite]"></div>
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500 rounded-full opacity-5 blur-[80px] pointer-events-none mix-blend-screen"></div>
-
+        
         {/* Header */}
         <div className="p-6 relative z-20 shrink-0 flex items-center justify-between bg-gradient-to-b from-white/5 to-transparent">
           <div className="flex items-center gap-3 overflow-hidden flex-1">
@@ -425,7 +422,6 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                    {/* 3. Level 5: Variance */}
                    {level5 && (
                        <div className="bg-gradient-to-br from-white/5 to-white/0 rounded-2xl p-5 border border-white/10 relative overflow-hidden flex flex-col h-full min-h-[200px]">
-                         <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
                          
                          <div className="text-[10px] font-bold text-rose-300 uppercase tracking-widest mb-4 flex items-center gap-2 shrink-0 relative z-10">
                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" /></svg>
