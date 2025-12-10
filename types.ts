@@ -206,7 +206,7 @@ export interface OutlineItem {
 }
 
 export interface LongFormState {
-  step: 'TOPIC' | 'OUTLINE' | 'GENERATING' | 'REVIEW';
+  step: 'TOPIC' | 'OUTLINE' | 'GENERATING' | 'COMPLETED' | 'ERROR';
   topic: string;
   outline: OutlineItem[];
   generatedSections: Record<string, string>; // Map outline ID to content
@@ -216,6 +216,7 @@ export interface LongFormState {
   summary?: string;
   thumbnailUrl?: string;
   progress: number;
+  resultId?: string; // ID of the generated content in History
 }
 
 // --- Notification Types ---

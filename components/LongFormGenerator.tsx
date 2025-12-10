@@ -12,27 +12,22 @@ import {
 import { 
   generateBlogOutline, 
   generateBlogMetadata, 
-  generateBlogThumbnail 
+  generateBlogSection
 } from '../services/geminiService.ts';
 import { 
-  fetchSourceContents 
+  fetchSourceContents,
+  addHistoryToDB,
+  triggerContentWebhook
 } from '../services/databaseService.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
-import { uploadBlogImage, uploadBase64Image } from '../services/blogService.ts';
-import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
-import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
 import { apiBaseUrl } from '../services/supabaseClient.ts';
+import { markdownToHtml } from '../utils/editorUtils.ts';
 
-// Tiptap Imports
+// Tiptap Imports (Keep these if you plan to use editor features later, currently mostly logic focused)
 import { useEditor, EditorContent } from '@tiptap/react';
-// @ts-ignore
-import { BubbleMenu, FloatingMenu } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import ImageExtension from '@tiptap/extension-image';
-import Placeholder from '@tiptap/extension-placeholder';
-import LinkExtension from '@tiptap/extension-link';
 
 interface LongFormGeneratorProps {
   profiles: DigitalTwinProfile[];
@@ -56,11 +51,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   });
 
   const [experienceInput, setExperienceInput] = useState('');
-  const [showExperienceInput, setShowExperienceInput] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  
-  // Background Job State
-  const [isBackgroundJobStarted, setIsBackgroundJobStarted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [currentAction, setCurrentAction] = useState<string>('');
 
   const activeProfile = profiles.find(p => p.id === activeProfileId);
   const isAceMode = ['PRO', 'TEAM', 'BUSINESS', 'ENTERPRISE', 'ADMIN'].includes(subscription.tier);
@@ -69,6 +62,8 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   const handleGenerateOutline = async () => {
     if (!state.topic.trim() || !activeProfile) return;
     setIsProcessing(true);
+    setErrorMsg(null);
+    setCurrentAction('목차를 구성하고 있습니다...');
     try {
       const outline = await generateBlogOutline(state.topic, activeProfile, experienceInput.trim() || undefined);
       setState(prev => ({ ...prev, step: 'OUTLINE', outline }));
@@ -98,11 +93,80 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     }));
   };
 
-  // STEP 2: Start Background Generation (Server Side)
-  const handleStartBackgroundGeneration = async () => {
+  // CLIENT SIDE FALLBACK GENERATION
+  const generateClientSide = async (fullSources: SourceMaterial[]) => {
+    let completedContent = "";
+    const totalSteps = state.outline.length + 1; // Chapters + Metadata
+
+    try {
+      for (let i = 0; i < state.outline.length; i++) {
+        const item = state.outline[i];
+        setCurrentAction(`챕터 작성 중 (${i + 1}/${state.outline.length}): ${item.title}`);
+        setState(prev => ({ ...prev, progress: Math.round(((i) / totalSteps) * 100) }));
+
+        // Generate Section
+        const sectionText = await generateBlogSection(
+            state.topic,
+            item,
+            activeProfile!,
+            completedContent.slice(-1000), // Context window
+            fullSources,
+            i === 0,
+            experienceInput,
+            isAceMode
+        );
+
+        completedContent += `\n\n## ${item.title}\n\n${sectionText}`;
+      }
+
+      // Metadata Generation
+      setCurrentAction("마무리 정리 중 (제목, 요약 생성)...");
+      setState(prev => ({ ...prev, progress: 95 }));
+      
+      const meta = await generateBlogMetadata(completedContent, activeProfile!);
+      
+      // Assemble HTML
+      let finalHtml = `<h1>${meta.title || state.topic}</h1>`;
+      if (meta.summary) finalHtml += `<blockquote><strong>📝 요약</strong><br/>${meta.summary}</blockquote>`;
+      if (meta.intro) finalHtml += `<p>${meta.intro}</p><hr/>`;
+      finalHtml += markdownToHtml(completedContent);
+      if (meta.outro) finalHtml += `<hr/><h3>결론</h3><p>${meta.outro}</p>`;
+
+      // Save
+      const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+      const newItem: GeneratedContent = {
+          id: newId,
+          originalTopic: state.topic,
+          contentType: ContentType.BLOG,
+          content: finalHtml,
+          createdAt: Date.now(),
+          profileId: activeProfile!.id
+      };
+
+      if (user) {
+        await addHistoryToDB(user.id, newItem);
+        triggerContentWebhook(user.id, newItem);
+      }
+
+      setState(prev => ({ ...prev, step: 'COMPLETED', resultId: newId, progress: 100 }));
+      notify('success', '글 작성이 완료되었습니다.');
+
+    } catch (e: any) {
+      console.error(e);
+      setErrorMsg("작성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+      setState(prev => ({ ...prev, step: 'ERROR' }));
+    }
+  };
+
+  // STEP 2: Execute Generation (Server First -> Client Fallback)
+  const handleStartGeneration = async () => {
     if (!user || !activeProfile) return;
 
+    // Transition to Generating Step immediately
+    setState(prev => ({ ...prev, step: 'GENERATING', progress: 5 }));
     setIsProcessing(true);
+    setErrorMsg(null);
+    setCurrentAction('지식 베이스를 확인하고 있습니다...');
     
     // Identify relevant sources
     const relevantSources = sources.filter(s => 
@@ -115,6 +179,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         fullSources = await fetchSourceContents(sourceIds);
     }
 
+    // Try Server Side First
     try {
       const payload = {
         userId: user.id,
@@ -125,11 +190,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         experienceContext: experienceInput,
         isAceMode: isAceMode,
         sources: fullSources,
-        // Pass Client API Key for robustness if server env is missing
         apiKey: process.env.API_KEY 
       };
 
-      // Fire request to Edge Function
+      setCurrentAction('서버에 작업을 요청합니다...');
+      
       const res = await fetch(`${apiBaseUrl}/v1/generate-long-form`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -137,27 +202,19 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       });
 
       if (!res.ok) {
-         // Try to read error message
-         let errorMessage = res.statusText;
-         try {
-            const errData = await res.json();
-            errorMessage = errData.error || errorMessage;
-         } catch (e) {
-            // ignore JSON parse error
-         }
-         console.warn("Background job trigger warning:", errorMessage);
-         notify('error', `작업 시작 실패: ${errorMessage}`);
-         return; // Don't advance state if failed
+         // Force throw to trigger catch block for fallback
+         throw new Error(`Server Error: ${res.status}`);
       }
       
-      // Update UI immediately on success
-      setIsBackgroundJobStarted(true);
-      setState(prev => ({ ...prev, step: 'GENERATING' }));
-      notify('info', '백그라운드 생성이 시작되었습니다. 이메일로 알림을 드릴게요.');
+      const data = await res.json();
+      notify('success', '글 작성이 완료되었습니다.');
+      setState(prev => ({ ...prev, step: 'COMPLETED', resultId: data.id, progress: 100 }));
 
     } catch (e: any) {
-      console.error(e);
-      notify('error', `작업 시작 중 오류가 발생했습니다: ${e.message}`);
+      console.warn("Server generation failed, switching to client-side fallback:", e);
+      setCurrentAction('서버 응답 지연. 브라우저에서 직접 생성을 시작합니다...');
+      // Fallback to Client Side Generation
+      await generateClientSide(fullSources);
     } finally {
       setIsProcessing(false);
     }
@@ -165,6 +222,17 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
   const handleReturnHome = () => {
     navigate('/app');
+  };
+
+  const handleOpenResult = () => {
+    if (state.resultId) {
+       navigate('/app/history');
+    }
+  };
+
+  const handleRetry = () => {
+     setState(prev => ({ ...prev, step: 'OUTLINE' }));
+     setErrorMsg(null);
   };
 
   if (!activeProfile) {
@@ -222,7 +290,12 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               disabled={isProcessing || !state.topic}
               className="w-full py-4 bg-brand-black text-white text-lg font-bold rounded-xl hover:bg-slate-800 disabled:opacity-50 shadow-lg flex justify-center items-center gap-2"
             >
-               {isProcessing ? '생각 중...' : '목차 제안받기'}
+               {isProcessing ? (
+                 <>
+                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                   생각 중...
+                 </>
+               ) : '목차 제안받기'}
             </button>
           </div>
         )}
@@ -269,70 +342,104 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
                 이전
               </button>
               <button 
-                onClick={handleStartBackgroundGeneration}
+                onClick={handleStartGeneration}
                 disabled={isProcessing}
                 className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg flex flex-col items-center justify-center leading-tight transition-all active:scale-95 disabled:opacity-50"
               >
-                {isProcessing ? (
-                   <span>작업 요청 중...</span>
-                ) : (
-                   <>
-                      <span>백그라운드 생성 시작</span>
-                      <span className="text-[10px] opacity-70 font-normal">화면을 이탈해도 작업이 계속됩니다</span>
-                   </>
-                )}
+                <span>글쓰기 시작</span>
+                <span className="text-[10px] opacity-70 font-normal">약 1~2분 소요됩니다</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 3: BACKGROUND JOB STARTED */}
-        {state.step === 'GENERATING' && isBackgroundJobStarted && (
+        {/* STEP 3: GENERATING (WAITING ROOM) */}
+        {state.step === 'GENERATING' && (
           <div className="max-w-2xl mx-auto mt-20 text-center space-y-8 animate-[fadeIn_0.5s_ease-out]">
              <div className="relative">
-                <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg relative z-10">
-                   🚀
+                <div className="w-24 h-24 bg-brand-sage/10 text-brand-sage rounded-full flex items-center justify-center mx-auto text-4xl shadow-inner relative z-10">
+                   <div className="w-16 h-16 border-4 border-brand-sage/30 border-t-brand-sage rounded-full animate-spin"></div>
                 </div>
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-green-50 rounded-full animate-ping opacity-50"></div>
+                {/* Ripples */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-24 bg-brand-sage/20 rounded-full animate-ping opacity-75"></div>
+             </div>
+             
+             <div className="space-y-4">
+                <h3 className="text-2xl font-extrabold text-brand-black">열심히 글을 쓰고 있어요</h3>
+                
+                {/* Progress Bar */}
+                <div className="w-full max-w-sm mx-auto bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                   <div 
+                      className="bg-brand-sage h-2.5 rounded-full transition-all duration-700 ease-in-out" 
+                      style={{ width: `${state.progress}%` }}
+                   ></div>
+                </div>
+                
+                <p className="text-brand-sage font-bold text-sm animate-pulse">
+                   {currentAction || '준비 중...'}
+                </p>
+
+                <div className="mt-4 p-4 bg-slate-50 rounded-xl inline-block border border-slate-200 max-w-sm text-left">
+                   <p className="text-xs text-slate-500 leading-relaxed">
+                      💡 <strong>Tip:</strong> 서버가 바쁘면 자동으로 브라우저 생성 모드로 전환됩니다. 창을 닫지 말고 잠시만 기다려주세요.
+                   </p>
+                </div>
+             </div>
+          </div>
+        )}
+
+        {/* STEP 4: COMPLETED */}
+        {state.step === 'COMPLETED' && (
+          <div className="max-w-2xl mx-auto mt-20 text-center space-y-8 animate-[scaleIn_0.3s_ease-out]">
+             <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-6 animate-[bounce_1s]">
+                🎉
              </div>
              
              <div>
-                <h3 className="text-2xl font-extrabold text-brand-black mb-4">작업이 시작되었습니다!</h3>
+                <h3 className="text-3xl font-extrabold text-brand-black mb-4">완성되었습니다!</h3>
                 <p className="text-slate-600 text-lg leading-relaxed">
-                   AI 파트너가 글을 작성하고 있습니다.<br/>
-                   이제 창을 닫으셔도 됩니다.
+                   긴 글 초안이 히스토리에 저장되었습니다.<br/>
+                   이제 에디터에서 내용을 확인하고 다듬어보세요.
                 </p>
              </div>
 
-             <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-left space-y-4 shadow-sm">
-                <div className="flex items-start gap-4">
-                   <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-500 shadow-sm flex-shrink-0">1</div>
-                   <div className="pt-1">
-                      <span className="text-sm font-bold text-brand-black block">자유로운 이탈</span>
-                      <span className="text-xs text-slate-500">다른 메뉴로 이동하거나 브라우저를 닫으셔도 작업은 계속됩니다.</span>
-                   </div>
-                </div>
-                <div className="flex items-start gap-4">
-                   <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-500 shadow-sm flex-shrink-0">2</div>
-                   <div className="pt-1">
-                      <span className="text-sm font-bold text-brand-black block">이메일 알림</span>
-                      <span className="text-xs text-slate-500">작성이 완료되면 <strong>{user?.email}</strong>로 알림을 보내드립니다.</span>
-                   </div>
-                </div>
-                <div className="flex items-start gap-4">
-                   <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-500 shadow-sm flex-shrink-0">3</div>
-                   <div className="pt-1">
-                      <span className="text-sm font-bold text-brand-black block">히스토리 저장</span>
-                      <span className="text-xs text-slate-500">완료된 글은 '히스토리' 메뉴에 자동 저장됩니다.</span>
-                   </div>
-                </div>
+             <div className="flex justify-center gap-4">
+                <button 
+                   onClick={handleReturnHome}
+                   className="px-8 py-3 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-all"
+                >
+                   홈으로 가기
+                </button>
+                <button 
+                   onClick={handleOpenResult}
+                   className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5 flex items-center gap-2"
+                >
+                   <span>결과 확인하기</span>
+                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+             </div>
+          </div>
+        )}
+
+        {/* ERROR STATE */}
+        {state.step === 'ERROR' && (
+          <div className="max-w-2xl mx-auto mt-20 text-center space-y-8 animate-[fadeIn_0.5s_ease-out]">
+             <div className="w-24 h-24 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-4xl shadow-lg mb-6">
+                ⚠️
+             </div>
+             
+             <div>
+                <h3 className="text-2xl font-extrabold text-brand-black mb-4">문제가 발생했어요</h3>
+                <p className="text-red-600 text-lg font-medium leading-relaxed bg-red-50 p-4 rounded-xl border border-red-100">
+                   {errorMsg}
+                </p>
              </div>
 
              <button 
-                onClick={handleReturnHome}
-                className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg hover:-translate-y-0.5"
+                onClick={handleRetry}
+                className="px-8 py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg"
              >
-                홈으로 돌아가기
+                다시 시도하기
              </button>
           </div>
         )}
