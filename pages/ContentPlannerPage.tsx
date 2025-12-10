@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -238,7 +239,8 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       
       // 2. If no content, set outline as placeholder or empty
       if (editor) {
-         editor.commands.setContent(node.outline ? `<p><strong>Outline:</strong> ${node.outline}</p><p></p>` : '');
+         // Clear previous content if switching nodes and new one is empty
+         editor.commands.setContent('');
       }
     };
     
@@ -251,7 +253,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
       StarterKit,
       LinkExtension.configure({ openOnClick: false }),
       ImageExtension.configure({ inline: true }),
-      Placeholder.configure({ placeholder: "여기에 내용을 작성하세요..." }),
+      Placeholder.configure({ placeholder: "지식 베이스를 바탕으로 AI가 글을 작성합니다..." }),
     ],
     content: '',
     onUpdate: ({ editor }) => {
@@ -291,7 +293,7 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
        const campaign = await createCampaign(user.id, quickTopic, "Quick Draft", activeProfile.id);
        setCampaigns([campaign, ...campaigns]);
        
-       // 2. Create Mother Node
+       // 2. Create Mother Node (Empty Draft)
        const node = await createContentNode({
           campaignId: campaign.id,
           type: 'MOTHER',
@@ -311,6 +313,75 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     } catch (e) {
        console.error(e);
        notify('error', '생성 실패');
+    }
+  };
+
+  const handleGenerateMotherContent = async () => {
+    if (!user || !activeNode || !activeProfile) return;
+    
+    setIsGenerating(true);
+    try {
+       // 1. Fetch relevant sources (Knowledge Base)
+       const relevantSources = sources.filter(s => 
+          s.category === 'KNOWLEDGE' && 
+          s.metadata?.profileId === activeProfile.id
+       );
+       const sourceIds = relevantSources.map(s => s.id);
+       let fullSources: SourceMaterial[] = [];
+       if (sourceIds.length > 0) {
+          fullSources = await fetchSourceContents(sourceIds);
+       }
+
+       // 2. Generate Content
+       const prompt = `
+          [GOAL]
+          Write a comprehensive "Mother Content" piece about: "${activeNode.title}".
+          This will be the source of truth for future repurposing.
+          
+          [INSTRUCTIONS]
+          - Use the attached Knowledge Base references where applicable.
+          - Write in a structured, long-form format (Blog/Article style).
+          - Adhere strictly to the persona's tone.
+       `;
+
+       let generatedText = "";
+       await generateContent(
+          activeProfile,
+          fullSources,
+          prompt,
+          activeNode.contentType,
+          (chunk) => { generatedText += chunk; },
+          undefined, undefined, true
+       );
+
+       // 3. Save
+       const historyId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+       const newItem: GeneratedContent = {
+          id: historyId,
+          originalTopic: activeNode.title,
+          contentType: activeNode.contentType,
+          content: generatedText,
+          createdAt: Date.now(),
+          profileId: activeProfile.id
+       };
+       await addHistoryToDB(user.id, newItem);
+       
+       // 4. Update Node
+       await updateContentNodeStatus(activeNode.id, 'COMPLETED', historyId);
+       setNodes(prev => prev.map(n => n.id === activeNode.id ? { ...n, status: 'COMPLETED', generatedContentId: historyId } : n));
+       
+       // 5. Update Editor
+       if (editor) {
+          editor.commands.setContent(markdownToHtml(generatedText));
+       }
+
+       notify('success', '마더 콘텐츠가 생성되었습니다.');
+
+    } catch (e) {
+       console.error(e);
+       notify('error', '생성 중 오류가 발생했습니다.');
+    } finally {
+       setIsGenerating(false);
     }
   };
 
@@ -687,6 +758,22 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                   </div>
                   
                   <div className="flex items-center gap-2 md:gap-3">
+                     {/* AUTO-DRAFT BUTTON FOR MOTHER NODES */}
+                     {activeNode.type === 'MOTHER' && (
+                        <button 
+                           onClick={handleGenerateMotherContent}
+                           disabled={isGenerating}
+                           className="flex items-center gap-1.5 px-3 py-1.5 md:px-4 md:py-2 bg-brand-sage/10 text-brand-sage text-xs font-bold rounded-full hover:bg-brand-sage hover:text-white transition-all shadow-sm active:scale-95 disabled:opacity-50"
+                           title="지식 베이스를 바탕으로 초안 생성"
+                        >
+                           {isGenerating ? (
+                              <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                           ) : (
+                              <span>🌱 AI 초안 생성</span>
+                           )}
+                        </button>
+                     )}
+
                      {lastSaved && (
                         <span className="text-[10px] text-slate-400 hidden md:block">
                            {lastSaved.toLocaleTimeString()} 저장됨
@@ -710,6 +797,24 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
 
                {/* Editor Container */}
                <div className="flex-1 overflow-y-auto bg-slate-50/30 relative">
+                  {/* Empty State Action for Mother Nodes */}
+                  {activeNode.type === 'MOTHER' && !activeNode.generatedContentId && !editor.getText().trim() && (
+                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10">
+                        <div className="bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-xl text-center pointer-events-auto border border-brand-sage/20 animate-[slideUp_0.3s_ease-out]">
+                           <div className="w-12 h-12 bg-brand-sage/10 text-brand-sage rounded-full flex items-center justify-center text-xl mb-3 mx-auto">🌱</div>
+                           <h3 className="font-bold text-slate-800 mb-1">씨앗을 심으셨네요!</h3>
+                           <p className="text-xs text-slate-500 mb-4">지식 베이스의 영양분으로<br/>나무(콘텐츠)를 키워볼까요?</p>
+                           <button 
+                              onClick={handleGenerateMotherContent}
+                              disabled={isGenerating}
+                              className="w-full py-2 bg-brand-sage text-brand-black font-bold rounded-lg hover:bg-white border border-transparent hover:border-brand-sage transition-all shadow-md text-xs flex items-center justify-center gap-2"
+                           >
+                              {isGenerating ? '성장 중...' : 'AI로 싹 틔우기 (초안 생성)'}
+                           </button>
+                        </div>
+                     </div>
+                  )}
+
                   <EditorSkin type={activeNode.contentType} profileName={activeProfile?.name}>
                      <EditorContent editor={editor} />
                   </EditorSkin>
