@@ -1,6 +1,3 @@
-
-
-
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -283,45 +280,72 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const NativeSkinWrapper = ({ children }: { children?: React.ReactNode }) => {
     const profileInitials = activeProfile?.name?.slice(0, 1).toUpperCase() || 'M';
     
-    // 1. THREADS SKIN
+    // 1. THREADS SKIN (Updated)
     if (targetType === ContentType.THREADS) {
       return (
-        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px]">
-          {/* Header */}
-          <div className="p-4 pb-0 flex gap-3">
-            <div className="flex flex-col items-center gap-2">
-               <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0">
+        <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
+          <style>{`
+            .threads-skin .ProseMirror {
+               min-height: 40px;
+               padding: 0;
+            }
+            .threads-skin .ProseMirror p.is-editor-empty:first-child::before {
+              color: #9CA3AF;
+              content: "스레드 시작하기...";
+              float: left;
+              height: 0;
+              pointer-events: none;
+            }
+            .threads-skin .ProseMirror hr {
+               border: none;
+               margin: 10px 0;
+               position: relative;
+               height: 10px;
+            }
+          `}</style>
+          
+          <div className="p-4 pb-2 flex gap-3 threads-skin">
+            {/* Avatar Column */}
+            <div className="flex flex-col items-center">
+               <div className="w-9 h-9 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shrink-0 z-10 relative shadow-sm">
                   {profileInitials}
                </div>
-               <div className="w-[2px] flex-1 bg-slate-100 rounded-full my-1"></div>
+               {/* The "Thread" Line */}
+               <div className="w-[2px] flex-1 bg-slate-200 rounded-full my-2 min-h-[20px]"></div>
+               {/* Tiny Avatar for "Reply" indication */}
+               <div className="w-4 h-4 rounded-full bg-slate-200 flex items-center justify-center shrink-0 opacity-50 text-[8px] font-bold">
+                  {profileInitials}
+               </div>
             </div>
-            <div className="flex-1 min-w-0 pb-4">
+
+            {/* Content Column */}
+            <div className="flex-1 min-w-0 pt-1">
                <div className="flex justify-between items-center mb-1">
                   <span className="font-bold text-brand-black text-sm">{activeProfile?.name || 'username'}</span>
-                  <div className="flex items-center gap-3">
-                     <span className="text-slate-400 text-xs">방금</span>
-                     <button className="text-brand-black">•••</button>
-                  </div>
                </div>
-               <div className="text-brand-black leading-relaxed">
+               <div className="text-brand-black leading-relaxed mb-2">
                   {children}
                </div>
-               <div className="flex gap-4 mt-3 text-brand-black">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+               <div className="flex items-center gap-3 text-slate-400 mt-2">
+                  <button className="hover:text-slate-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+                  <button className="hover:text-slate-600 text-xs font-bold border border-slate-200 rounded-full px-2 py-0.5">GIF</button>
+                  <button className="hover:text-slate-600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M23 7 16 12 23 17z"/><rect width="15" height="14" x="1" y="5" rx="2" ry="2"/></svg></button>
                </div>
             </div>
           </div>
-          {/* Footer - small loop for visual consistency */}
-          <div className="flex gap-3 px-4 pb-4">
-             <div className="flex flex-col items-center gap-2">
-               <div className="w-4 h-4 rounded-full bg-slate-100 shrink-0"></div>
+
+          {/* "Add to thread" Action */}
+          <div className="flex gap-3 px-4 pb-4 cursor-pointer group opacity-60 hover:opacity-100 transition-opacity">
+             <div className="flex flex-col items-center justify-center w-9">
+               {/* Just spacing to align with avatar above */}
              </div>
-             <div className="text-slate-400 text-sm">스레드 시작하기...</div>
+             <div className="flex items-center gap-3 w-full">
+                <div className="text-slate-400 text-sm">스레드에 추가</div>
+             </div>
           </div>
-          <div className="border-t border-slate-100">
+
+          <div className="flex justify-between items-center px-4 py-3 border-t border-slate-100">
+             <span className="text-xs text-slate-400">누구에게나 답글 허용</span>
              {renderCharacterCount()}
           </div>
         </div>
@@ -331,12 +355,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 2. LINKEDIN SKIN
     if (targetType === ContentType.LINKEDIN) {
       return (
-        <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-lg shadow-sm font-sans">
+        <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-lg shadow-sm my-8 font-sans">
            <div className="p-3 border-b border-slate-100 flex items-center justify-between bg-[#F3F2EF] rounded-t-lg">
               <h4 className="font-bold text-slate-600 text-sm">게시물 만들기</h4>
               <button className="text-slate-500 hover:bg-slate-200 p-1 rounded-full"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
            </div>
-           <div className="p-4">
+           <div className="p-4 bg-white">
               <div className="flex items-center gap-3 mb-4">
                  <div className="w-12 h-12 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-lg">
                     {profileInitials}
@@ -353,7 +377,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     </button>
                  </div>
               </div>
-              <div className="min-h-[150px] text-slate-800 leading-relaxed text-[15px] linkedin-content">
+              <div className="min-h-[200px] text-slate-800 leading-relaxed text-[15px] linkedin-content">
                  {children}
               </div>
               <div className="flex items-center gap-4 mt-6 pt-2 border-t border-slate-100 text-slate-500">
@@ -415,30 +439,72 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       );
     }
 
-    // 4. X (TWITTER) SKIN
+    // 4. X (TWITTER) SKIN (Updated)
     if (targetType === ContentType.X_TWITTER) {
       return (
         <div className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-0 font-sans text-[15px] my-8 relative">
-          <div className="p-4">
-             <div className="flex gap-3">
+          <style>{`
+            .x-skin .ProseMirror {
+               min-height: 60px;
+               font-size: 1.1rem;
+            }
+            .x-skin .ProseMirror p.is-editor-empty:first-child::before {
+              color: #536471;
+              content: "무슨 일이 일어나고 있나요?";
+              float: left;
+              height: 0;
+              pointer-events: none;
+            }
+            .x-skin .ProseMirror hr {
+               border: none;
+               border-top: 1px solid #EFF3F4;
+               margin: 16px 0;
+               position: relative;
+            }
+          `}</style>
+
+          <div className="p-4 x-skin pb-2">
+             <div className="flex gap-3 h-full">
                 <div className="flex flex-col items-center">
-                   <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 overflow-hidden">
+                   <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-600 overflow-hidden shrink-0">
                       {profileInitials}
                    </div>
+                   {/* Connection Line */}
+                   <div className="w-[2px] flex-1 bg-slate-200 my-2 min-h-[40px]"></div>
                 </div>
-                <div className="flex-1 min-w-0">
-                   <div className="flex items-center gap-1 mb-0.5">
-                      <span className="font-bold text-slate-900 text-sm">{activeProfile?.name || 'Name'}</span>
-                      <span className="text-slate-500 text-sm">@username</span>
-                      <span className="text-slate-500 text-sm">· 1m</span>
+                
+                <div className="flex-1 min-w-0 pt-2">
+                   {/* Dropdown for audience (Simulated) */}
+                   <div className="inline-flex items-center gap-1 text-blue-500 text-xs font-bold border border-blue-200 rounded-full px-3 py-0.5 mb-3 cursor-pointer hover:bg-blue-50">
+                      모든 사람 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
                    </div>
-                   <div className="text-slate-900 leading-normal">
+                   
+                   <div className="text-slate-900 leading-normal mb-3">
                       {children}
+                   </div>
+                   
+                   {/* Twitter Media Icons */}
+                   <div className="flex items-center gap-4 text-blue-400 border-t border-slate-100 pt-3">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01"/><path d="M7 12h.01"/><path d="M17 12h.01"/></svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                    </div>
                 </div>
              </div>
           </div>
-          <div className="border-t border-slate-100">
+
+          {/* Add Tweet Button Area */}
+          <div className="flex items-center gap-3 px-4 pb-4 cursor-pointer group">
+             <div className="w-10 flex justify-center">
+                <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors text-xl font-light">
+                   +
+                </div>
+             </div>
+             <span className="text-blue-400 text-sm font-bold group-hover:text-blue-500">다른 게시물 추가하기</span>
+          </div>
+
+          <div className="border-t border-slate-100 flex justify-end px-4 py-2">
              {renderCharacterCount()}
           </div>
         </div>

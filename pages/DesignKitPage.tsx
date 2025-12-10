@@ -12,8 +12,8 @@ export const DesignKitPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Only Admin or Pro users can view the kit (or remove restrict if open for all)
-    if (!['ADMIN', 'BUSINESS', 'PRO'].includes(subscription.tier)) {
+    // Only Admin can view the kit
+    if (subscription.tier !== 'ADMIN') {
       navigate('/app');
     }
   }, [subscription.tier, navigate]);
