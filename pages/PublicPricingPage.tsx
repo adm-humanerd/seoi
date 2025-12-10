@@ -174,15 +174,15 @@ export const PublicPricingPage: React.FC = () => {
                      </li>
                      <li className="flex gap-2 items-start">
                         <span className="text-brand-sage font-bold">✓</span>
-                        <span className="font-bold text-white">클라이언트별 맞춤 문체</span>
+                        <span className="font-bold text-white">콘텐츠 기획소 (Content Planner)</span>
+                     </li>
+                     <li className="flex gap-2 items-start">
+                        <span className="text-brand-sage font-bold">✓</span>
+                        <span>클라이언트별 맞춤 문체</span>
                      </li>
                      <li className="flex gap-2 items-start">
                         <span className="text-brand-sage font-bold">✓</span>
                         <span>플랫폼별 톤앤매너 관리</span>
-                     </li>
-                     <li className="flex gap-2 items-start">
-                        <span className="text-brand-sage font-bold">✓</span>
-                        <span>우선 지원 (24시간 이내 응답)</span>
                      </li>
                   </ul>
                   <div className="bg-brand-sage/20 p-3 rounded-lg text-xs text-brand-sage font-bold text-center mt-4">
@@ -237,7 +237,7 @@ export const PublicPricingPage: React.FC = () => {
                      </li>
                      <li className="flex gap-2 items-start">
                         <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>팀 협업 기능</span>
+                        <span>팀 협업 & 고급 기획 기능</span>
                      </li>
                      <li className="flex gap-2 items-start">
                         <svg className="w-5 h-5 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
@@ -334,11 +334,11 @@ export const PublicPricingPage: React.FC = () => {
                           <td className="py-4 px-6">무제한</td>
                        </tr>
                        <tr>
-                          <td className="py-4 px-6 font-medium text-slate-700">Monthly Generation</td>
-                          <td className="py-4 px-6">무제한</td>
-                          <td className="py-4 px-6 font-bold text-brand-sage">무제한</td>
-                          <td className="py-4 px-6">무제한</td>
-                          <td className="py-4 px-6">무제한</td>
+                          <td className="py-4 px-6 font-medium text-slate-700">Content Planner</td>
+                          <td className="py-4 px-6 text-slate-300">Basic</td>
+                          <td className="py-4 px-6 font-bold text-brand-sage">Standard</td>
+                          <td className="py-4 px-6">Advanced</td>
+                          <td className="py-4 px-6">Custom</td>
                        </tr>
                        <tr className="bg-slate-50/50">
                           <td className="py-4 px-6 font-medium text-slate-700">Knowledge Source Limit</td>
@@ -386,9 +386,9 @@ export const PublicPricingPage: React.FC = () => {
                     </p>
                  </div>
                  <div className="bg-white p-6 rounded-xl border border-slate-200">
-                    <h3 className="font-bold text-brand-black mb-2">Q. 플랜을 도중에 변경할 수 있나요?</h3>
+                    <h3 className="font-bold text-brand-black mb-2">Q. 콘텐츠 기획소(Planner)는 무엇인가요?</h3>
                     <p className="text-sm text-slate-600">
-                       물론입니다. 언제든지 상위 플랜으로 업그레이드하거나 하위 플랜으로 변경하실 수 있습니다. 변경 시 차액은 일할 계산되어 처리됩니다.
+                       하나의 핵심 주제(Mother Topic)에서 여러 플랫폼(블로그, SNS 등)으로 확장되는 콘텐츠를 트리 구조로 시각화하여 관리하는 도구입니다. Pro 플랜 이상에서 전체 기능을 사용할 수 있습니다.
                     </p>
                  </div>
                  <div className="bg-white p-6 rounded-xl border border-slate-200">

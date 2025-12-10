@@ -5,7 +5,7 @@ import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } fro
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import { addHistoryToDB, triggerContentWebhook } from '../services/databaseService.ts';
+import { addHistoryToDB, triggerContentWebhook, fetchHistory, fetchHistoryItem } from '../services/databaseService.ts';
 import { generateContent } from '../services/geminiService.ts';
 
 // Tiptap Imports
@@ -51,6 +51,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const [targetType, setTargetType] = useState<ContentType>(ContentType.INSTAGRAM);
   const [localIsGenerating, setLocalIsGenerating] = useState(false);
   const [charCount, setCharCount] = useState(0);
+
+  // History Picker State
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [historyItems, setHistoryItems] = useState<GeneratedContent[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   // Load initial state
   useEffect(() => {
@@ -114,6 +119,42 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
        setCharCount(calculateLength(editor));
     }
   }, [targetType]);
+
+  const handleOpenHistory = async () => {
+    setShowHistoryModal(true);
+    if (user && historyItems.length === 0) {
+      setIsLoadingHistory(true);
+      try {
+        const data = await fetchHistory(user.id);
+        setHistoryItems(data);
+      } catch (e) {
+        console.error("Failed to load history", e);
+      } finally {
+        setIsLoadingHistory(false);
+      }
+    }
+  };
+
+  const handleSelectHistory = async (id: string) => {
+    setIsLoadingHistory(true);
+    try {
+      const item = await fetchHistoryItem(id);
+      if (item && item.content) {
+        // Strip HTML to Plain Text for source input
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = item.content;
+        const plainText = tempDiv.textContent || tempDiv.innerText || item.content;
+        
+        setSourceContent(plainText);
+        setShowHistoryModal(false);
+      }
+    } catch (e) {
+      console.error("Failed to fetch history content", e);
+      alert("내용을 불러오지 못했습니다.");
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
 
   const handleTransform = async () => {
     if (!activeProfile) {
@@ -312,28 +353,87 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   const NativeSkinWrapper = ({ children }: { children?: React.ReactNode }) => {
     const profileInitials = activeProfile?.name?.slice(0, 1).toUpperCase() || 'M';
+    const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+    // Calculate segments for copy functionality (for Threads/X)
+    const threadSegments = useMemo(() => {
+        if (!editor || (targetType !== ContentType.THREADS && targetType !== ContentType.X_TWITTER)) return [];
+        
+        const segments: { text: string; length: number }[] = [];
+        let currentText = "";
+        let currentLen = 0;
+
+        editor.state.doc.forEach((node) => {
+          if (node.type.name === 'horizontalRule') {
+            segments.push({ text: currentText.trim(), length: currentLen });
+            currentText = "";
+            currentLen = 0;
+          } else {
+            const txt = node.textContent;
+            currentText += txt + "\n\n";
+            currentLen += txt.length; 
+          }
+        });
+        segments.push({ text: currentText.trim(), length: currentLen });
+        
+        return segments;
+    }, [editor, charCount, targetType]);
+
+    const handleCopySegment = (text: string, index: number) => {
+        navigator.clipboard.writeText(text);
+        setCopiedIndex(index);
+        setTimeout(() => setCopiedIndex(null), 2000);
+    };
+
+    const ThreadCopyBar = () => (
+        <div className="flex flex-wrap gap-2 px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/50">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider self-center mr-2">
+                개별 복사
+            </span>
+            {threadSegments.map((seg, idx) => (
+                <button
+                    key={idx}
+                    onClick={() => handleCopySegment(seg.text, idx)}
+                    className={`text-[10px] px-2.5 py-1.5 rounded-lg border font-bold transition-all flex items-center gap-1.5 ${copiedIndex === idx ? 'bg-green-100 text-green-700 border-green-200' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700'}`}
+                    title={seg.text.substring(0, 50) + "..."}
+                >
+                    {copiedIndex === idx ? (
+                        <>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polyline points="20 6 9 17 4 12"/></svg>
+                            복사됨
+                        </>
+                    ) : (
+                        <>
+                            <span>#{idx + 1}</span>
+                            <span className="opacity-50">({seg.length}자)</span>
+                        </>
+                    )}
+                </button>
+            ))}
+        </div>
+    );
     
     // 1. THREADS SKIN (Updated)
     if (targetType === ContentType.THREADS) {
       return (
         <div 
-          className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 font-sans text-[15px] my-8 relative threads-skin"
+          className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm my-8 relative threads-skin overflow-hidden"
           // @ts-ignore
           style={{ '--profile-initial': `"${profileInitials}"` }}
         >
           <style>{`
             .threads-skin .ProseMirror {
                min-height: 100px;
-               padding: 0;
-               padding-left: 48px; /* Avatar Gutter */
+               padding: 16px;
+               padding-left: 64px; /* Avatar Gutter */
                position: relative;
             }
             /* First Avatar */
             .threads-skin .ProseMirror::before {
                content: "${profileInitials}";
                position: absolute;
-               top: 0;
-               left: 0;
+               top: 16px;
+               left: 16px;
                width: 36px;
                height: 36px;
                border-radius: 50%;
@@ -350,10 +450,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             .threads-skin .ProseMirror::after {
                content: "";
                position: absolute;
-               top: 40px;
-               left: 17px;
+               top: 56px;
+               left: 33px;
                width: 2px;
-               bottom: 20px;
+               bottom: 30px;
                background: #E5E7EB;
                z-index: 0;
             }
@@ -368,7 +468,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             /* Thread Break (HR) */
             .threads-skin .ProseMirror hr {
                border: none;
-               margin: 20px 0 20px -48px; /* Full width + gutter pull */
+               margin: 24px 0 24px -48px; /* Full width + gutter pull */
                width: calc(100% + 48px);
                height: 60px; /* Spacing for next avatar */
                position: relative;
@@ -398,10 +498,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             .threads-skin .ProseMirror hr::after {
                content: "";
                position: absolute;
-               top: -20px;
+               top: -24px;
                left: 17px;
                width: 2px;
-               height: 32px;
+               height: 36px;
                background: #E5E7EB;
                z-index: 0;
             }
@@ -412,14 +512,16 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
           </div>
 
           {/* "Add to thread" Action */}
-          <div className="flex gap-3 mt-2 pl-[48px] cursor-pointer group opacity-60 hover:opacity-100 transition-opacity" onClick={handleAddThread}>
+          <div className="flex gap-3 pl-[64px] pb-4 cursor-pointer group opacity-60 hover:opacity-100 transition-opacity" onClick={handleAddThread}>
              <div className="text-slate-400 text-sm flex items-center gap-2">
-                <span className="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">+</span>
+                <span className="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">+</span>
                 스레드에 추가
              </div>
           </div>
 
-          <div className="flex justify-between items-center mt-4 border-t border-slate-100 pt-2 pl-[48px]">
+          <ThreadCopyBar />
+
+          <div className="flex justify-between items-center border-t border-slate-100 px-4 pt-2 pb-2">
              <span className="text-xs text-slate-400">누구에게나 답글 허용</span>
              {renderCharacterCount()}
           </div>
@@ -446,7 +548,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                         <span className="text-xs font-normal text-slate-500">• 나</span>
                     </div>
                     <button className="flex items-center gap-1 text-xs text-slate-600 font-bold border border-slate-600 rounded-full px-2 py-0.5 mt-0.5 hover:bg-slate-100 hover:border-slate-800 transition-colors">
-                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                        <span>전체 공개</span>
                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
@@ -518,15 +620,15 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     if (targetType === ContentType.X_TWITTER) {
       return (
         <div 
-          className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm p-4 font-sans text-[15px] my-8 relative x-skin"
+          className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm my-8 relative x-skin overflow-hidden"
           // @ts-ignore
           style={{ '--profile-initial': `"${profileInitials}"` }}
         >
           <style>{`
             .x-skin .ProseMirror {
                min-height: 80px;
-               padding: 0;
-               padding-left: 56px;
+               padding: 16px;
+               padding-left: 68px;
                position: relative;
                font-size: 1.1rem;
             }
@@ -534,10 +636,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             .x-skin .ProseMirror::before {
                content: "${profileInitials}";
                position: absolute;
-               top: 0;
-               left: 0;
-               width: 42px;
-               height: 42px;
+               top: 16px;
+               left: 16px;
+               width: 40px;
+               height: 40px;
                border-radius: 50%;
                background: #E2E8F0; /* Slate 200 */
                color: #475569;
@@ -552,10 +654,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             .x-skin .ProseMirror::after {
                content: "";
                position: absolute;
-               top: 46px;
-               left: 20px;
+               top: 60px;
+               left: 35px;
                width: 2px;
-               bottom: 20px;
+               bottom: 30px;
                background: #CBD5E1;
                z-index: 0;
             }
@@ -569,8 +671,8 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             /* Thread Break (HR) */
             .x-skin .ProseMirror hr {
                border: none;
-               margin: 20px 0 20px -56px;
-               width: calc(100% + 56px);
+               margin: 20px 0 20px -52px;
+               width: calc(100% + 52px);
                height: 70px;
                position: relative;
                background: transparent;
@@ -582,8 +684,8 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                position: absolute;
                top: 14px;
                left: 0;
-               width: 42px;
-               height: 42px;
+               width: 40px;
+               height: 40px;
                border-radius: 50%;
                background: #E2E8F0;
                color: #475569;
@@ -599,7 +701,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                content: "";
                position: absolute;
                top: -20px;
-               left: 20px;
+               left: 19px;
                width: 2px;
                height: 34px;
                background: #CBD5E1;
@@ -612,14 +714,16 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
           </div>
 
           {/* Add Tweet Button Area */}
-          <div className="flex items-center gap-3 pl-[56px] mt-2 cursor-pointer group" onClick={handleAddThread}>
+          <div className="flex items-center gap-3 pl-[68px] pb-4 cursor-pointer group" onClick={handleAddThread}>
              <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors text-xl font-light">
                 +
              </div>
              <span className="text-blue-400 text-sm font-bold group-hover:text-blue-500">다른 게시물 추가하기</span>
           </div>
 
-          <div className="border-t border-slate-100 flex justify-end mt-4 pt-2">
+          <ThreadCopyBar />
+
+          <div className="border-t border-slate-100 flex justify-end pt-2 px-4 pb-2">
              {renderCharacterCount()}
           </div>
         </div>
@@ -655,6 +759,50 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             </button>
         </div>
 
+        {/* History Modal */}
+        {showHistoryModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowHistoryModal(false)}></div>
+            <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[80vh] flex flex-col animate-[slideIn_0.2s_ease-out]">
+              <div className="p-4 border-b border-slate-100 flex justify-between items-center">
+                <h3 className="font-bold text-lg">히스토리에서 불러오기</h3>
+                <button onClick={() => setShowHistoryModal(false)} className="text-slate-400 hover:text-brand-black">✕</button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-2 custom-scrollbar">
+                {isLoadingHistory ? (
+                  <div className="p-8 text-center text-slate-400 flex flex-col items-center">
+                    <span className="w-6 h-6 border-2 border-brand-sage border-t-transparent rounded-full animate-spin mb-2"></span>
+                    불러오는 중...
+                  </div>
+                ) : historyItems.length === 0 ? (
+                  <div className="p-8 text-center text-slate-400">기록이 없습니다.</div>
+                ) : (
+                  <div className="space-y-1">
+                    {historyItems.map(item => (
+                      <button 
+                        key={item.id}
+                        onClick={() => handleSelectHistory(item.id)}
+                        className="w-full text-left p-3 rounded-lg hover:bg-slate-50 transition-colors flex justify-between items-center group border border-transparent hover:border-slate-100"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-brand-black truncate">{item.originalTopic}</div>
+                          <div className="text-xs text-slate-400 mt-0.5 flex gap-2">
+                            <span className="bg-slate-100 px-1.5 rounded">{item.contentType}</span>
+                            <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                        <div className="text-brand-sage text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                          선택
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="flex-1 overflow-hidden flex flex-col lg:flex-row">
             {/* LEFT: Source & Config */}
             <div className="w-full lg:w-1/3 bg-white border-r border-slate-200 flex flex-col overflow-y-auto">
@@ -662,10 +810,19 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                     
                     {/* Step 1: Source */}
                     <div className="space-y-3">
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">1</span>
-                            바꿀 내용
-                        </label>
+                        <div className="flex justify-between items-center">
+                          <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]">1</span>
+                              바꿀 내용
+                          </label>
+                          <button 
+                            onClick={handleOpenHistory}
+                            className="text-[10px] font-bold text-brand-sage hover:bg-brand-sage/10 px-2 py-1 rounded transition-colors flex items-center gap-1"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            히스토리에서 불러오기
+                          </button>
+                        </div>
                         <textarea
                             value={sourceContent}
                             onChange={(e) => setSourceContent(e.target.value)}

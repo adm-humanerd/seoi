@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
-import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer } from '../components/LandingMockups.tsx';
+import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer, PlannerMockup } from '../components/LandingMockups.tsx';
 
 // 비교 시연을 위한 시나리오 데이터
 const COMPARISON_SCENARIOS = [
@@ -459,6 +459,26 @@ export const LandingPage: React.FC = () => {
                <OsmuTransformer />
             </div>
           </div>
+        </section>
+
+        {/* Feature 4: Strategic Planning (NEW) */}
+        <section className="py-24 md:py-32 bg-slate-50 border-t border-slate-100">
+           <div className="max-w-7xl mx-auto px-6">
+              <div className="text-center mb-12">
+                 <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold mb-6 font-mono border border-emerald-200">Technology 04</div>
+                 <h2 className="fluid-h2 font-extrabold text-brand-black mb-6">
+                    Content Planner<br/>(전략적 기획)
+                 </h2>
+                 <p className="fluid-p text-slate-600 max-w-2xl mx-auto leading-relaxed keep-all">
+                    단발성 글쓰기는 그만.<br/>
+                    핵심 주제(Mother)에서 파생되는 다양한 콘텐츠(Baby)를<br/>
+                    <strong>트리 구조</strong>로 한눈에 기획하고 관리하세요.
+                 </p>
+              </div>
+              <div className="mt-10">
+                 <PlannerMockup />
+              </div>
+           </div>
         </section>
 
         {/* Workflow Integration */}

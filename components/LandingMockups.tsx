@@ -218,3 +218,72 @@ export const OsmuTransformer = () => {
     </div>
   );
 };
+
+// 4. Planner Mockup (NEW)
+export const PlannerMockup = () => {
+  return (
+    <div className="relative w-full max-w-4xl mx-auto rounded-3xl bg-slate-50 border border-slate-200 overflow-hidden shadow-2xl h-[450px] flex">
+       {/* Sidebar */}
+       <div className="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col">
+          <div className="p-4 border-b border-slate-100 font-bold text-xs text-slate-500 uppercase tracking-widest">
+             Active Campaign
+          </div>
+          <div className="p-3">
+             <div className="bg-brand-sage/10 text-brand-black font-bold p-3 rounded-xl text-sm border border-brand-sage/20 mb-2">
+                🚀 Q4 Product Launch
+             </div>
+             <div className="text-slate-500 font-medium p-3 rounded-xl text-sm hover:bg-slate-50">
+                🌱 Evergreen Content
+             </div>
+          </div>
+       </div>
+
+       {/* Tree Visualizer */}
+       <div className="flex-1 p-8 relative flex items-center justify-center bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px]">
+          
+          {/* Connector Lines */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none stroke-slate-300" strokeWidth="2">
+             {/* Mother to Children */}
+             <path d="M400 150 L 250 300" fill="none" />
+             <path d="M400 150 L 400 300" fill="none" />
+             <path d="M400 150 L 550 300" fill="none" />
+          </svg>
+
+          {/* Nodes Container */}
+          <div className="relative w-full h-full flex flex-col items-center justify-center gap-16">
+             
+             {/* Mother Node */}
+             <div className="relative z-10 bg-white border-2 border-brand-black shadow-lg rounded-2xl p-4 w-64 text-center transform hover:scale-105 transition-transform cursor-pointer">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-black text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">Mother Content</div>
+                <div className="text-2xl mb-1">📝</div>
+                <div className="font-bold text-brand-black text-sm">Product Vision Draft</div>
+                <div className="text-[10px] text-slate-400 mt-1">Status: Completed</div>
+             </div>
+
+             {/* Baby Nodes */}
+             <div className="flex gap-8">
+                {/* Baby 1 */}
+                <div className="relative z-10 bg-white border border-slate-200 shadow-md rounded-xl p-3 w-36 text-center transform hover:-translate-y-1 transition-transform group">
+                   <div className="text-xl mb-1 group-hover:scale-110 transition-transform">📸</div>
+                   <div className="font-bold text-slate-700 text-xs">Instagram</div>
+                   <div className="text-[9px] text-brand-sage font-bold mt-1">Scheduled: Today</div>
+                </div>
+                {/* Baby 2 */}
+                <div className="relative z-10 bg-white border border-slate-200 shadow-md rounded-xl p-3 w-36 text-center transform hover:-translate-y-1 transition-transform group">
+                   <div className="text-xl mb-1 group-hover:scale-110 transition-transform">💼</div>
+                   <div className="font-bold text-slate-700 text-xs">LinkedIn</div>
+                   <div className="text-[9px] text-slate-400 mt-1">Drafting...</div>
+                </div>
+                {/* Baby 3 */}
+                <div className="relative z-10 bg-white border border-slate-200 shadow-md rounded-xl p-3 w-36 text-center transform hover:-translate-y-1 transition-transform group">
+                   <div className="text-xl mb-1 group-hover:scale-110 transition-transform">🐦</div>
+                   <div className="font-bold text-slate-700 text-xs">X Thread</div>
+                   <div className="text-[9px] text-slate-400 mt-1">Waiting</div>
+                </div>
+             </div>
+
+          </div>
+       </div>
+    </div>
+  );
+};

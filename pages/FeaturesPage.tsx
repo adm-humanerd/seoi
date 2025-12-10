@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { PublicNavbar } from '../components/PublicNavbar.tsx';
-import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer } from '../components/LandingMockups.tsx';
+import { HeroWorkspace, DnaAnalysisCard, OsmuTransformer, PlannerMockup } from '../components/LandingMockups.tsx';
 
 export const FeaturesPage: React.FC = () => {
   return (
@@ -208,6 +208,26 @@ export const FeaturesPage: React.FC = () => {
                </div>
             </div>
           </div>
+        </section>
+
+        {/* Feature 4: Strategic Tree Architecture */}
+        <section className="py-24 md:py-32 bg-slate-50 border-t border-slate-100" aria-labelledby="feature-4-title">
+           <div className="max-w-7xl mx-auto px-6">
+              <div className="text-center mb-16">
+                 <div className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold mb-6 font-mono border border-emerald-200">Technology 04</div>
+                 <h2 id="feature-4-title" className="fluid-h2 font-extrabold text-brand-black mb-6">
+                    Tree Architecture<br/>(전략적 콘텐츠 확장)
+                 </h2>
+                 <p className="fluid-p text-slate-600 max-w-2xl mx-auto leading-relaxed keep-all">
+                    단발성 글쓰기는 휘발됩니다. 
+                    <strong>Mother Content(핵심)</strong>에서 <strong>Baby Content(파생)</strong>로 뻗어나가는 
+                    트리 구조 아키텍처를 통해 콘텐츠의 수명과 도달률을 극대화합니다.
+                 </p>
+              </div>
+              <div className="mt-10">
+                 <PlannerMockup />
+              </div>
+           </div>
         </section>
 
         {/* Workflow Summary */}

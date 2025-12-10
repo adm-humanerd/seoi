@@ -20,6 +20,18 @@ interface Release {
 
 const RELEASES: Release[] = [
   {
+    version: '1.5.0',
+    date: '2025-12-10',
+    title: 'Content Planner (Strategy Center)',
+    description: '단발성 글쓰기를 넘어, 캠페인 단위로 콘텐츠를 기획하고 관리하는 전략적 도구가 추가되었습니다.',
+    changes: [
+      { type: 'NEW', content: '콘텐츠 기획소(Planner) 오픈: 캠페인 생성 및 Mother-Baby 콘텐츠 트리 구조화' },
+      { type: 'NEW', content: '드래그 앤 드롭(Drag & Drop) 기반의 콘텐츠 순서 변경 및 위계 관리 기능' },
+      { type: 'IMPROVE', content: '마더 콘텐츠(Mother Node) 기반 원클릭 하위 콘텐츠 확장 기능' },
+      { type: 'NEW', content: '기획안 전체 내보내기(Export to Markdown) 지원' }
+    ]
+  },
+  {
     version: '1.4.0',
     date: '2025-12-7',
     title: 'Deep Refine (ACE Mode) Engine',

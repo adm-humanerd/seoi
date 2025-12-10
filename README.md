@@ -1,6 +1,6 @@
 # SEO-i: Digital Twin Content Studio
 
-![Version](https://img.shields.io/badge/version-1.4.0-97A07C?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.5.0-97A07C?style=flat-square)
 ![Status](https://img.shields.io/badge/status-Live-success?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-React%20%7C%20Supabase%20%7C%20Gemini-blue?style=flat-square)
 
@@ -13,6 +13,11 @@ SEO-i는 사용자의 문체와 지식을 학습하여 디지털 트윈(Digital 
 ---
 
 ## ✨ 핵심 기능 (Key Features)
+
+### 🗺️ 콘텐츠 기획소 (Content Planner)
+- **캠페인 관리**: 단발성 글쓰기가 아닌, 하나의 주제(Mother Topic)에서 파생되는 여러 콘텐츠(Baby Nodes)를 트리 구조로 관리합니다.
+- **Strategic Tree**: 블로그 글 하나를 기반으로 인스타, 링크드인, 유튜브 대본을 유기적으로 연결하여 기획합니다.
+- **Calendar View**: 발행 일정을 시각적으로 관리하고 진행 상태(Draft, Completed)를 추적합니다.
 
 ### 🎭 페르소나 (Persona DNA)
 - **다중 자아 관리**: 업무용(전문적), 개인용(친근함), 크리에이터용(유머러스) 등 목적에 맞는 여러 페르소나를 생성합니다.

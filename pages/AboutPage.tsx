@@ -262,6 +262,43 @@ export const AboutPage: React.FC = () => {
            </div>
         </section>
 
+        {/* CHAPTER 5: Heimdall (The Planner) */}
+        <section className="py-40 bg-slate-900 text-white relative overflow-hidden">
+           <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-24 items-center">
+              <div className="order-1 md:order-1 flex justify-center">
+                 <div className="relative w-72 h-72">
+                    <div className="absolute inset-0 border-2 border-slate-700 rounded-full animate-[spin_30s_linear_infinite]"></div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                       <span className="text-6xl">🔭</span>
+                    </div>
+                    {/* Orbiting Planets */}
+                    <div className="absolute top-0 left-1/2 w-4 h-4 bg-brand-sage rounded-full -translate-x-1/2 -translate-y-2 shadow-[0_0_10px_#97A07C]"></div>
+                    <div className="absolute bottom-0 left-1/2 w-3 h-3 bg-blue-500 rounded-full -translate-x-1/2 translate-y-2 shadow-[0_0_10px_#3B82F6]"></div>
+                 </div>
+              </div>
+              <div className="order-2 md:order-2">
+                 <div className="flex items-center gap-4 mb-8">
+                    <span className="w-12 h-[1px] bg-slate-500"></span>
+                    <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Chapter 5. 헤임달의 눈</h2>
+                 </div>
+                 <h3 className="text-4xl md:text-6xl font-extrabold mb-10 leading-[1.1] keep-all">
+                    모든 것을 내다보는<br/>
+                    <span className="text-brand-sage">전략가(Planner)</span>
+                 </h3>
+                 <div className="space-y-8 text-slate-400 text-lg leading-relaxed keep-all">
+                    <p>
+                       혼돈(Loki)만으로는 부족합니다. 
+                       거대한 전쟁에서 승리하려면 전장을 꿰뚫어 보는 <strong>헤임달(Heimdall)</strong>의 눈이 필요합니다.
+                    </p>
+                    <p>
+                       SEO-i Content Planner는 당신의 콘텐츠가 어디로 흘러가야 할지 미리 내다봅니다.
+                       하나의 씨앗(Mother Content)에서 시작해 인스타그램, 블로그, 유튜브로 뻗어 나가는 거대한 숲을 설계하세요.
+                    </p>
+                 </div>
+              </div>
+           </div>
+        </section>
+
         {/* EPILOGUE: CTA */}
         <section className="py-40 bg-brand-black text-center px-6 relative border-t border-white/5">
            <div className="max-w-4xl mx-auto relative z-10">
