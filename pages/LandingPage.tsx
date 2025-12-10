@@ -561,7 +561,7 @@ export const LandingPage: React.FC = () => {
         <section className="py-32 text-center px-6 bg-white border-t border-slate-200">
           <h2 className="fluid-h2 font-extrabold text-brand-black mb-8 leading-tight text-balance keep-all break-keep">
             지루한 글쓰기는 끝내고,<br/>
-            <span className="text-brand-sage">사랑스러운 혼돈을 더해보세요.</span>
+            <span className="text-brand-sage">사랑스러운 빈틈을 더해보세요.</span>
           </h2>
           <p className="text-slate-600 mb-12 fluid-p text-balance keep-all break-keep">
             14일간 무료로 Pro 기능을 체험하고, 당신의 데이터가 어떻게 글이 되는지 확인하세요.
