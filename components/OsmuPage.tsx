@@ -515,7 +515,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
                 <div className="flex items-center gap-2">
                    <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-bold">1</div>
-                   <span className="text-sm font-bold text-slate-700">원본 내용 (Input)</span>
+                   <span className="text-sm font-bold text-slate-700">원본 내용 (입력)</span>
                 </div>
                 {sourceContent && (
                    <button onClick={() => setSourceContent('')} className="text-[10px] text-slate-400 hover:text-red-500 font-bold">지우기</button>

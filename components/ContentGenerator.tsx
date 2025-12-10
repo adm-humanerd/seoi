@@ -524,7 +524,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
               <div className={`flex items-center gap-2 w-full ${isMobile ? 'justify-between overflow-x-auto no-scrollbar pt-1' : ''}`}>
                  <button onClick={handleStartNew} disabled={isGenerating} className="p-2 rounded-xl text-slate-400 hover:text-brand-black hover:bg-slate-100 transition-all flex items-center gap-1 font-bold text-xs shrink-0" title="새로 만들기">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
-                    {!isMobile && "새로 만들기"}
+                    {!isMobile && "새 글"}
                  </button>
                  <div className="h-4 w-px bg-slate-200 mx-1 shrink-0"></div>
                  <button onClick={handleLearnStyle} disabled={isGenerating || isLearning || !user} className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition-all shrink-0 ${learnSuccess ? 'bg-green-100 text-green-700' : 'bg-white border border-slate-200 text-slate-500 hover:text-brand-sage hover:border-brand-sage'}`}>
@@ -758,7 +758,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                          <div className="p-1.5 rounded-full bg-slate-100 group-hover:bg-brand-sage/20 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                          </div>
-                         <span>에피소드(Story Anchor) 추가</span>
+                         <span>스토리 앵커 (에피소드) 추가</span>
                       </button>
                    )}
                 </div>

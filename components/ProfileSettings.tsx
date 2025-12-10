@@ -17,7 +17,7 @@ interface ProfileSettingsProps {
 type SettingsTab = 'PROFILE' | 'SUBSCRIPTION' | 'SETTINGS';
 
 const PROVIDERS: { id: AiProvider; name: string; placeholder: string; defaultModel: string }[] = [
-  { id: 'GEMINI', name: 'Google Gemini (Default)', placeholder: 'Paste your API Key here', defaultModel: 'gemini-3-pro-preview' },
+  { id: 'GEMINI', name: 'Google Gemini (기본)', placeholder: 'Paste your API Key here', defaultModel: 'gemini-3-pro-preview' },
   { id: 'OPENAI', name: 'OpenAI (GPT-4o)', placeholder: 'sk-...', defaultModel: 'gpt-4o' },
   { id: 'CLAUDE', name: 'Anthropic (Claude 3.5)', placeholder: 'sk-ant-...', defaultModel: 'claude-3-5-sonnet-latest' },
   { id: 'GROK', name: 'xAI (Grok 2)', placeholder: 'Paste your API Key here', defaultModel: 'grok-2-latest' },
@@ -384,7 +384,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ isOpen, onClos
                              ></div>
                           </div>
                           <p className="text-[10px] text-slate-400">
-                             Resets on {new Date(subscription.lastReset || Date.now()).toLocaleDateString()}
+                             초기화: {new Date(subscription.lastReset || Date.now()).toLocaleDateString()}
                           </p>
                        </div>
                        

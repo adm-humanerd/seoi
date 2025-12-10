@@ -288,7 +288,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                 <div className="flex items-center gap-2">
                     <span className={`w-1.5 h-1.5 rounded-full ${activeProfile?.analyzedAt ? 'bg-green-400 shadow-[0_0_8px_#4ade80]' : 'bg-red-400'}`}></span>
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-widest">
-                      {activeProfile?.analyzedAt ? 'DNA 활성' : '분석 전'}
+                      {activeProfile?.analyzedAt ? 'DNA 활성 (Active)' : '분석 전'}
                     </span>
                 </div>
               </div>
@@ -408,8 +408,8 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
                          <TraitBar 
                            label="격식 (Formality)" 
                            value={traits.formality} 
-                           leftLabel="캐주얼" 
-                           rightLabel="포멀" 
+                           leftLabel="편안함" 
+                           rightLabel="격식" 
                            color="#6366f1" 
                          />
                          <TraitBar 
@@ -527,7 +527,7 @@ export const StyleAnalysis: React.FC<StyleAnalysisProps> = ({
               <div className="space-y-2">
                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">성향 매트릭스</div>
                  <TraitBar label="어조" value={traits.emotion} leftLabel="논리적" rightLabel="감성적" color="#97A07C" />
-                 <TraitBar label="격식" value={traits.formality} leftLabel="캐주얼" rightLabel="포멀" color="#6366f1" />
+                 <TraitBar label="격식" value={traits.formality} leftLabel="편안함" rightLabel="격식" color="#6366f1" />
                  <TraitBar label="밀도" value={traits.length} leftLabel="간결" rightLabel="상세" color="#f43f5e" />
               </div>
 

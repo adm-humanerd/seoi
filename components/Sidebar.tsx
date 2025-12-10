@@ -42,6 +42,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const location = useLocation();
   
+  // Collapse Logic State
+  const [isPinned, setIsPinned] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  
+  // Force expand on mobile to avoid layout issues inside the drawer overlay
+  const isMobileView = window.innerWidth < 1024;
+  const isExpanded = isMobileView ? true : (isPinned || isHovered);
+
   // Inline Editing State
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -61,13 +69,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Setup tooltips for collapsed state elements
   const setupTooltip = (content: string) => (node: HTMLElement | null) => {
-    if (node) {
+    if (node && !isExpanded) {
       tippy(node, {
         content,
         placement: 'right',
         arrow: true,
         theme: 'light',
-        delay: [500, 0],
+        delay: [100, 0],
       });
     }
   };
@@ -102,26 +110,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [editingProfileId]);
 
   return (
-    <aside className="w-64 bg-slate-50 border-r border-slate-200 flex flex-col justify-between shrink-0 transition-all duration-300 z-20 h-full">
+    <aside 
+      className={`
+        bg-slate-50 border-r border-slate-200 flex flex-col justify-between shrink-0 transition-[width] duration-300 ease-in-out z-20 h-full
+        ${isExpanded ? 'w-64' : 'w-20'}
+      `}
+      onMouseEnter={() => !isPinned && setIsHovered(true)}
+      onMouseLeave={() => !isPinned && setIsHovered(false)}
+    >
       
+      {/* Pin Toggle Button (Desktop Only) */}
+      <div className="absolute top-4 right-[-12px] hidden lg:block z-50">
+         <button 
+            onClick={() => setIsPinned(!isPinned)}
+            className="w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-400 hover:text-brand-sage shadow-sm transition-colors hover:scale-110"
+            title={isPinned ? "사이드바 접기 (자동 숨김)" : "사이드바 고정"}
+         >
+            {isPinned ? (
+               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6"/></svg>
+            ) : (
+               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
+            )}
+         </button>
+      </div>
+
       {/* Top: Logo & Persona Selector */}
-      <div className="p-4">
-         <div className="mb-8 flex items-center justify-start">
-            <AppLogo variant="full" className="h-8 w-auto" />
+      <div className={`p-4 ${!isExpanded && 'flex flex-col items-center'}`}>
+         <div className="mb-8 flex items-center justify-start h-8">
+            <AppLogo variant={isExpanded ? "full" : "icon"} className={isExpanded ? "h-8 w-auto" : "h-8 w-8"} />
          </div>
 
          {/* Persona Switcher */}
-         <div id="sidebar-persona-selector" className="mb-2">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 flex justify-between items-center">
-               <span>Persona (페르소나)</span>
-               <span className="text-[9px] bg-slate-200 text-slate-500 px-1.5 rounded">{profiles.length}</span>
-            </div>
+         <div id="sidebar-persona-selector" className="mb-2 w-full">
+            {isExpanded && (
+               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 flex justify-between items-center animate-[fadeIn_0.2s]">
+                  <span>페르소나 (Persona)</span>
+                  <span className="text-[9px] bg-slate-200 text-slate-500 px-1.5 rounded">{profiles.length}</span>
+               </div>
+            )}
             
             <div className="space-y-1">
                {profiles.map(profile => (
                   <div key={profile.id} className="relative group/profile">
-                     {editingProfileId === profile.id ? (
-                        // Edit Mode
+                     {editingProfileId === profile.id && isExpanded ? (
+                        // Edit Mode (Only when expanded)
                         <div className="w-full flex items-center justify-start gap-2 p-1.5 rounded-xl bg-white shadow-sm ring-1 ring-brand-sage animate-[fadeIn_0.1s_ease-out]">
                            <input
                               ref={editInputRef}
@@ -147,34 +179,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <button
                            ref={setupTooltip(profile.name || 'Unknown')}
                            onClick={() => { onProfileChange(profile.id!); handleNavClick(); }}
-                           className={`w-full flex items-center justify-start gap-3 p-2 rounded-xl transition-all group/item ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
+                           className={`w-full flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl transition-all group/item ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
                         >
                            <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
                               {(profile.name || '?').charAt(0)}
                            </div>
-                           <div className="flex-1 text-left min-w-0 flex items-center gap-2">
-                              <span className={`text-sm font-medium truncate ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
-                                 {profile.name || 'Unknown'}
-                              </span>
-                              {/* Edit Icon (Desktop Only) */}
-                              {activeProfileId === profile.id && (
-                                 <div 
-                                    onClick={(e) => startEditing(e, profile)}
-                                    className="hidden md:flex p-1 text-slate-300 hover:text-brand-sage hover:bg-slate-100 rounded opacity-0 group-hover/item:opacity-100 transition-all"
-                                    title="이름 변경"
-                                 >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                                 </div>
-                              )}
-                           </div>
                            
-                           {activeProfileId === profile.id && (
+                           {isExpanded && (
+                              <div className="flex-1 text-left min-w-0 flex items-center gap-2 animate-[fadeIn_0.2s]">
+                                 <span className={`text-sm font-medium truncate ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
+                                    {profile.name || 'Unknown'}
+                                 </span>
+                                 {/* Edit Icon (Desktop Only) */}
+                                 {activeProfileId === profile.id && (
+                                    <div 
+                                       onClick={(e) => startEditing(e, profile)}
+                                       className="hidden md:flex p-1 text-slate-300 hover:text-brand-sage hover:bg-slate-100 rounded opacity-0 group-hover/item:opacity-100 transition-all"
+                                       title="이름 변경"
+                                    >
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                    </div>
+                                 )}
+                              </div>
+                           )}
+                           
+                           {isExpanded && activeProfileId === profile.id && (
                               <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto flex-shrink-0"></div>
                            )}
                         </button>
                      )}
                      
-                     {!editingProfileId && (
+                     {/* Delete Button (Only when expanded) */}
+                     {!editingProfileId && isExpanded && (
                         <button
                            onClick={(e) => handleDeleteClick(e, profile.id!)}
                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover/profile:opacity-100 z-10"
@@ -189,12 +225,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                <button 
                   ref={setupTooltip("새 페르소나 추가")}
                   onClick={() => { onAddProfile(); handleNavClick(); }}
-                  className="w-full flex items-center justify-start gap-3 p-2 rounded-xl hover:bg-slate-200/50 text-slate-400 hover:text-slate-600 transition-all group"
+                  className={`w-full flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl hover:bg-slate-200/50 text-slate-400 hover:text-slate-600 transition-all group`}
                >
                   <div className="w-8 h-8 rounded-full border border-slate-300 border-dashed flex items-center justify-center shrink-0 text-slate-400 group-hover:border-slate-400 transition-colors">
                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   </div>
-                  <span className="text-xs font-bold">새 페르소나 추가</span>
+                  {isExpanded && <span className="text-xs font-bold animate-[fadeIn_0.2s]">새 페르소나 추가</span>}
                </button>
             </div>
          </div>
@@ -202,9 +238,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Middle: Navigation */}
       <div className="flex-1 px-4 py-2 overflow-y-auto overflow-x-hidden custom-scrollbar">
-         <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 mt-4">
-            Menu
-         </div>
+         {isExpanded && (
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 mt-4 animate-[fadeIn_0.2s]">
+               메뉴 (Menu)
+            </div>
+         )}
          <nav className="space-y-1">
             {navLinks.map((link) => {
                // Fix: Home ('/app') should be exact match, others can be partial
@@ -219,14 +257,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                      ref={setupTooltip(link.label)}
                      to={link.path}
                      onClick={handleNavClick}
-                     className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${isActive ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
+                     className={`flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl transition-all ${isActive ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
                   >
                      <div className="w-8 h-8 flex items-center justify-center shrink-0">
                         {link.icon}
                      </div>
-                     <span className="text-sm font-bold">
-                        {link.label}
-                     </span>
+                     {isExpanded && (
+                        <span className="text-sm font-bold animate-[fadeIn_0.2s]">
+                           {link.label}
+                        </span>
+                     )}
                   </Link>
                );
             })}
@@ -236,42 +276,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
                <Link 
                   key="connect"
                   id="nav-connect"
-                  ref={setupTooltip('Connect')}
+                  ref={setupTooltip('연동 (Connect)')}
                   to="/app/connect"
                   onClick={handleNavClick}
-                  className={`flex items-center justify-start gap-3 p-2 rounded-xl transition-all ${location.pathname === '/app/connect' ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
+                  className={`flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl transition-all ${location.pathname === '/app/connect' ? 'bg-brand-black text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-black'}`}
                >
                   <div className="w-8 h-8 flex items-center justify-center shrink-0">
                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                   </div>
-                  <span className="text-sm font-bold">
-                     Connect
-                  </span>
+                  {isExpanded && (
+                     <span className="text-sm font-bold animate-[fadeIn_0.2s]">
+                        연동 (Connect)
+                     </span>
+                  )}
                </Link>
             )}
          </nav>
       </div>
 
       {/* Bottom: Profile & Settings */}
-      <div className="p-4 border-t border-slate-200 bg-slate-50/50">
+      <div className={`p-4 border-t border-slate-200 bg-slate-50/50 ${!isExpanded && 'flex flex-col items-center'}`}>
          
          <BillingNotification />
 
          <button 
-            ref={setupTooltip(user?.email || 'Profile')}
+            ref={setupTooltip(user?.email || '프로필')}
             onClick={onShowProfile}
-            className="w-full flex items-center justify-start gap-3 p-2 rounded-xl hover:bg-white hover:shadow-sm transition-all"
+            className={`w-full flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl hover:bg-white hover:shadow-sm transition-all`}
          >
             <div className="w-8 h-8 rounded-full bg-brand-sage text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
                {user?.email?.charAt(0).toUpperCase()}
             </div>
-            <div className="text-left overflow-hidden">
-               <div className="text-xs font-bold text-brand-black truncate w-32">{user?.email?.split('@')[0]}</div>
-               <div className="text-[10px] text-slate-500 truncate">{subscription.tier} Plan</div>
-            </div>
+            {isExpanded && (
+               <div className="text-left overflow-hidden animate-[fadeIn_0.2s]">
+                  <div className="text-xs font-bold text-brand-black truncate w-32">{user?.email?.split('@')[0]}</div>
+                  <div className="text-[10px] text-slate-500 truncate">{subscription.tier} Plan</div>
+               </div>
+            )}
          </button>
          
-         <div className="mt-2 flex gap-1 justify-start">
+         <div className={`mt-2 flex ${isExpanded ? 'gap-1 justify-start' : 'flex-col gap-2'}`}>
             <button 
                ref={setupTooltip("튜토리얼")}
                onClick={onShowTutorial}
