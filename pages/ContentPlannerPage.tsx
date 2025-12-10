@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Campaign, 
@@ -7,8 +6,6 @@ import {
   DigitalTwinProfile, 
   SourceMaterial, 
   ContentType,
-  NodeType,
-  NodeStatus,
   GeneratedContent
 } from '../types.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
@@ -19,12 +16,15 @@ import {
   fetchContentNodes, 
   createContentNode, 
   updateContentNodeStatus,
+  updateContentNode,
   deleteContentNode,
   fetchHistoryItem, 
   updateHistoryInDB,
   addHistoryToDB,
   triggerContentWebhook,
-  fetchSourceContents
+  fetchSourceContents,
+  reorderContentNodes,
+  fetchHistoryContents
 } from '../services/databaseService.ts';
 import { 
   generateCampaignStrategy, 
@@ -33,11 +33,12 @@ import {
 } from '../services/geminiService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 
-// Tiptap Imports
+// Tiptap
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import LinkExtension from '@tiptap/extension-link';
 import ImageExtension from '@tiptap/extension-image';
+import Placeholder from '@tiptap/extension-placeholder';
 
 interface ContentPlannerPageProps {
   activeProfile: DigitalTwinProfile | null;
@@ -45,539 +46,784 @@ interface ContentPlannerPageProps {
   onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string, isAceMode?: boolean, onProgress?: (step: string) => void) => Promise<boolean>;
 }
 
-const EXPANSION_OPTIONS = [
-  { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸' },
-  { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼' },
-  { id: ContentType.X_THREAD, label: 'X (트위터)', icon: '🐦' },
-  { id: ContentType.THREADS, label: 'Threads', icon: '🌀' },
-  { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱' },
-  { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬' },
-  { id: ContentType.EMAIL, label: '뉴스레터', icon: '✉️' },
-];
+// --- CONSTANTS & ICONS ---
 
-const TYPE_LABELS: Record<string, string> = {
-  [ContentType.BLOG]: '블로그',
-  [ContentType.INSTAGRAM]: '인스타그램',
-  [ContentType.LINKEDIN]: '링크드인',
-  [ContentType.X_THREAD]: 'X (트위터)',
-  [ContentType.THREADS]: 'Threads',
-  [ContentType.YOUTUBE_SCRIPT]: '유튜브',
-  [ContentType.SHORT_FORM_SCRIPT]: '숏폼',
-  [ContentType.PODCAST_SCRIPT]: '팟캐스트',
-  [ContentType.EMAIL]: '뉴스레터',
-  [ContentType.PRESS_RELEASE]: '보도자료',
+const TYPE_ICONS: Record<string, string> = {
+  [ContentType.BLOG]: '📝',
+  [ContentType.INSTAGRAM]: '📸',
+  [ContentType.LINKEDIN]: '💼',
+  [ContentType.X_THREAD]: '🧵',
+  [ContentType.THREADS]: '🌀',
+  [ContentType.YOUTUBE_SCRIPT]: '🎬',
+  [ContentType.SHORT_FORM_SCRIPT]: '📱',
+  [ContentType.EMAIL]: '✉️',
 };
 
-export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ 
-  activeProfile, 
-  sources,
-  onGenerate 
-}) => {
+const EXPANSION_OPTIONS = [
+  { id: ContentType.INSTAGRAM, label: 'Instagram', icon: '📸' },
+  { id: ContentType.LINKEDIN, label: 'LinkedIn', icon: '💼' },
+  { id: ContentType.X_THREAD, label: 'X / Twitter', icon: '🐦' },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀' },
+  { id: ContentType.SHORT_FORM_SCRIPT, label: 'Shorts / Reels', icon: '📱' },
+];
+
+// --- SKINS (CONTEXTUAL EDITORS) ---
+
+const EditorSkin: React.FC<{ type: ContentType; children: React.ReactNode; profileName?: string }> = ({ type, children, profileName }) => {
+  const initials = profileName ? profileName.charAt(0).toUpperCase() : 'M';
+
+  // 1. INSTAGRAM SKIN
+  if (type === ContentType.INSTAGRAM) {
+    return (
+      <div className="w-full max-w-[375px] mx-auto bg-white border border-slate-200 shadow-2xl rounded-[32px] overflow-hidden flex flex-col h-full max-h-[800px] my-8 ring-8 ring-brand-black/5">
+        {/* Mock Status Bar */}
+        <div className="h-10 bg-white border-b border-slate-50 flex items-center justify-between px-6 text-[10px] font-bold text-slate-800">
+           <span>9:41</span>
+           <div className="flex gap-1.5">
+              <div className="w-3 h-3 bg-slate-800 rounded-full opacity-20"></div>
+              <div className="w-3 h-3 bg-slate-800 rounded-full opacity-20"></div>
+           </div>
+        </div>
+        {/* App Header */}
+        <div className="h-12 flex items-center justify-between px-4 border-b border-slate-50">
+           <span className="font-bold text-sm">New Post</span>
+           <span className="text-blue-500 font-bold text-xs">Share</span>
+        </div>
+        {/* Content Area */}
+        <div className="flex-1 overflow-y-auto bg-white relative">
+           {/* Media Placeholder Removed as requested */}
+           <div className="px-4 py-6 min-h-[300px] text-sm text-slate-900 leading-relaxed instagram-caption">
+              {children}
+           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. LINKEDIN SKIN
+  if (type === ContentType.LINKEDIN) {
+    return (
+      <div className="w-full max-w-[550px] mx-auto bg-white border border-slate-300 rounded-xl shadow-sm my-8 font-sans">
+         <div className="p-4 border-b border-slate-100 flex items-center gap-3">
+            <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center text-slate-500 font-bold">{initials}</div>
+            <div>
+               <div className="font-bold text-sm text-slate-800">{profileName || 'Member'}</div>
+               <div className="text-xs text-slate-500 flex items-center gap-1">
+                  <span>Anyone</span> • <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+               </div>
+            </div>
+         </div>
+         <div className="p-4 min-h-[300px]">
+            {children}
+         </div>
+         <div className="p-3 border-t border-slate-100 flex items-center justify-between text-slate-500">
+            <div className="flex gap-4">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <button className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-bold">Post</button>
+         </div>
+      </div>
+    );
+  }
+
+  // 3. DEFAULT / BLOG SKIN
+  return (
+    <div className="w-full max-w-3xl mx-auto h-full bg-white px-8 md:px-12 py-10 shadow-sm border-x border-slate-100 min-h-screen">
+       {children}
+    </div>
+  );
+};
+
+// --- MAIN COMPONENT ---
+
+export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activeProfile, sources, onGenerate }) => {
   const { user } = useAuth();
   const { notify } = useNotification();
-  const navigate = useNavigate();
-
+  
+  // Data State
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
+  const [activeCampaignId, setActiveCampaignId] = useState<string | null>(null);
   const [nodes, setNodes] = useState<ContentNode[]>([]);
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   
-  // Creation States
-  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
-  const [newCampaignGoal, setNewCampaignGoal] = useState('');
-  const [strategyOptions, setStrategyOptions] = useState<{ title: string; outline: string }[]>([]);
-  const [isGeneratingStrategy, setIsGeneratingStrategy] = useState(false);
-
-  // Expansion Plan Modal State
-  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
-  const [targetMotherNode, setTargetMotherNode] = useState<ContentNode | null>(null);
-  const [selectedTargets, setSelectedTargets] = useState<ContentType[]>([]);
-
-  // Node Generation States
-  const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
+  // UI State
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [isExporting, setIsExporting] = useState(false);
   
-  // View Content State
-  const [viewingContent, setViewingContent] = useState<GeneratedContent | null>(null);
+  // Drag & Drop State
+  const [draggedNodeId, setDraggedNodeId] = useState<string | null>(null);
+  const [dragOverNodeId, setDragOverNodeId] = useState<string | null>(null);
+  
+  // Editor State
+  const [editorContent, setEditorContent] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Quick Start Input
+  const [quickTopic, setQuickTopic] = useState('');
+
+  // Mobile Responsive Handler
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      if (mobile) {
+        setIsSidebarOpen(false);
+        setIsRightPanelOpen(false);
+      } else {
+        setIsSidebarOpen(true);
+        setIsRightPanelOpen(true);
+      }
+    };
+    
+    // Initial check
+    if (window.innerWidth < 1024) {
+       setIsSidebarOpen(false);
+       setIsRightPanelOpen(false);
+    }
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Initial Load
   useEffect(() => {
     if (user) {
-      loadCampaigns();
+      fetchCampaigns(user.id, activeProfile?.id).then(setCampaigns);
     }
   }, [user, activeProfile?.id]);
 
+  // Load Nodes when Campaign Selected
   useEffect(() => {
-    if (selectedCampaignId) {
-      loadNodes(selectedCampaignId);
+    if (activeCampaignId) {
+      fetchContentNodes(activeCampaignId).then((data) => {
+        setNodes(data);
+        // Auto-select first node if none selected (only on Desktop to avoid jumping on mobile)
+        if (!activeNodeId && data.length > 0 && !isMobile) {
+           setActiveNodeId(data[0].id);
+        }
+      });
     } else {
       setNodes([]);
+      setActiveNodeId(null);
     }
-  }, [selectedCampaignId]);
+  }, [activeCampaignId, isMobile]);
 
-  const loadCampaigns = async () => {
-    if (!user) return;
-    try {
-      const data = await fetchCampaigns(user.id, activeProfile?.id);
-      setCampaigns(data);
-    } catch (e) {
-      console.error(e);
-      notify('error', '기획 목록을 불러오지 못했습니다.');
-    }
-  };
+  // Load Content when Node Selected
+  useEffect(() => {
+    const loadNodeContent = async () => {
+      if (!activeNodeId) return;
+      const node = nodes.find(n => n.id === activeNodeId);
+      if (!node) return;
 
-  const loadNodes = async (campaignId: string) => {
-    try {
-      const data = await fetchContentNodes(campaignId);
-      setNodes(data);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleCreateStrategy = async () => {
-    if (!activeProfile || !newCampaignGoal.trim()) {
-      notify('warning', '목표를 입력하고 페르소나를 선택해주세요.');
-      return;
-    }
+      // 1. Try to load from History
+      if (node.generatedContentId) {
+         try {
+            const item = await fetchHistoryItem(node.generatedContentId);
+            if (item && editor) {
+               const html = markdownToHtml(item.content);
+               if (editor.getHTML() !== html) {
+                  editor.commands.setContent(html);
+               }
+               return;
+            }
+         } catch (e) {
+            console.error("Failed to load content", e);
+         }
+      } 
+      
+      // 2. If no content, set outline as placeholder or empty
+      if (editor) {
+         editor.commands.setContent(node.outline ? `<p><strong>Outline:</strong> ${node.outline}</p><p></p>` : '');
+      }
+    };
     
-    setIsGeneratingStrategy(true);
-    try {
-      // Use filtered sources for context (Knowledge only)
-      const contextSources = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfile.id).slice(0, 5);
-      const strategies = await generateCampaignStrategy(newCampaignGoal, activeProfile, contextSources);
-      setStrategyOptions(strategies);
-    } catch (e) {
-      notify('error', '기획안 생성 실패');
-    } finally {
-      setIsGeneratingStrategy(false);
+    loadNodeContent();
+  }, [activeNodeId]); 
+
+  // Tiptap Setup
+  const editor = useEditor({
+    extensions: [
+      StarterKit,
+      LinkExtension.configure({ openOnClick: false }),
+      ImageExtension.configure({ inline: true }),
+      Placeholder.configure({ placeholder: "여기에 내용을 작성하세요..." }),
+    ],
+    content: '',
+    onUpdate: ({ editor }) => {
+      setEditorContent(editor.getHTML());
+    },
+    editorProps: {
+      attributes: {
+        class: 'prose max-w-none focus:outline-none min-h-[300px]',
+      }
     }
+  });
+
+  const activeNode = useMemo(() => nodes.find(n => n.id === activeNodeId), [nodes, activeNodeId]);
+  const activeCampaign = useMemo(() => campaigns.find(c => c.id === activeCampaignId), [campaigns, activeCampaignId]);
+
+  // --- ACTIONS ---
+
+  const handleCampaignClick = (id: string) => {
+     setActiveCampaignId(id);
+     if (isMobile) {
+        setIsSidebarOpen(true);
+     }
   };
 
-  const handleSelectStrategy = async (strategy: { title: string; outline: string }) => {
-    if (!user) return;
-    try {
-      // 1. Create Campaign
-      const campaign = await createCampaign(user.id, strategy.title, newCampaignGoal, activeProfile?.id);
-      setCampaigns([campaign, ...campaigns]);
-      
-      // 2. Create Mother Node
-      const motherNode = await createContentNode({
-        campaignId: campaign.id,
-        type: 'MOTHER',
-        title: strategy.title,
-        outline: strategy.outline,
-        contentType: ContentType.BLOG, // Default for Mother
-        status: 'DRAFT',
-        platform: 'Blog'
-      });
-      
-      setSelectedCampaignId(campaign.id);
-      setIsCreatingCampaign(false);
-      setNewCampaignGoal('');
-      setStrategyOptions([]);
-      
-      notify('success', '새 기획이 생성되었습니다.');
-    } catch (e) {
-      console.error(e);
-      notify('error', '기획 생성 실패');
-    }
+  const handleNodeClick = (id: string) => {
+     setActiveNodeId(id);
+     if (isMobile) {
+        setIsSidebarOpen(false); // Close sidebar to show editor
+     }
   };
 
-  const openPlanModal = (node: ContentNode) => {
-    setTargetMotherNode(node);
-    setSelectedTargets([ContentType.INSTAGRAM, ContentType.LINKEDIN]); // Default
-    setIsPlanModalOpen(true);
-  };
-
-  const toggleTarget = (type: ContentType) => {
-    setSelectedTargets(prev => 
-      prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]
-    );
-  };
-
-  const handleGeneratePlan = async (motherNode: ContentNode, targets: ContentType[]) => {
-    if (!activeProfile) return;
-    setGeneratingNodeId(motherNode.id); // Show loading on mother node action
+  const handleQuickStart = async () => {
+    if (!user || !activeProfile || !quickTopic.trim()) return;
     
     try {
-      const planItems = await generateContentPlan(motherNode.title, activeProfile, targets);
-      
-      // Create Baby Nodes
-      for (const item of planItems) {
-        await createContentNode({
-          campaignId: motherNode.campaignId,
-          parentId: motherNode.id,
-          type: 'BABY',
-          title: item.title,
-          outline: item.outline,
-          contentType: item.contentType,
+       // 1. Create Campaign
+       const campaign = await createCampaign(user.id, quickTopic, "Quick Draft", activeProfile.id);
+       setCampaigns([campaign, ...campaigns]);
+       
+       // 2. Create Mother Node
+       const node = await createContentNode({
+          campaignId: campaign.id,
+          type: 'MOTHER',
+          title: quickTopic,
+          outline: '',
+          contentType: ContentType.BLOG,
           status: 'DRAFT',
-          platform: item.platform
-        });
-      }
-      
-      await loadNodes(motherNode.campaignId);
-      notify('success', '채널별 확장 계획이 세워졌습니다.');
+          platform: 'Blog'
+       });
+       
+       setActiveCampaignId(campaign.id);
+       setActiveNodeId(node.id);
+       setQuickTopic('');
+       
+       if (isMobile) setIsSidebarOpen(false);
+       notify('success', '새 프로젝트가 시작되었습니다.');
     } catch (e) {
-      notify('error', '계획 생성 실패');
-    } finally {
-      setGeneratingNodeId(null);
+       console.error(e);
+       notify('error', '생성 실패');
     }
   };
 
-  const handleGenerateNodeContent = async (node: ContentNode) => {
-    if (!user || !activeProfile) return;
+  const handleSave = async () => {
+    if (!user || !activeNode || !editor) return;
     
-    setGeneratingNodeId(node.id);
-    updateContentNodeStatus(node.id, 'GENERATING');
-    
+    setIsSaving(true);
     try {
-      let contentAccumulator = "";
-      
-      const relevantSources = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === activeProfile.id).slice(0, 5);
-      const fullSources = await fetchSourceContents(relevantSources.map(s => s.id));
+       const content = editor.getHTML();
+       let historyId = activeNode.generatedContentId;
 
-      await generateContent(
-        activeProfile,
-        fullSources,
-        `Topic: ${node.title}\nOutline/Context: ${node.outline}`,
-        node.contentType,
-        (chunk) => { contentAccumulator += chunk; },
-        undefined, undefined, false, false // Standard generation
-      );
+       if (historyId) {
+          // Update existing
+          await updateHistoryInDB(user.id, { id: historyId, content } as GeneratedContent);
+       } else {
+          // Create new history
+          historyId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+          const newItem: GeneratedContent = {
+             id: historyId,
+             originalTopic: activeNode.title,
+             contentType: activeNode.contentType,
+             content: content,
+             createdAt: Date.now(),
+             profileId: activeProfile?.id
+          };
+          await addHistoryToDB(user.id, newItem);
+          await triggerContentWebhook(user.id, newItem, 'post.created');
+          
+          // Link to Node
+          await updateContentNodeStatus(activeNode.id, 'DRAFT', historyId);
+          
+          // Update local state
+          setNodes(prev => prev.map(n => n.id === activeNode.id ? { ...n, generatedContentId: historyId } : n));
+       }
+       
+       setLastSaved(new Date());
+       notify('success', '저장되었습니다.');
+    } catch (e) {
+       console.error(e);
+       notify('error', '저장 중 오류가 발생했습니다.');
+    } finally {
+       setIsSaving(false);
+    }
+  };
 
-      // Save to History
-      const newHistoryId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
-      const historyItem: GeneratedContent = {
-        id: newHistoryId,
-        originalTopic: node.title,
-        contentType: node.contentType,
-        content: contentAccumulator,
-        createdAt: Date.now(),
-        profileId: activeProfile.id
-      };
-      
-      await addHistoryToDB(user.id, historyItem);
-      await triggerContentWebhook(user.id, historyItem);
-      
-      // Update Node
-      await updateContentNodeStatus(node.id, 'COMPLETED', newHistoryId);
-      await loadNodes(node.campaignId);
-      
-      notify('success', '글 작성이 완료되었습니다.');
+  const handleExpand = async (targetType: ContentType) => {
+     if (!user || !activeNode || !activeProfile) return;
+     
+     setIsGenerating(true);
+     try {
+        // 1. Create Baby Node
+        const babyNode = await createContentNode({
+           campaignId: activeNode.campaignId,
+           parentId: activeNode.id,
+           type: 'BABY',
+           title: `${activeNode.title} (${targetType})`,
+           outline: `Adapted from mother node: ${activeNode.title}`,
+           contentType: targetType,
+           status: 'GENERATING',
+           platform: targetType
+        });
+        
+        // Update local nodes immediately to show in tree
+        setNodes(prev => [...prev, babyNode]);
+        
+        // 2. Generate Content
+        // Get source content from editor or mother node context
+        const sourceContext = editor?.getText() || activeNode.title;
+        let generatedText = "";
+        
+        const prompt = `
+           TRANSFORM the following content into a ${targetType} post.
+           Source: ${sourceContext}
+           Constraint: Use ${activeProfile.name}'s tone.
+        `;
+        
+        await generateContent(
+           activeProfile,
+           [], // No external sources needed, we have context
+           prompt,
+           targetType,
+           (chunk) => { generatedText += chunk; },
+           undefined, undefined, true // isRawInstruction
+        );
+        
+        // 3. Save Generated Content
+        const historyId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+        const newItem: GeneratedContent = {
+           id: historyId,
+           originalTopic: babyNode.title,
+           contentType: targetType,
+           content: generatedText, // Markdown/Text
+           createdAt: Date.now(),
+           profileId: activeProfile.id
+        };
+        await addHistoryToDB(user.id, newItem);
+        
+        // 4. Update Baby Node Status
+        await updateContentNodeStatus(babyNode.id, 'COMPLETED', historyId);
+        
+        // Update local state again
+        setNodes(prev => prev.map(n => n.id === babyNode.id ? { ...n, status: 'COMPLETED', generatedContentId: historyId } : n));
+        
+        notify('success', `${targetType} 초안이 생성되었습니다.`);
+        
+        // On Mobile, close right panel after expansion to see tree/editor
+        if (isMobile) setIsRightPanelOpen(false);
+        
+     } catch (e) {
+        console.error(e);
+        notify('error', '확장 실패');
+     } finally {
+        setIsGenerating(false);
+     }
+  };
 
+  const deleteNode = async (e: React.MouseEvent, id: string) => {
+     e.stopPropagation();
+     if (!confirm("삭제하시겠습니까?")) return;
+     await deleteContentNode(id);
+     setNodes(prev => prev.filter(n => n.id !== id));
+     if (activeNodeId === id) setActiveNodeId(null);
+  };
+
+  // --- DRAG & DROP HANDLERS (HTML5) ---
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedNodeId(id);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', id); // Required for Firefox
+  };
+
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault(); // Necessary to allow dropping
+    if (draggedNodeId === id) return;
+    setDragOverNodeId(id);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    setDragOverNodeId(null);
+    
+    if (!draggedNodeId || draggedNodeId === targetId) return;
+
+    // Reorder logic
+    const draggedIndex = nodes.findIndex(n => n.id === draggedNodeId);
+    const targetIndex = nodes.findIndex(n => n.id === targetId);
+    
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const newNodes = [...nodes];
+    const [movedNode] = newNodes.splice(draggedIndex, 1);
+    newNodes.splice(targetIndex, 0, movedNode);
+
+    // Optimistic Update
+    setNodes(newNodes);
+    setDraggedNodeId(null);
+
+    // Prepare updates for DB
+    const updates = newNodes.map((node, index) => ({
+       id: node.id,
+       orderIndex: index
+    }));
+
+    try {
+       await reorderContentNodes(updates);
+    } catch (err) {
+       console.error("Reorder failed", err);
+       notify('error', '순서 저장에 실패했습니다.');
+    }
+  };
+
+  const handleDragEnd = () => {
+    setDraggedNodeId(null);
+    setDragOverNodeId(null);
+  };
+
+  // --- EXPORT LOGIC ---
+  const handleExport = async () => {
+    if (!activeCampaignId) return;
+    setIsExporting(true);
+    try {
+      const contentIds = nodes.map(n => n.generatedContentId).filter(Boolean) as string[];
+      
+      // Fetch batch content
+      const contents = await fetchHistoryContents(contentIds);
+      const contentMap = new Map(contents.map(c => [c.id, c.content]));
+      
+      let md = `# Campaign: ${activeCampaign?.title || 'Untitled'}\n\n`;
+      
+      // Sort nodes by orderIndex (ensured by fetching and dnd)
+      for (const node of nodes) {
+         md += `## [${node.contentType}] ${node.title}\n`;
+         if (node.scheduledDate) {
+            md += `> Scheduled: ${new Date(node.scheduledDate).toLocaleDateString()}\n`;
+         }
+         md += `\n`;
+         
+         const content = node.generatedContentId ? contentMap.get(node.generatedContentId) : null;
+         if (content) {
+            md += content + `\n\n---\n\n`;
+         } else {
+            md += `*Content not generated yet.*\n\n> Outline: ${node.outline || 'N/A'}\n\n---\n\n`;
+         }
+      }
+      
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeCampaign?.title || 'campaign'}-export.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      notify('success', '캠페인이 성공적으로 내보내졌습니다.');
     } catch (e) {
       console.error(e);
-      notify('error', '글 작성 실패');
-      updateContentNodeStatus(node.id, 'ERROR');
+      notify('error', '내보내기 실패');
     } finally {
-      setGeneratingNodeId(null);
+      setIsExporting(false);
     }
   };
 
-  const handleViewContent = async (historyId: string) => {
-    try {
-      const item = await fetchHistoryItem(historyId);
-      if (item) {
-        setViewingContent(item);
-      } else {
-        notify('error', '콘텐츠를 찾을 수 없습니다.');
-      }
-    } catch (e) {
-      notify('error', '로드 실패');
-    }
-  };
-
-  const handleDeleteNode = async (id: string) => {
-    if (confirm("삭제하시겠습니까?")) {
-      await deleteContentNode(id);
-      if (selectedCampaignId) loadNodes(selectedCampaignId);
-    }
+  // --- SCHEDULE LOGIC ---
+  const handleDateChange = async (dateStr: string) => {
+     if (!activeNode) return;
+     
+     const date = dateStr ? new Date(dateStr).getTime() : undefined;
+     
+     // Optimistic update
+     setNodes(prev => prev.map(n => n.id === activeNode.id ? { ...n, scheduledDate: date } : n));
+     
+     // API Call
+     try {
+       await updateContentNode(activeNode.id, { scheduledDate: date });
+     } catch (e) {
+       console.error("Schedule update failed", e);
+       notify('error', '날짜 저장 실패');
+     }
   };
 
   return (
-    <div className="h-full flex flex-col bg-white">
-      {/* Header */}
-      <div className="px-4 md:px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
-        <div>
-          <h2 className="text-xl font-bold text-brand-black flex items-center gap-2">
-            <span className="text-2xl">🗓️</span> 콘텐츠 기획
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">주제 하나로 여러 채널의 글을 완성해요.</p>
-        </div>
-        {!activeProfile ? (
-           <div className="text-sm text-red-500 font-bold">페르소나를 선택해주세요.</div>
-        ) : (
-           <button 
-             onClick={() => setIsCreatingCampaign(true)}
-             disabled={generatingNodeId !== null}
-             className="px-4 py-2 bg-brand-black text-white text-sm font-bold rounded-lg hover:bg-slate-800 transition-colors shadow-md whitespace-nowrap disabled:opacity-50"
-           >
-             + 새 기획
-           </button>
-        )}
-      </div>
+    <div className="flex h-full bg-slate-50 overflow-hidden font-sans text-brand-black relative">
+      <style>{editorStyles}</style>
+      
+      {/* 1. LEFT SIDEBAR: NAVIGATOR */}
+      {/* Mobile Overlay Backdrop */}
+      {isMobile && isSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/20 z-40 backdrop-blur-sm animate-[fadeIn_0.2s]"
+          onClick={() => setIsSidebarOpen(false)}
+        ></div>
+      )}
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar: Campaigns List */}
-        <div className={`w-full md:w-72 border-r border-slate-200 flex flex-col bg-slate-50 overflow-y-auto ${selectedCampaignId ? 'hidden md:flex' : 'flex'}`}>
-           {campaigns.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-sm">
-                 진행 중인 기획이 없어요.
-              </div>
-           ) : (
-              <div className="p-4 space-y-2">
-                 {campaigns.map(c => (
-                    <button
-                       key={c.id}
-                       onClick={() => setSelectedCampaignId(c.id)}
-                       className={`w-full text-left p-3 rounded-xl border transition-all ${selectedCampaignId === c.id ? 'bg-white border-brand-sage shadow-sm ring-1 ring-brand-sage' : 'bg-white border-slate-200 hover:border-slate-300'}`}
-                    >
-                       <div className="font-bold text-sm text-slate-800 truncate mb-1">{c.title}</div>
-                       <div className="flex justify-between items-center">
-                          <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{new Date(c.createdAt).toLocaleDateString()}</span>
-                          <span className="text-[10px] text-brand-sage font-bold">{c.status}</span>
-                       </div>
-                    </button>
-                 ))}
-              </div>
-           )}
-        </div>
-
-        {/* Main: Node Tree / Kanban */}
-        <div className={`flex-1 overflow-y-auto p-4 md:p-8 bg-white relative ${selectedCampaignId ? 'flex' : 'hidden md:flex flex-col'}`}>
-           {selectedCampaignId ? (
-              <div className="w-full max-w-4xl mx-auto space-y-8">
-                 <button 
-                    onClick={() => setSelectedCampaignId(null)}
-                    className="md:hidden flex items-center gap-1 text-slate-500 hover:text-brand-black font-bold text-sm mb-4"
-                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                    목록으로
-                 </button>
-
-                 {/* Mother Node */}
-                 {nodes.filter(n => n.type === 'MOTHER').map(mother => (
-                    <div key={mother.id} className="space-y-6">
-                       <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 shadow-sm relative overflow-hidden">
-                          {/* Generation Overlay */}
-                          {generatingNodeId === mother.id && (
-                             <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center animate-fadeIn">
-                                <div className="w-10 h-10 border-4 border-brand-sage border-t-transparent rounded-full animate-spin mb-3"></div>
-                                <span className="text-sm font-bold text-brand-black animate-pulse">확장 계획을 세우는 중...</span>
-                             </div>
-                          )}
-
-                          <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-lg">
-                             메인 콘텐츠 (블로그/긴 글)
-                          </div>
-                          <h3 className="text-xl font-extrabold text-brand-black mb-2 pr-20">{mother.title}</h3>
-                          <p className="text-sm text-slate-600 mb-4">{mother.outline}</p>
-                          
-                          <div className="flex gap-2 flex-wrap">
-                             {mother.status === 'COMPLETED' ? (
-                                <button onClick={() => mother.generatedContentId && handleViewContent(mother.generatedContentId)} className="text-xs font-bold px-3 py-1.5 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
-                                   내용 보기
-                                </button>
-                             ) : (
-                                <button 
-                                   onClick={() => handleGenerateNodeContent(mother)} 
-                                   disabled={generatingNodeId !== null}
-                                   className="text-xs font-bold px-3 py-1.5 bg-brand-black text-white rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                   {generatingNodeId === mother.id ? '생성 중...' : '글 쓰기'}
-                                </button>
-                             )}
-                             
-                             <button 
-                               onClick={() => openPlanModal(mother)} 
-                               disabled={generatingNodeId !== null} 
-                               className="text-xs font-bold px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                             >
-                                다른 채널로 확장하기 (SNS)
-                             </button>
-                             <button 
-                               onClick={() => handleDeleteNode(mother.id)} 
-                               disabled={generatingNodeId !== null} 
-                               className="text-xs text-red-400 hover:text-red-600 px-2 disabled:opacity-50"
-                             >
-                                삭제
-                             </button>
-                          </div>
-                       </div>
-
-                       {/* Baby Nodes Grid */}
-                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:pl-8 md:border-l-2 md:border-slate-100 md:ml-4">
-                          {nodes.filter(n => n.parentId === mother.id).map(baby => (
-                             <div key={baby.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-                                {/* Generation Overlay for Baby Node */}
-                                {generatingNodeId === baby.id && (
-                                   <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center animate-fadeIn">
-                                      <div className="w-8 h-8 border-4 border-brand-sage border-t-transparent rounded-full animate-spin mb-2"></div>
-                                      <span className="text-xs font-bold text-brand-black animate-pulse">AI가 작성 중입니다...</span>
-                                   </div>
-                                )}
-
-                                <div className="flex justify-between items-start mb-2">
-                                   <span className="text-[10px] font-bold uppercase text-brand-sage bg-brand-sage/10 px-2 py-0.5 rounded">
-                                      {TYPE_LABELS[baby.contentType] || baby.platform || 'SNS'}
-                                   </span>
-                                   {baby.status === 'COMPLETED' && <span className="text-[10px] text-green-600 font-bold">완료</span>}
-                                </div>
-                                <h4 className="font-bold text-sm text-slate-800 mb-2 line-clamp-2">{baby.title}</h4>
-                                <p className="text-xs text-slate-500 mb-4 line-clamp-2">{baby.outline}</p>
-                                
-                                <div className="flex gap-2 mt-auto">
-                                   {baby.status === 'COMPLETED' ? (
-                                      <button onClick={() => baby.generatedContentId && handleViewContent(baby.generatedContentId)} className="flex-1 text-xs font-bold py-1.5 bg-slate-100 text-slate-600 rounded hover:bg-slate-200">
-                                         보기
-                                      </button>
-                                   ) : (
-                                      <button 
-                                         onClick={() => handleGenerateNodeContent(baby)}
-                                         disabled={generatingNodeId !== null}
-                                         className="flex-1 text-xs font-bold py-1.5 bg-white border border-brand-black text-brand-black rounded hover:bg-brand-black hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                      >
-                                         글 쓰기
-                                      </button>
-                                   )}
-                                   <button 
-                                      onClick={() => handleDeleteNode(baby.id)} 
-                                      disabled={generatingNodeId !== null}
-                                      className="text-slate-300 hover:text-red-500 p-1 disabled:opacity-50"
-                                   >
-                                      ✕
-                                   </button>
-                                </div>
-                             </div>
-                          ))}
-                       </div>
-                    </div>
-                 ))}
-                 
-                 {nodes.length === 0 && (
-                    <div className="text-center py-20 text-slate-400">
-                       아직 기획된 글이 없어요.
-                    </div>
-                 )}
-              </div>
-           ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4 w-full">
-                 <div className="text-4xl opacity-20">🗓️</div>
-                 <p className="text-sm">왼쪽에서 기획을 선택하거나 새로 만들어주세요.</p>
-              </div>
-           )}
-        </div>
-      </div>
-
-      {/* Create Campaign Modal */}
-      {isCreatingCampaign && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg animate-[scaleIn_0.2s_ease-out]">
-               <h3 className="text-xl font-bold text-brand-black mb-4">새로운 기획 시작</h3>
-               
-               {!strategyOptions.length ? (
-                  <div className="space-y-4">
-                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">어떤 주제로 기획할까요?</label>
-                        <textarea 
-                           value={newCampaignGoal}
-                           onChange={(e) => setNewCampaignGoal(e.target.value)}
-                           placeholder="예: 신제품 홍보, 브랜딩 강화, 채용 공고..."
-                           className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-sage focus:outline-none h-24 resize-none"
-                        />
-                     </div>
-                     <div className="flex gap-3 justify-end">
-                        <button onClick={() => setIsCreatingCampaign(false)} className="px-4 py-2 text-slate-500 font-bold hover:bg-slate-100 rounded-lg">취소</button>
-                        <button 
-                           onClick={handleCreateStrategy}
-                           disabled={isGeneratingStrategy || !newCampaignGoal.trim()}
-                           className="px-6 py-2 bg-brand-black text-white font-bold rounded-lg hover:bg-slate-800 disabled:opacity-50"
-                        >
-                           {isGeneratingStrategy ? '기획안을 만들고 있어요...' : '기획안 추천받기'}
-                        </button>
-                     </div>
-                  </div>
-               ) : (
-                  <div className="space-y-4">
-                     <p className="text-sm text-slate-600 mb-2">AI가 제안한 기획안 중 마음에 드는 것을 선택해주세요:</p>
-                     <div className="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar">
-                        {strategyOptions.map((opt, idx) => (
-                           <button 
-                              key={idx}
-                              onClick={() => handleSelectStrategy(opt)}
-                              className="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-brand-sage hover:bg-brand-sage/5 transition-all group"
-                           >
-                              <div className="font-bold text-brand-black mb-1 group-hover:text-brand-sage">{opt.title}</div>
-                              <div className="text-xs text-slate-500">{opt.outline}</div>
-                           </button>
-                        ))}
-                     </div>
-                     <button onClick={() => setStrategyOptions([])} className="w-full py-2 text-xs text-slate-400 hover:text-slate-600">다시 입력하기</button>
-                  </div>
-               )}
-            </div>
+      <aside className={`
+         flex-shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col transition-all duration-300
+         ${isMobile 
+            ? `fixed inset-y-0 left-0 z-50 h-full shadow-2xl bg-white ${isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full w-72'}` 
+            : `${isSidebarOpen ? 'w-64' : 'w-0 opacity-0 overflow-hidden'}`
+         }
+      `}>
+         <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="font-bold text-sm text-slate-500 uppercase tracking-wider">Campaigns</h2>
+            <button onClick={() => setActiveCampaignId(null)} className="text-xs font-bold text-brand-sage hover:underline">+ New</button>
          </div>
-      )}
-
-      {/* Plan Selection Modal */}
-      {isPlanModalOpen && targetMotherNode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-black/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md animate-[scaleIn_0.2s_ease-out]">
-                <h3 className="text-xl font-bold text-brand-black mb-1">확장할 채널 선택</h3>
-                <p className="text-sm text-slate-500 mb-4">어떤 플랫폼으로 콘텐츠를 확장할까요?</p>
-                
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                    {EXPANSION_OPTIONS.map(opt => (
-                        <button
-                            key={opt.id}
-                            onClick={() => toggleTarget(opt.id)}
-                            className={`flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${selectedTargets.includes(opt.id) ? 'border-brand-sage bg-brand-sage/5 ring-1 ring-brand-sage' : 'border-slate-200 hover:bg-slate-50'}`}
-                        >
-                            <span className="text-xl">{opt.icon}</span>
-                            <span className={`text-sm font-bold ${selectedTargets.includes(opt.id) ? 'text-brand-black' : 'text-slate-600'}`}>{opt.label}</span>
-                        </button>
-                    ))}
-                </div>
-
-                <div className="flex gap-3">
-                    <button onClick={() => setIsPlanModalOpen(false)} className="flex-1 py-3 text-slate-500 font-bold hover:bg-slate-50 rounded-xl">취소</button>
-                    <button 
-                        onClick={() => {
-                            handleGeneratePlan(targetMotherNode, selectedTargets);
-                            setIsPlanModalOpen(false);
-                        }}
-                        disabled={selectedTargets.length === 0}
-                        className="flex-[2] py-3 bg-brand-black text-white font-bold rounded-xl hover:bg-slate-800 disabled:opacity-50"
-                    >
-                        확장 계획 생성 ({selectedTargets.length}개)
-                    </button>
-                </div>
-            </div>
-        </div>
-      )}
-
-      {/* Content Viewer Modal */}
-      {viewingContent && (
-         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-brand-black/60 backdrop-blur-sm" onClick={() => setViewingContent(null)}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-[scaleIn_0.2s_ease-out]" onClick={e => e.stopPropagation()}>
-               <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                  <h3 className="font-bold text-brand-black truncate pr-4">{viewingContent.originalTopic}</h3>
-                  <button onClick={() => setViewingContent(null)} className="text-slate-400 hover:text-brand-black">✕</button>
-               </div>
-               <div className="p-6 overflow-y-auto custom-scrollbar prose prose-sm max-w-none">
-                  <div dangerouslySetInnerHTML={{ __html: markdownToHtml(viewingContent.content) }} />
-               </div>
-               <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end">
-                  <button 
-                     onClick={() => { navigator.clipboard.writeText(viewingContent.content); notify('success', '복사됨'); }}
-                     className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50"
-                  >
-                     복사하기
-                  </button>
-               </div>
-            </div>
+         
+         <div className="flex-1 overflow-y-auto p-2 space-y-1">
+            {campaigns.map(campaign => (
+               <button
+                  key={campaign.id}
+                  onClick={() => handleCampaignClick(campaign.id)}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors truncate ${activeCampaignId === campaign.id ? 'bg-white shadow-sm text-brand-black ring-1 ring-slate-200' : 'text-slate-500 hover:bg-slate-100'}`}
+               >
+                  {campaign.title}
+               </button>
+            ))}
          </div>
+
+         {activeCampaignId && (
+            <div className="h-2/3 border-t border-slate-200 flex flex-col bg-white">
+               <div className="p-3 bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider flex justify-between items-center">
+                  <span>Content Tree</span>
+                  <div className="flex gap-2">
+                     <button 
+                        onClick={handleExport}
+                        disabled={isExporting}
+                        className="text-brand-sage hover:text-brand-black" 
+                        title="Export Campaign"
+                     >
+                        {isExporting ? (
+                           <span className="w-3 h-3 border-2 border-brand-sage border-t-transparent rounded-full animate-spin inline-block"></span>
+                        ) : (
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        )}
+                     </button>
+                  </div>
+               </div>
+               <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                  {nodes.map(node => (
+                     <div 
+                        key={node.id}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, node.id)}
+                        onDragOver={(e) => handleDragOver(e, node.id)}
+                        onDrop={(e) => handleDrop(e, node.id)}
+                        onDragEnd={handleDragEnd}
+                        onClick={() => handleNodeClick(node.id)}
+                        className={`group flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all border border-transparent relative
+                           ${activeNodeId === node.id ? 'bg-brand-sage/10 text-brand-black font-bold' : 'text-slate-500 hover:bg-slate-50'}
+                           ${dragOverNodeId === node.id ? 'border-brand-sage/50 bg-brand-sage/5' : ''}
+                           ${draggedNodeId === node.id ? 'opacity-50' : ''}
+                        `}
+                        style={{ marginLeft: node.type === 'BABY' ? '12px' : '0px' }}
+                     >
+                        <div className="text-slate-300 cursor-grab hover:text-slate-500 mr-1" title="Drag to reorder">
+                           <svg width="8" height="12" viewBox="0 0 4 10" fill="currentColor"><circle cx="2" cy="2" r="1"/><circle cx="2" cy="5" r="1"/><circle cx="2" cy="8" r="1"/></svg>
+                        </div>
+                        <span className="text-lg select-none">{TYPE_ICONS[node.contentType] || '📄'}</span>
+                        <div className="flex-1 min-w-0">
+                           <div className="text-xs truncate select-none flex items-center gap-1">
+                              {node.contentType}
+                              {node.scheduledDate && (
+                                 <span className="text-[9px] text-blue-500 bg-blue-50 px-1 rounded flex items-center gap-0.5">
+                                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    {new Date(node.scheduledDate).getDate()}
+                                 </span>
+                              )}
+                           </div>
+                        </div>
+                        
+                        {node.status === 'GENERATING' && <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>}
+                        {node.status === 'COMPLETED' && <span className="w-2 h-2 rounded-full bg-green-400"></span>}
+                        
+                        <button onClick={(e) => deleteNode(e, node.id)} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition-opacity px-1">×</button>
+                     </div>
+                  ))}
+                  {nodes.length === 0 && (
+                     <div className="p-4 text-center text-xs text-slate-400">
+                        No content yet. Start writing!
+                     </div>
+                  )}
+               </div>
+            </div>
+         )}
+      </aside>
+
+      {/* 2. CENTER STAGE: WORKSPACE */}
+      <main className="flex-1 flex flex-col min-w-0 bg-white shadow-xl z-10 relative">
+         {/* Sidebar Toggle Button */}
+         <button 
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="absolute left-4 top-4 z-50 p-1.5 bg-white border border-slate-200 rounded-lg text-slate-400 hover:text-brand-black shadow-sm active:scale-95 transition-transform"
+         >
+            {isSidebarOpen ? (
+               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x="9" y1="3" x2="9" y2="21"/></svg>
+            ) : (
+               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            )}
+         </button>
+
+         {activeNode ? (
+            <>
+               {/* Toolbar */}
+               <div className="h-16 border-b border-slate-100 flex items-center justify-between pl-16 pr-4 md:px-16 bg-white/80 backdrop-blur-md sticky top-0 z-40">
+                  <div className="flex flex-col min-w-0">
+                     <div className="flex items-center gap-2 text-xs text-slate-400 hidden md:flex">
+                        <span>{activeCampaign?.title}</span>
+                        <span>/</span>
+                        <span className="font-bold text-brand-sage uppercase">{activeNode.contentType}</span>
+                     </div>
+                     <h2 className="font-bold text-brand-black text-base md:text-lg truncate max-w-[200px] md:max-w-md" title={activeNode.title}>
+                        {activeNode.title}
+                     </h2>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 md:gap-3">
+                     {lastSaved && (
+                        <span className="text-[10px] text-slate-400 hidden md:block">
+                           {lastSaved.toLocaleTimeString()} 저장됨
+                        </span>
+                     )}
+                     <button 
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        className="px-3 py-1.5 md:px-4 md:py-2 bg-brand-black text-white text-xs font-bold rounded-full hover:bg-slate-800 transition-all shadow-md active:scale-95 disabled:opacity-50 whitespace-nowrap"
+                     >
+                        {isSaving ? '저장 중...' : '저장하기'}
+                     </button>
+                     <button 
+                        onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}
+                        className={`p-2 rounded-full border transition-all ${isRightPanelOpen ? 'bg-brand-sage text-white border-brand-sage' : 'bg-white text-slate-400 border-slate-200'}`}
+                     >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x="15" y1="3" x2="15" y2="21"/></svg>
+                     </button>
+                  </div>
+               </div>
+
+               {/* Editor Container */}
+               <div className="flex-1 overflow-y-auto bg-slate-50/30 relative">
+                  <EditorSkin type={activeNode.contentType} profileName={activeProfile?.name}>
+                     <EditorContent editor={editor} />
+                  </EditorSkin>
+               </div>
+            </>
+         ) : (
+            // EMPTY STATE (ZEN START)
+            <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 p-8">
+               <div className="max-w-xl w-full text-center">
+                  <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-3xl shadow-sm mx-auto mb-6">
+                     ✨
+                  </div>
+                  <h1 className="text-2xl font-extrabold text-brand-black mb-2">무엇을 기획해볼까요?</h1>
+                  <p className="text-slate-500 mb-8">주제를 입력하면 바로 글쓰기를 시작할 수 있습니다.</p>
+                  
+                  <div className="relative group">
+                     <input 
+                        type="text" 
+                        value={quickTopic}
+                        onChange={(e) => setQuickTopic(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleQuickStart()}
+                        placeholder="예: AI 시대의 브랜딩 전략, 12월 이벤트 기획..."
+                        className="w-full px-6 py-4 rounded-full border border-slate-200 shadow-sm focus:ring-4 focus:ring-brand-sage/20 focus:border-brand-sage outline-none text-lg transition-all"
+                     />
+                     <button 
+                        onClick={handleQuickStart}
+                        disabled={!quickTopic.trim()}
+                        className="absolute right-2 top-2 bottom-2 px-6 bg-brand-black text-white rounded-full font-bold hover:bg-slate-800 transition-all disabled:opacity-50"
+                     >
+                        Start
+                     </button>
+                  </div>
+               </div>
+            </div>
+         )}
+      </main>
+
+      {/* 3. RIGHT SIDEBAR: CONTEXT & TOOLS */}
+      {/* Mobile Overlay Backdrop */}
+      {isMobile && isRightPanelOpen && (
+        <div 
+          className="fixed inset-0 bg-black/20 z-40 backdrop-blur-sm animate-[fadeIn_0.2s]"
+          onClick={() => setIsRightPanelOpen(false)}
+        ></div>
       )}
+
+      <aside className={`
+         flex-shrink-0 bg-white border-l border-slate-200 transition-all duration-300 flex flex-col
+         ${isMobile
+            ? `fixed inset-y-0 right-0 z-50 h-full shadow-2xl ${isRightPanelOpen ? 'translate-x-0 w-80' : 'translate-x-full w-80'}`
+            : `${isRightPanelOpen && activeNode ? 'w-80' : 'w-0 opacity-0 overflow-hidden'}`
+         }
+      `}>
+         <div className="p-5 border-b border-slate-100 flex justify-between items-center">
+            <div>
+               <h3 className="font-bold text-sm text-brand-black">Tools & Schedule</h3>
+               <p className="text-xs text-slate-500 mt-1">확장하고 일정을 관리하세요.</p>
+            </div>
+            {isMobile && (
+               <button onClick={() => setIsRightPanelOpen(false)} className="text-slate-400">✕</button>
+            )}
+         </div>
+         
+         <div className="flex-1 overflow-y-auto p-5 space-y-8">
+            
+            {/* 1. Schedule */}
+            {activeNode && (
+               <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Publishing Schedule</div>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                     <div className="flex items-center gap-2 mb-2 text-sm text-slate-700 font-medium">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span>발행 예정일</span>
+                     </div>
+                     <input 
+                        type="date"
+                        value={activeNode.scheduledDate ? new Date(activeNode.scheduledDate).toISOString().split('T')[0] : ''}
+                        onChange={(e) => handleDateChange(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-sage"
+                     />
+                  </div>
+               </div>
+            )}
+
+            {/* 2. Expansion */}
+            <div>
+               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Target Channels</div>
+               <div className="grid grid-cols-1 gap-2">
+                  {EXPANSION_OPTIONS.map(opt => (
+                     <button 
+                        key={opt.id}
+                        onClick={() => handleExpand(opt.id)}
+                        disabled={isGenerating}
+                        className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-brand-sage hover:bg-brand-sage/5 transition-all text-left group disabled:opacity-50"
+                     >
+                        <span className="text-xl bg-white p-1 rounded-lg shadow-sm group-hover:scale-110 transition-transform">{opt.icon}</span>
+                        <div className="flex-1">
+                           <div className="font-bold text-sm text-brand-black">{opt.label}</div>
+                           <div className="text-[10px] text-slate-400">Auto-transform</div>
+                        </div>
+                        <svg className="w-4 h-4 text-slate-300 group-hover:text-brand-sage -translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6"/></svg>
+                     </button>
+                  ))}
+               </div>
+            </div>
+
+            {isGenerating && (
+               <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex items-center gap-3 animate-pulse">
+                  <div className="w-5 h-5 border-2 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-xs font-bold text-brand-sage">확장 콘텐츠 생성 중...</span>
+               </div>
+            )}
+         </div>
+      </aside>
     </div>
   );
 };

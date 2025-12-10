@@ -255,4 +255,5 @@ export interface ContentNode {
   generatedContentId?: string | null; // Link to history
   platform?: string; // e.g., 'Instagram', 'LinkedIn'
   scheduledDate?: number;
+  orderIndex?: number; // Added for ordering
 }

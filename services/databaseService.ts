@@ -52,8 +52,25 @@ create table if not exists public.content_nodes (
   generated_content_id text, -- ID from history table (loose link to prevent fk issues)
   platform text,
   scheduled_date bigint,
+  order_index int default 0, -- Added for ordering
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
+
+-- order_index 컬럼 안전 추가
+do $$ 
+begin 
+  if not exists (select 1 from information_schema.columns where table_name='content_nodes' and column_name='order_index') then 
+    alter table public.content_nodes add column order_index int default 0; 
+  end if; 
+end $$;
+
+-- scheduled_date 컬럼 안전 추가
+do $$ 
+begin 
+  if not exists (select 1 from information_schema.columns where table_name='content_nodes' and column_name='scheduled_date') then 
+    alter table public.content_nodes add column scheduled_date bigint; 
+  end if; 
+end $$;
 
 -- 3. RLS Policies
 alter table public.campaigns enable row level security;
@@ -501,6 +518,30 @@ export const fetchHistoryItem = async (id: string): Promise<GeneratedContent | n
   };
 };
 
+// Batch fetch history contents (for Export)
+export const fetchHistoryContents = async (ids: string[]): Promise<GeneratedContent[]> => {
+  if (ids.length === 0) return [];
+  
+  const { data, error } = await supabase
+    .from('history')
+    .select('*')
+    .in('id', ids);
+    
+  if (error) {
+    console.error("Batch history fetch failed", error);
+    return [];
+  }
+  
+  return data.map((d: any) => ({
+      id: d.id,
+      originalTopic: d.original_topic,
+      contentType: d.content_type,
+      content: d.content,
+      createdAt: new Date(d.created_at).getTime(),
+      profileId: d.profile_id
+  }));
+}
+
 export const addHistoryToDB = async (userId: string, item: GeneratedContent) => {
   const payload = {
     id: item.id,
@@ -809,7 +850,8 @@ export const fetchContentNodes = async (campaignId: string): Promise<ContentNode
     .from('content_nodes')
     .select('*')
     .eq('campaign_id', campaignId)
-    .order('created_at', { ascending: true });
+    .order('order_index', { ascending: true }) // Sort by orderIndex first
+    .order('created_at', { ascending: true }); // Fallback to creation date
 
   if (error) return [];
 
@@ -824,11 +866,23 @@ export const fetchContentNodes = async (campaignId: string): Promise<ContentNode
     status: item.status,
     generatedContentId: item.generated_content_id,
     platform: item.platform,
-    scheduledDate: item.scheduled_date ? Number(item.scheduled_date) : undefined
+    scheduledDate: item.scheduled_date ? Number(item.scheduled_date) : undefined,
+    orderIndex: item.order_index || 0 // Default to 0 if missing
   }));
 };
 
 export const createContentNode = async (node: Omit<ContentNode, 'id'>): Promise<ContentNode> => {
+  // Get current max index to append to the end
+  const { data: maxOrderData } = await supabase
+    .from('content_nodes')
+    .select('order_index')
+    .eq('campaign_id', node.campaignId)
+    .order('order_index', { ascending: false })
+    .limit(1)
+    .single();
+    
+  const nextOrderIndex = (maxOrderData?.order_index ?? -1) + 1;
+
   const payload = {
     campaign_id: node.campaignId,
     parent_id: node.parentId,
@@ -838,6 +892,7 @@ export const createContentNode = async (node: Omit<ContentNode, 'id'>): Promise<
     content_type: node.contentType,
     status: node.status,
     platform: node.platform,
+    order_index: nextOrderIndex,
     created_at: Date.now()
   };
   const result = await performDbOperation('INSERT', 'content_nodes', payload);
@@ -845,6 +900,7 @@ export const createContentNode = async (node: Omit<ContentNode, 'id'>): Promise<
   return {
     ...node,
     id: data.id,
+    orderIndex: data.order_index
   };
 };
 
@@ -856,6 +912,32 @@ export const updateContentNodeStatus = async (nodeId: string, status: string, ge
   await performDbOperation('UPDATE', 'content_nodes', payload, { id: nodeId });
 };
 
+// Generic update function for content nodes (title, outline, scheduledDate, etc.)
+export const updateContentNode = async (nodeId: string, updates: Partial<ContentNode>) => {
+  const payload: any = {};
+  if (updates.title !== undefined) payload.title = updates.title;
+  if (updates.outline !== undefined) payload.outline = updates.outline;
+  if (updates.status !== undefined) payload.status = updates.status;
+  if (updates.scheduledDate !== undefined) payload.scheduled_date = updates.scheduledDate;
+  // Add other fields as needed
+  
+  await performDbOperation('UPDATE', 'content_nodes', payload, { id: nodeId });
+};
+
 export const deleteContentNode = async (nodeId: string) => {
   await supabase.from('content_nodes').delete().eq('id', nodeId);
+};
+
+// Batch Reorder Nodes
+export const reorderContentNodes = async (updates: {id: string, orderIndex: number}[]) => {
+  // Use Promise.all for simplicity as batch update via REST needs RPC or loop.
+  // Loop is robust enough for small sets (< 20 items usually in a campaign).
+  const promises = updates.map(update => 
+    supabase
+      .from('content_nodes')
+      .update({ order_index: update.orderIndex })
+      .eq('id', update.id)
+  );
+  
+  await Promise.all(promises);
 };
