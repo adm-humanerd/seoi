@@ -1,5 +1,5 @@
 
-import { GoogleGenAI, Type, Schema, FunctionDeclaration, Part } from "@google/genai";
+import { GoogleGenAI, Type, FunctionDeclaration, Part } from "@google/genai";
 import { ContentType, DigitalTwinProfile, SourceMaterial, AiProvider, OutlineItem, SourceCategory, PlanTier, GeneratedContent } from "../types.ts";
 import { decryptData } from "../utils/secureStorage.ts";
 
@@ -321,7 +321,7 @@ export const generateBlogSection = async (
   profile: DigitalTwinProfile, 
   prevContext: string, 
   sources: SourceMaterial[], 
-  isFirst: boolean,
+  isFirst: boolean, 
   experience?: string,
   isAceMode: boolean = false
 ): Promise<string> => {
