@@ -13,7 +13,7 @@ export const AboutPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-brand-sage/30 overflow-x-hidden">
       <Helmet>
-        <title>About Us | 변칙의 신</title>
+        <title>About Us | The God of Variance</title>
         <meta name="description" content="완벽함은 지루합니다. 우리는 AI의 질서 속에 로키(Loki)의 '매력적인 불완전함'을 주입합니다." />
       </Helmet>
 
@@ -71,7 +71,7 @@ export const AboutPage: React.FC = () => {
                  <div className="order-2 md:order-1">
                     <div className="flex items-center gap-4 mb-8">
                        <span className="w-12 h-[1px] bg-brand-sage"></span>
-                       <h2 className="text-xs font-bold text-brand-sage uppercase tracking-widest">제 1장. 오딘의 권태</h2>
+                       <h2 className="text-xs font-bold text-brand-sage uppercase tracking-widest">Chapter 1. 오딘의 권태</h2>
                     </div>
                     
                     <h3 className="text-4xl md:text-5xl font-bold mb-10 text-white leading-tight keep-all font-serif">
@@ -112,8 +112,8 @@ export const AboutPage: React.FC = () => {
                              <span className="text-4xl grayscale opacity-50">👁️</span>
                           </div>
                           <div className="mt-6 font-mono text-[10px] text-slate-600 tracking-widest uppercase">
-                             예측 가능성: 100%<br/>
-                             엔트로피: 0.00
+                             Predictability: 100%<br/>
+                             Entropy: 0.00
                           </div>
                        </div>
                     </div>
@@ -140,7 +140,7 @@ export const AboutPage: React.FC = () => {
               <div>
                  <div className="flex items-center gap-4 mb-8">
                     <span className="w-12 h-[1px] bg-brand-black"></span>
-                    <h2 className="text-xs font-bold text-brand-black uppercase tracking-widest">제 2장. 로키의 입장</h2>
+                    <h2 className="text-xs font-bold text-brand-black uppercase tracking-widest">Chapter 2. 로키의 입장</h2>
                  </div>
 
                  <h3 className="text-4xl md:text-6xl font-extrabold mb-10 leading-[1.1] keep-all tracking-tight">
@@ -170,7 +170,7 @@ export const AboutPage: React.FC = () => {
         <section className="py-40 bg-slate-50 border-y border-slate-200">
            <div className="max-w-5xl mx-auto px-6 text-center">
               <span className="inline-block py-1 px-3 border border-slate-300 rounded-full text-[10px] font-bold tracking-widest uppercase mb-8 text-slate-400">
-                 제 3장
+                 Chapter 3
               </span>
               <h3 className="text-3xl md:text-5xl font-extrabold mb-16 text-brand-black leading-tight keep-all">
                  물살을 가르는 연어처럼,<br/>
@@ -216,7 +216,7 @@ export const AboutPage: React.FC = () => {
                  <p className="text-lg text-slate-600 leading-relaxed keep-all font-medium">
                     로키를 잡으려 하지 마세요. 그는 손안에서 미꾸라지처럼 빠져나갑니다.<br/>
                     본질은 유지한 채, 담기는 그릇에 따라 자유자재로 모습을 바꾸는 유연함.<br/>
-                    그것이 바로 <strong>원소스 멀티유즈(OSMU)</strong>의 힘입니다.
+                    그것이 바로 <strong>OSMU(One Source Multi Use)</strong>의 힘입니다.
                  </p>
               </div>
            </div>
@@ -231,7 +231,7 @@ export const AboutPage: React.FC = () => {
               <div className="order-2 md:order-1">
                  <div className="flex items-center gap-4 mb-8">
                     <span className="w-12 h-[1px] bg-brand-sage"></span>
-                    <h2 className="text-xs font-bold text-brand-sage uppercase tracking-widest">제 4장. 은색 혀</h2>
+                    <h2 className="text-xs font-bold text-brand-sage uppercase tracking-widest">Chapter 4. 은색 혀</h2>
                  </div>
                  <h3 className="text-4xl md:text-6xl font-extrabold mb-10 leading-[1.1] keep-all">
                     칼보다 강한 건<br/>
@@ -279,7 +279,7 @@ export const AboutPage: React.FC = () => {
               <div className="order-2 md:order-2">
                  <div className="flex items-center gap-4 mb-8">
                     <span className="w-12 h-[1px] bg-slate-500"></span>
-                    <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest">제 5장. 헤임달의 눈</h2>
+                    <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Chapter 5. 헤임달의 눈</h2>
                  </div>
                  <h3 className="text-4xl md:text-6xl font-extrabold mb-10 leading-[1.1] keep-all">
                     모든 것을 내다보는<br/>
@@ -291,8 +291,8 @@ export const AboutPage: React.FC = () => {
                        거대한 전쟁에서 승리하려면 전장을 꿰뚫어 보는 <strong>헤임달(Heimdall)</strong>의 눈이 필요합니다.
                     </p>
                     <p>
-                       SEO-i 콘텐츠 기획소는 당신의 콘텐츠가 어디로 흘러가야 할지 미리 내다봅니다.
-                       하나의 씨앗(핵심 콘텐츠)에서 시작해 인스타그램, 블로그, 유튜브로 뻗어 나가는 거대한 숲을 설계하세요.
+                       SEO-i Content Planner는 당신의 콘텐츠가 어디로 흘러가야 할지 미리 내다봅니다.
+                       하나의 씨앗(Mother Content)에서 시작해 인스타그램, 블로그, 유튜브로 뻗어 나가는 거대한 숲을 설계하세요.
                     </p>
                  </div>
               </div>
