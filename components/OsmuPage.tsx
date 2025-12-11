@@ -75,13 +75,15 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
   // Helper to Calculate Length based on content type
-  const calculateLength = (editor: any) => {
+  const calculateLength = (editorInstance: any) => {
+    if (!editorInstance) return 0;
+    
     // For Threads/Twitter, calculate the max length of a single block separated by HR
     if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
        let maxBlockLength = 0;
        let currentBlockLength = 0;
        
-       editor.state.doc.forEach((node: any) => {
+       editorInstance.state.doc.forEach((node: any) => {
           if (node.type.name === 'horizontalRule') {
              maxBlockLength = Math.max(maxBlockLength, currentBlockLength);
              currentBlockLength = 0;
@@ -93,7 +95,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
        return Math.max(maxBlockLength, currentBlockLength);
     }
     // For others, total length
-    return editor.getText().length;
+    return editorInstance.getText().length;
   };
 
   // Tiptap Editor
@@ -191,11 +193,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // 1. Volume Control (Extraction & Compression)
     if (isLongContent) {
         prompt += `
-        [CRITICAL: VOLUME COMPRESSION ACTIVE]
-        The Source Content is LONG. Do NOT rewrite it linearly.
-        1. **EXTRACT**: Identify the single most important "Core Message" and top 3 supporting points.
-        2. **DISCARD**: Remove all introductions, background stories, repetitive examples, and generic conclusions.
-        3. **RECONSTRUCT**: Rebuild the content from scratch using ONLY the extracted points in the target format.
+        [CRITICAL: LONG CONTENT ADAPTATION]
+        The Source Content is LONG. Do NOT just summarize the first paragraph.
+        1. **READ FULLY**: Understand the entire narrative arc (Beginning -> Middle -> End).
+        2. **EXTRACT CORE**: Identify the central insight and the specific conclusion/ending.
+        3. **PRESERVE ENDING**: The transformed content MUST include the final conclusion or lesson from the source.
         `;
     }
 
@@ -217,18 +219,25 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         case ContentType.THREADS:
             prompt += `
             [TARGET: THREADS APP POST]
-            - **CRITICAL**: Do NOT add numbering like '(1/3)' or '1/'.
-            - **Constraint**: If content exceeds 500 characters, split it into multiple posts separated by '---' (Horizontal Rule).
-            - **Structure**: Conversational, stream of thought.
-            - **Formatting**: Use clean line breaks.
+            - **CRITICAL**: Use '---' (Horizontal Rule) to split content into multiple posts (Thread Boxes).
+            - **Structure**:
+              - Box 1: The Hook + Context (Why this matters).
+              - Box 2~N: The Core Arguments (Split logically).
+              - Last Box: The strong Conclusion/Takeaway.
+            - **Constraint**: Each box must be under 500 characters.
+            - **Constraint**: Do NOT add numbering like '(1/3)'. Just use '---'.
+            - **Tone**: Conversational, "Let me tell you a story" vibe.
             `;
             break;
         case ContentType.X_TWITTER:
             prompt += `
             [TARGET: TWITTER/X THREAD]
-            - **Constraint**: Split content into multiple posts separated by '---' (Horizontal Rule).
-            - **Constraint**: Each post MUST be under 280 characters.
-            - **Structure**: Post 1 (Hook) -> Body -> Conclusion.
+            - **CRITICAL**: Use '---' (Horizontal Rule) to split content into multiple posts.
+            - **Constraint**: Each post MUST be strictly under 280 characters.
+            - **Structure**:
+              - Post 1: Viral Hook.
+              - Middle Posts: Value bombs (1 idea per post).
+              - Last Post: Summary + CTA.
             `;
             break;
         case ContentType.LINKEDIN:
@@ -294,10 +303,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             true       // isRawInstruction: ENABLED
         );
         
-        // Final Polish
+        // Final Polish & State Update
         if (editor && !editor.isDestroyed) {
             const html = markdownToHtml(contentAccumulator);
             editor.commands.setContent(html);
+            // CRITICAL FIX: Update char count immediately after generation
+            setCharCount(calculateLength(editor));
         }
         
         if (user) {
