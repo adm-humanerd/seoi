@@ -393,8 +393,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
         <div className="flex-1 overflow-hidden flex flex-col lg:flex-row">
             {/* LEFT: Source & Config */}
-            <div className="w-full lg:w-1/3 bg-white border-r border-slate-200 flex flex-col overflow-y-auto">
-                <div className="p-6 space-y-8">
+            <div className="w-full lg:w-1/3 bg-white border-r border-slate-200 flex flex-col">
+                
+                {/* Scrollable Content Area */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
                     
                     {/* Step 1: Source */}
                     <div className="space-y-3">
@@ -439,7 +441,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                             ))}
                         </div>
                     </div>
+                </div>
 
+                {/* Sticky Footer for Action */}
+                <div className="p-6 border-t border-slate-100 bg-white z-10 shrink-0">
                     <button
                         onClick={handleTransform}
                         disabled={localIsGenerating || !sourceContent.trim()}

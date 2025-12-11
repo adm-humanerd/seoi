@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -431,7 +432,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
 
         {/* STEP 2: OUTLINE */}
         {state.step === 'OUTLINE' && (
-          <div className="max-w-3xl mx-auto space-y-6 animate-[slideIn_0.3s_ease-out] p-6">
+          <div className="max-w-3xl mx-auto space-y-6 animate-[slideIn_0.3s_ease-out] p-6 pb-24">
             <div className="flex justify-between items-end mb-4">
                <h3 className="text-xl font-bold text-brand-black">목차 구성</h3>
                <button onClick={addOutlineItem} className="text-xs font-bold text-brand-sage hover:underline">+ 챕터 추가</button>
@@ -463,10 +464,11 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
               ))}
             </div>
 
-            <div className="flex gap-4 pt-6">
+            {/* STICKY FOOTER ACTION BAR */}
+            <div className="sticky bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-slate-100 p-4 -mx-6 -mb-6 flex gap-4 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] mt-8">
               <button 
                 onClick={() => setState(prev => ({ ...prev, step: 'TOPIC' }))}
-                className="flex-1 py-3 border border-slate-300 text-slate-600 font-bold rounded-xl"
+                className="flex-1 py-3 border border-slate-300 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors"
               >
                 이전
               </button>

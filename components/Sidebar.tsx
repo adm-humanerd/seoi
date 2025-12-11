@@ -50,6 +50,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isMobileView = window.innerWidth < 1024;
   const isExpanded = isMobileView ? true : (isPinned || isHovered);
 
+  // Profile Accordion State
+  const [isProfileAccordionOpen, setIsProfileAccordionOpen] = useState(false);
+
   // Inline Editing State
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -57,6 +60,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Permission Check for Connect Page (Business Tier or higher)
   const canAccessConnect = ['BUSINESS', 'TEAM', 'ENTERPRISE', 'ADMIN'].includes(subscription.tier);
+
+  // Active Profile Object
+  const activeProfile = profiles.find(p => p.id === activeProfileId);
 
   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
     e.stopPropagation(); 
@@ -109,6 +115,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [editingProfileId]);
 
+  // Close accordion when collapsing sidebar
+  useEffect(() => {
+    if (!isExpanded) {
+      setIsProfileAccordionOpen(false);
+    }
+  }, [isExpanded]);
+
   return (
     <aside 
       className={`
@@ -135,108 +148,131 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Top: Logo & Persona Selector */}
-      <div className={`p-4 ${!isExpanded && 'flex flex-col items-center'}`}>
-         <div className="mb-8 flex items-center justify-start h-8">
+      <div className={`p-4 flex flex-col ${!isExpanded ? 'items-center' : ''}`}>
+         <div className="mb-6 flex items-center justify-start h-8 shrink-0">
             <AppLogo variant={isExpanded ? "full" : "icon"} className={isExpanded ? "h-8 w-auto" : "h-8 w-8"} />
          </div>
 
-         {/* Persona Switcher */}
-         <div id="sidebar-persona-selector" className="mb-2 w-full">
-            {isExpanded && (
-               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 flex justify-between items-center animate-[fadeIn_0.2s]">
-                  <span>페르소나</span>
-                  <span className="text-[9px] bg-slate-200 text-slate-500 px-1.5 rounded">{profiles.length}</span>
+         {/* Persona Accordion Switcher */}
+         <div id="sidebar-persona-selector" className="w-full relative">
+            {isExpanded ? (
+               // EXPANDED: Accordion Style
+               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm transition-all duration-300">
+                  {/* 1. Header (Active Profile / Toggle) */}
+                  <button 
+                     onClick={() => setIsProfileAccordionOpen(!isProfileAccordionOpen)}
+                     className="w-full flex items-center gap-3 p-3 text-left hover:bg-slate-50 rounded-2xl transition-colors relative z-10"
+                  >
+                     <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs bg-brand-black text-white shadow-sm">
+                        {(activeProfile?.name || '?').charAt(0)}
+                     </div>
+                     <div className="flex-1 min-w-0">
+                        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Active Persona</div>
+                        <div className="text-sm font-bold text-brand-black truncate">{activeProfile?.name || '페르소나 선택'}</div>
+                     </div>
+                     <svg 
+                        xmlns="http://www.w3.org/2000/svg" 
+                        width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" 
+                        className={`text-slate-400 transition-transform duration-300 ${isProfileAccordionOpen ? 'rotate-180' : ''}`}
+                     >
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                     </svg>
+                  </button>
+
+                  {/* 2. Accordion Body (Other Profiles) */}
+                  <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isProfileAccordionOpen ? 'max-h-64 opacity-100 border-t border-slate-100' : 'max-h-0 opacity-0'}`}>
+                     <div className="p-2 space-y-1 bg-slate-50/50 rounded-b-2xl overflow-y-auto custom-scrollbar" style={{ maxHeight: '16rem' }}>
+                        {profiles.map(profile => (
+                           <div key={profile.id} className="relative group/profile">
+                              {editingProfileId === profile.id ? (
+                                 // Edit Mode
+                                 <div className="w-full flex items-center justify-start gap-2 p-2 rounded-xl bg-white shadow-sm ring-1 ring-brand-sage animate-[fadeIn_0.1s_ease-out]">
+                                    <input
+                                       ref={editInputRef}
+                                       type="text"
+                                       value={editName}
+                                       onChange={(e) => setEditName(e.target.value)}
+                                       onKeyDown={(e) => {
+                                          if (e.key === 'Enter') saveName(e);
+                                          if (e.key === 'Escape') setEditingProfileId(null);
+                                       }}
+                                       onClick={(e) => e.stopPropagation()}
+                                       className="w-full text-sm font-bold text-brand-black bg-transparent outline-none min-w-0"
+                                    />
+                                    <button onClick={saveName} className="p-1 text-green-600 hover:bg-green-50 rounded">
+                                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </button>
+                                 </div>
+                              ) : (
+                                 // List Item
+                                 <button
+                                    onClick={() => { 
+                                       onProfileChange(profile.id!); 
+                                       setIsProfileAccordionOpen(false); // Close on select
+                                       handleNavClick(); 
+                                    }}
+                                    className={`w-full flex items-center gap-3 p-2 rounded-xl transition-all group/item ${activeProfileId === profile.id ? 'bg-brand-sage/10' : 'hover:bg-white hover:shadow-sm'}`}
+                                 >
+                                    <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 font-bold text-[10px] transition-colors ${activeProfileId === profile.id ? 'bg-brand-sage text-white' : 'bg-white border border-slate-200 text-slate-500'}`}>
+                                       {(profile.name || '?').charAt(0)}
+                                    </div>
+                                    <span className={`text-sm font-medium truncate flex-1 text-left ${activeProfileId === profile.id ? 'text-brand-black font-bold' : 'text-slate-500'}`}>
+                                       {profile.name || 'Unknown'}
+                                    </span>
+                                    
+                                    {/* Edit & Delete Actions */}
+                                    <div className="flex items-center gap-1 opacity-0 group-hover/profile:opacity-100 transition-opacity">
+                                       <div 
+                                          onClick={(e) => startEditing(e, profile)}
+                                          className="p-1 text-slate-300 hover:text-brand-sage hover:bg-slate-100 rounded cursor-pointer"
+                                          title="이름 바꾸기"
+                                       >
+                                          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                       </div>
+                                       {activeProfileId !== profile.id && (
+                                          <div
+                                             onClick={(e) => handleDeleteClick(e, profile.id!)}
+                                             className="p-1 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded cursor-pointer"
+                                             title="삭제"
+                                          >
+                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                          </div>
+                                       )}
+                                    </div>
+                                 </button>
+                              )}
+                           </div>
+                        ))}
+                        
+                        <button 
+                           onClick={() => { onAddProfile(); handleNavClick(); }}
+                           className="w-full flex items-center gap-2 p-2 rounded-xl text-slate-400 hover:text-brand-black hover:bg-white hover:shadow-sm transition-all border-t border-slate-100/50 mt-1"
+                        >
+                           <div className="w-7 h-7 rounded-full border border-dashed border-slate-300 flex items-center justify-center shrink-0 font-bold text-lg">+</div>
+                           <span className="text-xs font-bold">새 페르소나 만들기</span>
+                        </button>
+                     </div>
+                  </div>
+               </div>
+            ) : (
+               // COLLAPSED: Simple Icon
+               <div className="flex flex-col items-center gap-2">
+                  <button
+                     ref={setupTooltip(activeProfile?.name || '프로필 선택')}
+                     className="w-10 h-10 rounded-full bg-brand-black text-white flex items-center justify-center font-bold text-sm shadow-md hover:scale-110 transition-transform"
+                  >
+                     {(activeProfile?.name || '?').charAt(0)}
+                  </button>
+                  {/* Indicator that more profiles exist */}
+                  {profiles.length > 1 && (
+                     <div className="w-1.5 h-1.5 bg-slate-300 rounded-full"></div>
+                  )}
                </div>
             )}
-            
-            <div className="space-y-1">
-               {profiles.map(profile => (
-                  <div key={profile.id} className="relative group/profile">
-                     {editingProfileId === profile.id && isExpanded ? (
-                        // Edit Mode (Only when expanded)
-                        <div className="w-full flex items-center justify-start gap-2 p-1.5 rounded-xl bg-white shadow-sm ring-1 ring-brand-sage animate-[fadeIn_0.1s_ease-out]">
-                           <input
-                              ref={editInputRef}
-                              type="text"
-                              value={editName}
-                              onChange={(e) => setEditName(e.target.value)}
-                              onKeyDown={(e) => {
-                                 if (e.key === 'Enter') saveName(e);
-                                 if (e.key === 'Escape') setEditingProfileId(null);
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                              className="w-full text-sm font-bold text-brand-black bg-transparent outline-none min-w-0"
-                           />
-                           <button onClick={saveName} className="p-1 text-green-600 hover:bg-green-50 rounded">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
-                           </button>
-                           <button onClick={cancelEditing} className="p-1 text-slate-400 hover:bg-slate-100 rounded">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                           </button>
-                        </div>
-                     ) : (
-                        // View Mode
-                        <button
-                           ref={setupTooltip(profile.name || 'Unknown')}
-                           onClick={() => { onProfileChange(profile.id!); handleNavClick(); }}
-                           className={`w-full flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl transition-all group/item ${activeProfileId === profile.id ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'hover:bg-slate-200/50'}`}
-                        >
-                           <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-colors ${activeProfileId === profile.id ? 'bg-brand-black text-white' : 'bg-slate-200 text-slate-500'}`}>
-                              {(profile.name || '?').charAt(0)}
-                           </div>
-                           
-                           {isExpanded && (
-                              <div className="flex-1 text-left min-w-0 flex items-center gap-2 animate-[fadeIn_0.2s]">
-                                 <span className={`text-sm font-medium truncate ${activeProfileId === profile.id ? 'text-brand-black' : 'text-slate-500'}`}>
-                                    {profile.name || 'Unknown'}
-                                 </span>
-                                 {/* Edit Icon (Desktop Only) */}
-                                 {activeProfileId === profile.id && (
-                                    <div 
-                                       onClick={(e) => startEditing(e, profile)}
-                                       className="hidden md:flex p-1 text-slate-300 hover:text-brand-sage hover:bg-slate-100 rounded opacity-0 group-hover/item:opacity-100 transition-all"
-                                       title="이름 바꾸기"
-                                    >
-                                       <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                                    </div>
-                                 )}
-                              </div>
-                           )}
-                           
-                           {isExpanded && activeProfileId === profile.id && (
-                              <div className="w-1.5 h-1.5 rounded-full bg-brand-sage ml-auto flex-shrink-0"></div>
-                           )}
-                        </button>
-                     )}
-                     
-                     {/* Delete Button (Only when expanded) */}
-                     {!editingProfileId && isExpanded && (
-                        <button
-                           onClick={(e) => handleDeleteClick(e, profile.id!)}
-                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover/profile:opacity-100 z-10"
-                           title="페르소나 삭제"
-                        >
-                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                        </button>
-                     )}
-                  </div>
-               ))}
-               
-               <button 
-                  ref={setupTooltip("새 페르소나 만들기")}
-                  onClick={() => { onAddProfile(); handleNavClick(); }}
-                  className={`w-full flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl hover:bg-slate-200/50 text-slate-400 hover:text-slate-600 transition-all group`}
-               >
-                  <div className="w-8 h-8 rounded-full border border-slate-300 border-dashed flex items-center justify-center shrink-0 text-slate-400 group-hover:border-slate-400 transition-colors">
-                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  </div>
-                  {isExpanded && <span className="text-xs font-bold animate-[fadeIn_0.2s]">새 페르소나 만들기</span>}
-               </button>
-            </div>
          </div>
       </div>
 
-      {/* Middle: Navigation */}
+      {/* Middle: Navigation (Scrollable Area) */}
       <div className="flex-1 px-4 py-2 overflow-y-auto overflow-x-hidden custom-scrollbar">
          {isExpanded && (
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2 mt-4 animate-[fadeIn_0.2s]">
@@ -245,7 +281,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
          )}
          <nav className="space-y-1">
             {navLinks.map((link) => {
-               // Fix: Home ('/app') should be exact match, others can be partial
                const isActive = link.path === '/app' 
                   ? location.pathname === '/app' 
                   : location.pathname === link.path || location.pathname.startsWith(link.path + '/');
@@ -271,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                );
             })}
             
-            {/* Connect Menu Item - Only for Business/Team/Admin */}
+            {/* Connect Menu Item */}
             {canAccessConnect && (
                <Link 
                   key="connect"
@@ -295,7 +330,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom: Profile & Settings */}
-      <div className={`p-4 border-t border-slate-200 bg-slate-50/50 ${!isExpanded && 'flex flex-col items-center'}`}>
+      <div className={`p-4 border-t border-slate-200 bg-slate-50/50 flex flex-col shrink-0 ${!isExpanded && 'items-center'}`}>
          
          <BillingNotification />
 
@@ -304,7 +339,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onShowProfile}
             className={`w-full flex items-center ${isExpanded ? 'justify-start gap-3' : 'justify-center'} p-2 rounded-xl hover:bg-white hover:shadow-sm transition-all`}
          >
-            <div className="w-8 h-8 rounded-full bg-brand-sage text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+            <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center font-bold text-xs shrink-0 shadow-sm border border-slate-300">
                {user?.email?.charAt(0).toUpperCase()}
             </div>
             {isExpanded && (
