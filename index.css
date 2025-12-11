@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom Utilities */
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Korean Optimization */
+.keep-all {
+  word-break: keep-all;
+  word-wrap: break-word;
+}
+.text-balance {
+  text-wrap: balance;
+}

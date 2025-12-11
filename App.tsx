@@ -1,19 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types.ts';
-import { KnowledgeBase } from './components/KnowledgeBase.tsx';
-import { StyleAnalysis } from './components/StyleAnalysis.tsx';
-import { ContentGenerator } from './components/ContentGenerator.tsx';
-import { HistoryPage } from './components/HistoryPage.tsx';
-import { LongFormGenerator } from './components/LongFormGenerator.tsx';
-import { OsmuPage } from './components/OsmuPage.tsx';
-import { ContentPlannerPage } from './pages/ContentPlannerPage.tsx';
-import { ConnectPage } from './pages/ConnectPage.tsx';
-import { DeveloperDocsPage } from './pages/DeveloperDocsPage.tsx';
-import { ChangelogPage } from './pages/ChangelogPage.tsx';
-import { DesignKitPage } from './pages/DesignKitPage.tsx';
-import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
   fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB,
@@ -21,32 +9,57 @@ import {
   wipeUserData, learnStyleFromContent, triggerContentWebhook,
   fetchSourceContents, syncMissingSizes
 } from './services/databaseService.ts';
+import { analyzeStyle, generateContent } from './services/geminiService.ts';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext.tsx';
 import { NotificationProvider, useNotification } from './contexts/NotificationContext.tsx';
 import { ConfirmProvider, useConfirm } from './contexts/ConfirmContext.tsx';
 import { initializePaddle as initPaddleService } from './services/paddleService.ts';
-import { LoginPage } from './components/LoginPage.tsx';
-import { LandingPage } from './pages/LandingPage.tsx';
-import { FeaturesPage } from './pages/FeaturesPage.tsx';
-import { PublicPricingPage } from './pages/PublicPricingPage.tsx';
-import { BlogPage } from './pages/BlogPage.tsx';
-import { BlogPostPage } from './pages/BlogPostPage.tsx';
-import { BlogEditorPage } from './pages/BlogEditorPage.tsx';
-import { AboutPage } from './pages/AboutPage.tsx';
-import { TermsPage } from './pages/TermsPage.tsx';
-import { PrivacyPage } from './pages/PrivacyPage.tsx';
-import { ContactPage } from './pages/ContactPage.tsx';
-import { NotFoundPage } from './pages/NotFoundPage.tsx';
-import { UpgradeSuccessPage } from './pages/UpgradeSuccessPage.tsx';
-import { AdminPage } from './pages/AdminPage.tsx';
-import { DashboardHome } from './pages/DashboardHome.tsx';
+
+// Layout Components (Eager Load)
 import { Sidebar } from './components/Sidebar.tsx';
 import { BottomNav } from './components/BottomNav.tsx';
 import { ProfileSettings } from './components/ProfileSettings.tsx';
 import { TutorialOverlay } from './components/TutorialOverlay.tsx';
 import { FeedbackModal } from './components/FeedbackModal.tsx';
 import ScrollToTop from './components/ScrollToTop.tsx';
+
+// Public Pages (Eager Load for SEO/Speed)
+import { LandingPage } from './pages/LandingPage.tsx';
+import { LoginPage } from './components/LoginPage.tsx';
+
+// Lazy Load Heavy Components & App Pages
+const KnowledgeBase = lazy(() => import('./components/KnowledgeBase.tsx').then(module => ({ default: module.KnowledgeBase })));
+const StyleAnalysis = lazy(() => import('./components/StyleAnalysis.tsx').then(module => ({ default: module.StyleAnalysis })));
+const ContentGenerator = lazy(() => import('./components/ContentGenerator.tsx').then(module => ({ default: module.ContentGenerator })));
+const HistoryPage = lazy(() => import('./components/HistoryPage.tsx').then(module => ({ default: module.HistoryPage })));
+const LongFormGenerator = lazy(() => import('./components/LongFormGenerator.tsx').then(module => ({ default: module.LongFormGenerator })));
+const OsmuPage = lazy(() => import('./components/OsmuPage.tsx').then(module => ({ default: module.OsmuPage })));
+const ContentPlannerPage = lazy(() => import('./pages/ContentPlannerPage.tsx').then(module => ({ default: module.ContentPlannerPage })));
+const ConnectPage = lazy(() => import('./pages/ConnectPage.tsx').then(module => ({ default: module.ConnectPage })));
+const DeveloperDocsPage = lazy(() => import('./pages/DeveloperDocsPage.tsx').then(module => ({ default: module.DeveloperDocsPage })));
+const ChangelogPage = lazy(() => import('./pages/ChangelogPage.tsx').then(module => ({ default: module.ChangelogPage })));
+const DesignKitPage = lazy(() => import('./pages/DesignKitPage.tsx').then(module => ({ default: module.DesignKitPage })));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage.tsx').then(module => ({ default: module.FeaturesPage })));
+const PublicPricingPage = lazy(() => import('./pages/PublicPricingPage.tsx').then(module => ({ default: module.PublicPricingPage })));
+const BlogPage = lazy(() => import('./pages/BlogPage.tsx').then(module => ({ default: module.BlogPage })));
+const BlogPostPage = lazy(() => import('./pages/BlogPostPage.tsx').then(module => ({ default: module.BlogPostPage })));
+const BlogEditorPage = lazy(() => import('./pages/BlogEditorPage.tsx').then(module => ({ default: module.BlogEditorPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage.tsx').then(module => ({ default: module.AboutPage })));
+const TermsPage = lazy(() => import('./pages/TermsPage.tsx').then(module => ({ default: module.TermsPage })));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.tsx').then(module => ({ default: module.PrivacyPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage.tsx').then(module => ({ default: module.ContactPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.tsx').then(module => ({ default: module.NotFoundPage })));
+const UpgradeSuccessPage = lazy(() => import('./pages/UpgradeSuccessPage.tsx').then(module => ({ default: module.UpgradeSuccessPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage.tsx').then(module => ({ default: module.AdminPage })));
+const DashboardHome = lazy(() => import('./pages/DashboardHome.tsx').then(module => ({ default: module.DashboardHome })));
+
+// Loading Spinner
+const PageLoader = () => (
+  <div className="h-full flex items-center justify-center min-h-[50vh]">
+    <div className="w-8 h-8 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+  </div>
+);
 
 // Icons
 const MenuIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>;
@@ -536,133 +549,134 @@ function AppContent() {
         )}
 
         <div className={`flex-1 flex flex-col min-w-0 relative ${isPublicPage ? '' : 'overflow-hidden'}`}>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/features" element={<FeaturesPage />} />
-            <Route path="/pricing" element={<PublicPricingPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/changelog" element={<ChangelogPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/blog" element={<BlogPage />} />
-            <Route path="/blog/:id" element={<BlogPostPage />} />
-            <Route path="/blog/edit/:id" element={<BlogEditorPage />} />
-            <Route path="/blog/new" element={<BlogEditorPage />} />
-            <Route path="/docs" element={<DeveloperDocsPage />} />
-            <Route path="/upgrade-success" element={<UpgradeSuccessPage />} />
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/features" element={<FeaturesPage />} />
+              <Route path="/pricing" element={<PublicPricingPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/changelog" element={<ChangelogPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:id" element={<BlogPostPage />} />
+              <Route path="/blog/edit/:id" element={<BlogEditorPage />} />
+              <Route path="/blog/new" element={<BlogEditorPage />} />
+              <Route path="/docs" element={<DeveloperDocsPage />} />
+              <Route path="/upgrade-success" element={<UpgradeSuccessPage />} />
 
-            {/* App Routes (Protected) */}
-            <Route path="/app" element={
-               user ? <DashboardHome 
-                  activeProfile={profiles.find(p => p.id === activeProfileId) || null}
-                  recentSources={sources}
-                  recentHistory={history}
-                  onProfileChange={setActiveProfileId}
-                  onAddProfile={handleAddProfile}
-                  isMobile={isMobile}
-                  profiles={profiles}
-                  isProfilesLoading={isProfilesLoading}
-               /> : <Navigate to="/login" />
-            } />
-            
-            <Route path="/app/sources" element={
-               user ? <KnowledgeBase 
-                  sources={sources}
-                  profiles={profiles}
-                  onAddSource={handleAddSource}
-                  onUpdateSource={handleUpdateSource}
-                  onDeleteSources={handleDeleteSources}
-                  activeProfileId={activeProfileId}
-                  isMobile={isMobile}
-                  showGuidance={showGuidance}
-               /> : <Navigate to="/login" />
-            } />
+              {/* App Routes (Protected) */}
+              <Route path="/app" element={
+                 user ? <DashboardHome 
+                    activeProfile={profiles.find(p => p.id === activeProfileId) || null}
+                    recentSources={sources}
+                    recentHistory={history}
+                    onProfileChange={setActiveProfileId}
+                    onAddProfile={handleAddProfile}
+                    isMobile={isMobile}
+                    profiles={profiles}
+                    isProfilesLoading={isProfilesLoading}
+                 /> : <Navigate to="/login" />
+              } />
+              
+              <Route path="/app/sources" element={
+                 user ? <KnowledgeBase 
+                    sources={sources}
+                    profiles={profiles}
+                    onAddSource={handleAddSource}
+                    onUpdateSource={handleUpdateSource}
+                    onDeleteSources={handleDeleteSources}
+                    activeProfileId={activeProfileId}
+                    isMobile={isMobile}
+                    showGuidance={showGuidance}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/style" element={
-               user ? <StyleAnalysis 
-                  profiles={profiles}
-                  activeProfileId={activeProfileId}
-                  onSelectProfile={setActiveProfileId}
-                  onAddProfile={handleAddProfile}
-                  onUpdateProfileName={handleUpdateProfileName}
-                  onDeleteProfile={handleDeleteProfile}
-                  isAnalyzing={isAnalyzing}
-                  onAnalyze={handleAnalyze}
-                  hasSources={sources.some(s => s.category === 'STYLE' && s.metadata?.profileId === activeProfileId)}
-                  // isOutdated logic handled inside component or passed?
-               /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/style" element={
+                 user ? <StyleAnalysis 
+                    profiles={profiles}
+                    activeProfileId={activeProfileId}
+                    onSelectProfile={setActiveProfileId}
+                    onAddProfile={handleAddProfile}
+                    onUpdateProfileName={handleUpdateProfileName}
+                    onDeleteProfile={handleDeleteProfile}
+                    isAnalyzing={isAnalyzing}
+                    onAnalyze={handleAnalyze}
+                    hasSources={sources.some(s => s.category === 'STYLE' && s.metadata?.profileId === activeProfileId)}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/generate" element={
-               user ? <ContentGenerator 
-                  profile={profiles.find(p => p.id === activeProfileId) || null}
-                  profiles={profiles}
-                  sources={sources}
-                  onGenerate={handleGenerateContent}
-                  isGenerating={isGenerating}
-                  history={history}
-                  onUpdateContent={handleUpdateContent}
-                  onDeleteContent={handleDeleteContent}
-                  initialTopic=""
-                  onLearnStyle={handleLearnStyle}
-                  isMobile={isMobile}
-                  showGuidance={showGuidance}
-               /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/generate" element={
+                 user ? <ContentGenerator 
+                    profile={profiles.find(p => p.id === activeProfileId) || null}
+                    profiles={profiles}
+                    sources={sources}
+                    onGenerate={handleGenerateContent}
+                    isGenerating={isGenerating}
+                    history={history}
+                    onUpdateContent={handleUpdateContent}
+                    onDeleteContent={handleDeleteContent}
+                    initialTopic=""
+                    onLearnStyle={handleLearnStyle}
+                    isMobile={isMobile}
+                    showGuidance={showGuidance}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/history" element={
-               user ? <HistoryPage 
-                  history={history}
-                  profiles={profiles}
-                  activeProfileId={activeProfileId}
-                  onUpdateContent={handleUpdateContent}
-                  onDeleteContent={handleDeleteContent}
-                  onLearnStyle={handleLearnStyle}
-               /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/history" element={
+                 user ? <HistoryPage 
+                    history={history}
+                    profiles={profiles}
+                    activeProfileId={activeProfileId}
+                    onUpdateContent={handleUpdateContent}
+                    onDeleteContent={handleDeleteContent}
+                    onLearnStyle={handleLearnStyle}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/longform" element={
-               user ? <LongFormGenerator 
-                  profiles={profiles}
-                  sources={sources}
-                  activeProfileId={activeProfileId}
-               /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/longform" element={
+                 user ? <LongFormGenerator 
+                    profiles={profiles}
+                    sources={sources}
+                    activeProfileId={activeProfileId}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/planner" element={
-               user ? <ContentPlannerPage 
-                  activeProfile={profiles.find(p => p.id === activeProfileId) || null}
-                  sources={sources}
-                  onGenerate={handleGenerateContent}
-               /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/planner" element={
+                 user ? <ContentPlannerPage 
+                    activeProfile={profiles.find(p => p.id === activeProfileId) || null}
+                    sources={sources}
+                    onGenerate={handleGenerateContent}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/osmu" element={
-               user ? <OsmuPage 
-                  activeProfile={profiles.find(p => p.id === activeProfileId) || null}
-                  sources={sources}
-                  onGenerate={handleGenerateContent}
-                  isGenerating={isGenerating}
-               /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/osmu" element={
+                 user ? <OsmuPage 
+                    activeProfile={profiles.find(p => p.id === activeProfileId) || null}
+                    sources={sources}
+                    onGenerate={handleGenerateContent}
+                    isGenerating={isGenerating}
+                 /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/connect" element={
-               user ? <ConnectPage /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/connect" element={
+                 user ? <ConnectPage /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/app/design-kit" element={
-               user ? <DesignKitPage /> : <Navigate to="/login" />
-            } />
+              <Route path="/app/design-kit" element={
+                 user ? <DesignKitPage /> : <Navigate to="/login" />
+              } />
 
-            <Route path="/admin" element={
-               user ? <AdminPage /> : <Navigate to="/login" />
-            } />
+              <Route path="/admin" element={
+                 user ? <AdminPage /> : <Navigate to="/login" />
+              } />
 
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
 
           {/* Global Modals */}
           <ProfileSettings isOpen={isProfileModalOpen} onClose={() => setIsProfileModalOpen(false)} />
