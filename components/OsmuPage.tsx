@@ -5,9 +5,10 @@ import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } fro
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
-import { addHistoryToDB, triggerContentWebhook, fetchHistory, fetchHistoryItem } from '../services/databaseService.ts';
+import { addHistoryToDB, triggerContentWebhook, fetchHistory, fetchHistoryItem, updateHistoryInDB } from '../services/databaseService.ts';
 import { generateContent } from '../services/geminiService.ts';
 import { EditorSkin } from './planner/PlannerSkins.tsx';
+import { useNotification } from '../contexts/NotificationContext.tsx';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -46,12 +47,16 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { notify } = useNotification();
   const { incrementUsage } = useSubscription();
 
   const [sourceContent, setSourceContent] = useState('');
   const [targetType, setTargetType] = useState<ContentType>(ContentType.INSTAGRAM);
   const [localIsGenerating, setLocalIsGenerating] = useState(false);
   const [charCount, setCharCount] = useState(0);
+  
+  // Track the ID of the currently generated/edited content to update it instead of creating duplicates
+  const [currentResultId, setCurrentResultId] = useState<string | null>(null);
 
   // History Picker State
   const [showHistoryModal, setShowHistoryModal] = useState(false);
@@ -71,6 +76,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       else setTargetType(passedType);
     }
   }, [location.state]);
+
+  // Reset Result ID when target type changes to ensure we create new content for new types
+  useEffect(() => {
+     setCurrentResultId(null);
+  }, [targetType]);
 
   const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
@@ -307,7 +317,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         if (editor && !editor.isDestroyed) {
             const html = markdownToHtml(contentAccumulator);
             editor.commands.setContent(html);
-            // CRITICAL FIX: Update char count immediately after generation
             setCharCount(calculateLength(editor));
         }
         
@@ -325,6 +334,9 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             incrementUsage();
             triggerContentWebhook(user.id, historyItem);
             
+            // Set ID so subsequent saves update this item
+            setCurrentResultId(newId);
+            
             if (onContentCreated) onContentCreated(historyItem);
         }
         
@@ -336,7 +348,55 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
   };
 
-  const handleSaveAndExit = async () => {
+  const handleManualSave = async () => {
+    if (!user || !editor) return;
+    
+    // Safety check: is there actual content?
+    const content = editor.getHTML();
+    const plainText = editor.getText().trim();
+    
+    if (!plainText) {
+       notify('warning', "저장할 내용이 없습니다.");
+       return;
+    }
+
+    try {
+       if (currentResultId) {
+          // Update existing item generated in this session
+          const updatedItem: GeneratedContent = {
+             id: currentResultId,
+             originalTopic: `[OSMU] ${currentConfig.label} 변환`,
+             contentType: targetType,
+             content: content,
+             createdAt: Date.now(), // Update timestamp? Optional.
+             profileId: activeProfile?.id
+          };
+          await updateHistoryInDB(user.id, updatedItem);
+          await triggerContentWebhook(user.id, updatedItem, 'post.updated');
+          notify('success', '내용이 저장되었습니다.');
+       } else {
+          // New Manual Entry (User didn't generate, just typed)
+          const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+          const newItem: GeneratedContent = {
+             id: newId,
+             originalTopic: `[OSMU] ${currentConfig.label} 직접 작성`,
+             contentType: targetType,
+             content: content,
+             createdAt: Date.now(),
+             profileId: activeProfile?.id
+          };
+          await addHistoryToDB(user.id, newItem);
+          await triggerContentWebhook(user.id, newItem, 'post.created');
+          setCurrentResultId(newId);
+          notify('success', '새로운 기록으로 저장되었습니다.');
+       }
+    } catch (e) {
+       console.error(e);
+       notify('error', '저장 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleExit = () => {
       navigate('/app/history');
   };
 
@@ -351,7 +411,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                 <p className="text-xs text-slate-500 mt-1">하나의 글을 다양한 플랫폼에 맞게 바꿔드려요.</p>
             </div>
             <button
-                onClick={handleSaveAndExit}
+                onClick={handleExit}
                 className="text-sm font-bold text-slate-500 hover:text-brand-black transition-colors"
             >
                 나가기
@@ -486,9 +546,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                         </label>
                         <div className="flex gap-2">
                             <button 
-                                onClick={handleSaveAndExit}
-                                className="text-xs font-bold text-brand-black bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                                onClick={handleManualSave}
+                                className="text-xs font-bold text-brand-black bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center gap-1 shadow-sm"
                             >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                                 저장하기
                             </button>
                         </div>
