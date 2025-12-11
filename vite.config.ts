@@ -22,7 +22,9 @@ export default defineConfig(({ mode }) => {
         YOUTUBE_API_KEY: env.YOUTUBE_API_KEY || env.VITE_YOUTUBE_API_KEY || '',
         SUPABASE_URL: env.SUPABASE_URL || env.VITE_SUPABASE_URL || '',
         SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '',
-        PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN || env.VITE_PADDLE_CLIENT_TOKEN || ''
+        PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN || env.VITE_PADDLE_CLIENT_TOKEN || '',
+        POSTHOG_KEY: env.POSTHOG_KEY || env.VITE_POSTHOG_KEY || '',
+        POSTHOG_HOST: env.POSTHOG_HOST || env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com'
       })
     },
     build: {
@@ -34,7 +36,8 @@ export default defineConfig(({ mode }) => {
             // 번들 사이즈 최적화를 위해 벤더 청크 분리
             vendor: ['react', 'react-dom', 'react-router-dom'],
             tiptap: ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/core'],
-            supabase: ['@supabase/supabase-js']
+            supabase: ['@supabase/supabase-js'],
+            analytics: ['posthog-js']
           }
         }
       }
