@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { NotificationType, NotificationToast } from '../types.ts';
 
@@ -8,7 +7,7 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
-export const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
+export const NotificationProvider = ({ children }: React.PropsWithChildren) => {
   const [toasts, setToasts] = useState<NotificationToast[]>([]);
 
   const notify = useCallback((type: NotificationType, message: string, duration = 4000) => {

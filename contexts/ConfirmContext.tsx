@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useRef, useCallback } from 'react';
 
 type ConfirmVariant = 'danger' | 'info' | 'success';
@@ -17,7 +16,7 @@ interface ConfirmContextType {
 
 const ConfirmContext = createContext<ConfirmContextType | undefined>(undefined);
 
-export const ConfirmProvider = ({ children }: { children: React.ReactNode }) => {
+export const ConfirmProvider = ({ children }: React.PropsWithChildren) => {
   const [isOpen, setIsOpen] = useState(false);
   const [options, setOptions] = useState<ConfirmOptions>({
     title: '',
