@@ -247,7 +247,8 @@ serve(async (req) => {
     // 6. Send Email
     if (userEmail) {
        console.log(`Sending email to ${userEmail}...`);
-       const emailHtml = getEmailHtml(topic, profile.name, `https://seo-i.app/app/history`);
+       // Changed link to seo-i.com domain
+       const emailHtml = getEmailHtml(topic, profile.name, `https://seo-i.com/app/history`);
        await sendEmailNotification(userEmail, `[SEO-i] 📝 작가님의 글이 완성되었습니다: ${topic}`, emailHtml, SUPABASE_SERVICE_ROLE_KEY ?? '');
     }
 

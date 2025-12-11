@@ -54,7 +54,7 @@ export default {
 
     // 1. Robots.txt Handler (Standardized for Search=Yes, AI-Train=No)
     if (url.pathname === '/robots.txt') {
-      const baseUrl = 'https://seo-i.app';
+      const baseUrl = 'https://seo-i.com';
       const robotsTxt = `User-agent: *
 Allow: /
 
@@ -99,7 +99,7 @@ Sitemap: ${baseUrl}/sitemap.xml`;
 
     // 2. Sitemap Handler
     if (url.pathname === '/sitemap.xml') {
-      const baseUrl = 'https://seo-i.app';
+      const baseUrl = 'https://seo-i.com';
       const sbUrl = env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
       const sbKey = env.SUPABASE_ANON_KEY || FALLBACK_SUPABASE_ANON_KEY;
 
