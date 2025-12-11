@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
@@ -11,7 +10,7 @@ import { EditorSkin } from './planner/PlannerSkins.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 
 // Tiptap Imports
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import LinkExtension from '@tiptap/extension-link';
@@ -62,6 +61,14 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyItems, setHistoryItems] = useState<GeneratedContent[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  // Refs for Event Handling (Avoids stale closures)
+  const targetTypeRef = useRef(targetType);
+  const editorRef = useRef<Editor | null>(null);
+
+  useEffect(() => {
+    targetTypeRef.current = targetType;
+  }, [targetType]);
 
   // Load initial state
   useEffect(() => {
@@ -121,69 +128,56 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       attributes: {
         class: 'prose max-w-none focus:outline-none min-h-[100px] text-sm leading-relaxed bg-transparent',
       },
+      handleKeyDown: (view, event) => {
+        // Custom "Select All" logic for Threads/X (Box Selection)
+        if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
+           const currentType = targetTypeRef.current;
+           const isThreadMode = currentType === ContentType.THREADS || currentType === ContentType.X_TWITTER;
+           
+           if (isThreadMode && editorRef.current) {
+               event.preventDefault();
+               const { state } = view;
+               const { doc, selection } = state;
+               const { $from } = selection;
+               
+               let startPos = 0;
+               let endPos = doc.content.size;
+
+               // Find closest HR before cursor (Start of Box)
+               doc.nodesBetween(0, $from.pos, (node, pos) => {
+                   if (node.type.name === 'horizontalRule') {
+                       startPos = pos + node.nodeSize;
+                   }
+               });
+               
+               // Find closest HR after cursor (End of Box)
+               let foundEnd = false;
+               doc.nodesBetween($from.pos, doc.content.size, (node, pos) => {
+                   if (foundEnd) return false;
+                   if (node.type.name === 'horizontalRule') {
+                       endPos = pos;
+                       foundEnd = true;
+                   }
+               });
+
+               editorRef.current.commands.setTextSelection({ from: startPos, to: endPos });
+               return true;
+           }
+        }
+        return false;
+      }
     },
     onUpdate: ({ editor }) => {
-      // NOTE: We manually call calculateLength inside component body context to ensure latest targetType is used? 
-      // Actually useEditor creates a closure. So we update state here, but might be stale.
-      // We rely on the useEffect below to fix the count on type change.
-      // For real-time typing accuracy, we would need to refactor calculateLength or use a ref for targetType.
-      // But for now, user mainly types in one mode.
       setCharCount(calculateLength(editor));
     },
   });
 
-  // Dynamic Editor Props Update (Key Handling for Thread Box Selection)
+  // Sync editorRef and Handle char count update on type change
   useEffect(() => {
-    if (!editor) return;
-
-    editor.setOptions({
-      editorProps: {
-        attributes: {
-          class: 'prose max-w-none focus:outline-none min-h-[100px] text-sm leading-relaxed bg-transparent',
-        },
-        handleKeyDown: (view, event) => {
-          // Custom "Select All" logic for Threads/X (Box Selection)
-          if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
-             const isThreadMode = targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER;
-             
-             if (isThreadMode) {
-                 event.preventDefault();
-                 const { state } = view;
-                 const { doc, selection } = state;
-                 const { $from } = selection;
-                 
-                 let startPos = 0;
-                 let endPos = doc.content.size;
-
-                 // Find closest HR before cursor (Start of Box)
-                 doc.nodesBetween(0, $from.pos, (node, pos) => {
-                     if (node.type.name === 'horizontalRule') {
-                         startPos = pos + node.nodeSize;
-                     }
-                 });
-                 
-                 // Find closest HR after cursor (End of Box)
-                 let foundEnd = false;
-                 doc.nodesBetween($from.pos, doc.content.size, (node, pos) => {
-                     if (foundEnd) return false;
-                     if (node.type.name === 'horizontalRule') {
-                         endPos = pos;
-                         foundEnd = true;
-                     }
-                 });
-
-                 editor.commands.setTextSelection({ from: startPos, to: endPos });
-                 return true;
-             }
-          }
-          return false;
-        }
-      }
-    });
-    
-    // Also update char count immediately on type change
-    setCharCount(calculateLength(editor));
-
+    if (editor) {
+      editorRef.current = editor;
+      setCharCount(calculateLength(editor));
+    }
   }, [editor, targetType]);
 
   const handleOpenHistory = async () => {
