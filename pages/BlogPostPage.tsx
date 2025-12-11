@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -236,6 +237,8 @@ export const BlogPostPage: React.FC = () => {
       <Helmet>
         <title>{post.title} | SEO-i Blog</title>
         <meta name="description" content={plainTextExcerpt} />
+        {/* Force Indexing for valid posts */}
+        <meta name="robots" content="index, follow" />
         <meta property="og:title" content={post.title} />
         <meta property="og:description" content={plainTextExcerpt} />
         <meta property="og:type" content="article" />

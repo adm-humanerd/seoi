@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -69,6 +68,7 @@ export const BlogPage: React.FC = () => {
       <Helmet>
         <title>Blog | SEO-i Content Studio</title>
         <meta name="description" content="SEO-i 팀의 최신 소식과 AI 콘텐츠 생성 팁을 확인하세요." />
+        <meta name="robots" content="index, follow" />
         <script type="application/ld+json">
           {JSON.stringify(blogSchema)}
         </script>
