@@ -397,22 +397,46 @@ export const generateBlogMetadata = async (content: string, profile: DigitalTwin
   return JSON.parse(response.text || "{}");
 };
 
+// IMPROVED: Consistent Thumbnail Generation with Safer Prompting
 export const generateBlogThumbnail = async (topic: string, summary: string): Promise<string> => {
   const ai = getGenAI();
   
-  // 1. Generate Image Prompt
+  // 1. Generate a SAFE, Abstract Prompt
+  // We explicitly force abstract/minimalist styles to avoid safety filters often triggered by photorealistic humans/complex scenes.
   const promptResponse = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
-    contents: `Create a high-quality image generation prompt for a blog post about "${topic}".
-    Summary of post: "${summary}"
+    contents: `Create a safe, abstract, and high-quality image generation prompt for a blog post about "${topic}".
+    Summary: "${summary}"
+    Style: Minimalist digital art, flat design, vector illustration, soft lighting, abstract geometric shapes.
     
-    Output ONLY the prompt text in English. Describe a clean, modern, minimal style illustration or photo.`
+    CRITICAL CONSTRAINTS:
+    1. ABSOLUTELY NO TEXT in the image.
+    2. NO photorealistic humans (use abstract figures, silhouettes, or no humans).
+    3. Focus on objects, symbols, landscapes, or concepts.
+    4. Avoid any sensitive, violent, or NSFW content.
+    
+    Output ONLY the English prompt text.`
   });
   
-  const imagePrompt = promptResponse.text || `Minimalist illustration about ${topic}`;
+  const imagePrompt = promptResponse.text || `Minimalist digital art illustration about ${topic}, abstract style, no text`;
 
-  // 2. Generate Image using Gemini 3 Pro Image (High Quality)
+  // Helper function to extract base64 image from response
+  const extractImage = (response: any) => {
+    const candidates = response.candidates;
+    if (candidates && candidates.length > 0 && candidates[0].content && candidates[0].content.parts) {
+       const parts = candidates[0].content.parts;
+       for (const part of parts) {
+          if (part.inlineData) {
+             return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+          }
+       }
+    }
+    return null;
+  };
+
+  // 2. Try High Quality Model (Primary)
   try {
+    console.log("Generating thumbnail with Pro model...");
     const response = await ai.models.generateContent({
       model: 'gemini-3-pro-image-preview', 
       contents: {
@@ -427,20 +451,29 @@ export const generateBlogThumbnail = async (topic: string, summary: string): Pro
       }
     });
     
-    // SAFE PARSING: Explicit check for candidates array
-    const candidates = response.candidates;
-    if (candidates && candidates.length > 0 && candidates[0].content && candidates[0].content.parts) {
-       const parts = candidates[0].content.parts;
-       for (const part of parts) {
-          // Check for inline data (base64)
-          if (part.inlineData) {
-             return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
-          }
-       }
-    }
+    const img = extractImage(response);
+    if (img) return img;
     
   } catch (e) {
-    console.error("Thumbnail generation failed, fallback to none", e);
+    console.warn("Primary image model (Pro) failed, attempting fallback...", e);
+  }
+
+  // 3. Fallback to Flash Image (Secondary - More stable/permissive)
+  try {
+    console.log("Generating thumbnail with Flash model (Fallback)...");
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: {
+            parts: [{ text: imagePrompt }]
+        },
+        config: {
+            imageConfig: { aspectRatio: "1:1" }
+        }
+    });
+    const img = extractImage(response);
+    if (img) return img;
+  } catch (e) {
+    console.error("All image generation attempts failed", e);
   }
   
   return "";
