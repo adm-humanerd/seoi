@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import parse from 'html-react-parser';
 import { DigitalTwinProfile, SourceMaterial, GeneratedContent } from '../types.ts';
+import { getCleanTextFromHtml } from '../utils/editorUtils.ts';
 
 // Helper: Smart Content Renderer (Markdown vs HTML)
 const ContentRenderer: React.FC<{ content: string }> = ({ content }) => {
@@ -69,11 +70,12 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
    const handleCopy = (text: string, id: string) => {
       const isHtml = /<\/?[a-z][\s\S]*>/i.test(text);
       let clipboardText = text;
+      
+      // Improved: Use clean text util for HTML content
       if (isHtml) {
-         const tempDiv = document.createElement('div');
-         tempDiv.innerHTML = text;
-         clipboardText = tempDiv.textContent || tempDiv.innerText || text;
+         clipboardText = getCleanTextFromHtml(text);
       }
+      
       navigator.clipboard.writeText(clipboardText);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);

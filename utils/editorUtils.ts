@@ -1,4 +1,5 @@
 
+
 export const editorStyles = `
   .ProseMirror {
     outline: none;
@@ -97,4 +98,41 @@ export const markdownToHtml = (markdown: string): string => {
     // Default Paragraph with inline styles
     return `<p>${parseInlineStyles(text).replace(/\n/g, '<br>')}</p>`;
   }).join('');
+};
+
+/**
+ * HTML을 줄바꿈과 문단 구조가 보존된 텍스트로 변환합니다.
+ * 클립보드 복사 시 레이아웃 깨짐을 방지합니다.
+ */
+export const getCleanTextFromHtml = (html: string): string => {
+  if (!html) return '';
+  
+  // Use a temporary DOM element to handle decoding entities
+  const temp = document.createElement('div');
+  
+  // Pre-process HTML to preserve structure in text
+  let processedHtml = html
+    // Block elements -> Double Newline (Paragraph separation)
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<\/h[1-6]>/gi, '\n\n')
+    .replace(/<\/div>/gi, '\n')
+    .replace(/<\/tr>/gi, '\n')
+    .replace(/<hr\s*\/?>/gi, '\n---\n')
+    
+    // Line breaks
+    .replace(/<br\s*\/?>/gi, '\n')
+    
+    // List Items
+    .replace(/<\/li>/gi, '\n');
+
+  // Inject visual markers for lists before parsing text
+  processedHtml = processedHtml.replace(/<li>/gi, '• ');
+
+  temp.innerHTML = processedHtml;
+  
+  // Extract text
+  const text = temp.textContent || temp.innerText || '';
+  
+  // Clean up excessive newlines (max 2 consecutive newlines)
+  return text.replace(/\n{3,}/g, '\n\n').trim();
 };

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
-import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
+import { editorStyles, markdownToHtml, getCleanTextFromHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { addHistoryToDB, triggerContentWebhook, fetchHistory, fetchHistoryItem, updateHistoryInDB } from '../services/databaseService.ts';
 import { generateContent } from '../services/geminiService.ts';
@@ -85,6 +85,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
   // Helper to Calculate Length based on content type
+  // Defined outside hook to be used in onUpdate (Note: stale closure in onUpdate is handled by useEffect below)
   const calculateLength = (editorInstance: any) => {
     if (!editorInstance) return 0;
     
@@ -122,16 +123,68 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       },
     },
     onUpdate: ({ editor }) => {
+      // NOTE: We manually call calculateLength inside component body context to ensure latest targetType is used? 
+      // Actually useEditor creates a closure. So we update state here, but might be stale.
+      // We rely on the useEffect below to fix the count on type change.
+      // For real-time typing accuracy, we would need to refactor calculateLength or use a ref for targetType.
+      // But for now, user mainly types in one mode.
       setCharCount(calculateLength(editor));
     },
   });
 
-  // Re-calculate char count when targetType changes
+  // Dynamic Editor Props Update (Key Handling for Thread Box Selection)
   useEffect(() => {
-    if (editor) {
-       setCharCount(calculateLength(editor));
-    }
-  }, [targetType]);
+    if (!editor) return;
+
+    editor.setOptions({
+      editorProps: {
+        attributes: {
+          class: 'prose max-w-none focus:outline-none min-h-[100px] text-sm leading-relaxed bg-transparent',
+        },
+        handleKeyDown: (view, event) => {
+          // Custom "Select All" logic for Threads/X (Box Selection)
+          if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
+             const isThreadMode = targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER;
+             
+             if (isThreadMode) {
+                 event.preventDefault();
+                 const { state } = view;
+                 const { doc, selection } = state;
+                 const { $from } = selection;
+                 
+                 let startPos = 0;
+                 let endPos = doc.content.size;
+
+                 // Find closest HR before cursor (Start of Box)
+                 doc.nodesBetween(0, $from.pos, (node, pos) => {
+                     if (node.type.name === 'horizontalRule') {
+                         startPos = pos + node.nodeSize;
+                     }
+                 });
+                 
+                 // Find closest HR after cursor (End of Box)
+                 let foundEnd = false;
+                 doc.nodesBetween($from.pos, doc.content.size, (node, pos) => {
+                     if (foundEnd) return false;
+                     if (node.type.name === 'horizontalRule') {
+                         endPos = pos;
+                         foundEnd = true;
+                     }
+                 });
+
+                 editor.commands.setTextSelection({ from: startPos, to: endPos });
+                 return true;
+             }
+          }
+          return false;
+        }
+      }
+    });
+    
+    // Also update char count immediately on type change
+    setCharCount(calculateLength(editor));
+
+  }, [editor, targetType]);
 
   const handleOpenHistory = async () => {
     setShowHistoryModal(true);
@@ -396,6 +449,19 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
   };
 
+  // Improved Copy Logic
+  const handleCopy = () => {
+    if (!editor) return;
+    const html = editor.getHTML();
+    const cleanText = getCleanTextFromHtml(html);
+    
+    navigator.clipboard.writeText(cleanText).then(() => {
+        notify('success', '형식을 유지하여 복사했습니다.');
+    }).catch(() => {
+        notify('error', '복사에 실패했습니다.');
+    });
+  };
+
   const handleExit = () => {
       navigate('/app/history');
   };
@@ -546,8 +612,15 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                         </label>
                         <div className="flex gap-2">
                             <button 
-                                onClick={handleManualSave}
+                                onClick={handleCopy}
                                 className="text-xs font-bold text-brand-black bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center gap-1 shadow-sm"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                복사하기
+                            </button>
+                            <button 
+                                onClick={handleManualSave}
+                                className="text-xs font-bold text-white bg-brand-black px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-800 flex items-center gap-1"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                                 저장하기

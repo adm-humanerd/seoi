@@ -55,8 +55,17 @@ async function generateWithGemini(model: string, prompt: string, apiKey: string)
 
 // Helper: Call internal send-email function
 async function sendEmailNotification(to: string, subject: string, html: string, token: string) {
+  // Ensure SUPABASE_URL is valid
+  if (!SUPABASE_URL) {
+    console.error("[Email Error] SUPABASE_URL environment variable is missing.");
+    return;
+  }
+
+  const emailFunctionUrl = `${SUPABASE_URL}/functions/v1/send-email`;
+  console.log(`[Email] Invoking function at: ${emailFunctionUrl}`);
+
   try {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
+    const res = await fetch(emailFunctionUrl, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`, // Use the same anon/service token
@@ -66,12 +75,16 @@ async function sendEmailNotification(to: string, subject: string, html: string, 
     });
     
     if (!res.ok) {
-        console.error("Failed to send email:", await res.text());
+        const errorText = await res.text();
+        console.error(`[Email Failed] Status: ${res.status}, Response: ${errorText}`);
+        // Consider: Throwing here would fail the whole request, maybe we just want to log it for now
+        // throw new Error(`Email Function Error: ${errorText}`);
     } else {
-        console.log("Email sent successfully");
+        const result = await res.json();
+        console.log(`[Email Success] Provider: ${result.provider}, ID: ${result.id}`);
     }
-  } catch (e) {
-    console.error("Email fetch error:", e);
+  } catch (e: any) {
+    console.error("[Email Exception] Failed to reach send-email function:", e.message);
   }
 }
 
@@ -137,10 +150,6 @@ serve(async (req) => {
   try {
     const { userId, userEmail, profile, outline, topic, experienceContext, isAceMode, sources, apiKey } = await req.json();
     
-    // NOTE: This function may take longer than the standard 60s limit depending on content length.
-    // Ideally, this should be an async job, but for now we process and try to fit in the window.
-    // The client UI has been updated to not wait for this response.
-
     const supabaseAdmin = createClient(SUPABASE_URL ?? '', SUPABASE_SERVICE_ROLE_KEY ?? '');
     
     // Validate API Key - Use provided key if server key is missing (Local/Dev Fallback)
@@ -244,12 +253,19 @@ serve(async (req) => {
         throw new Error(`Database Error: ${dbError.message}`);
     }
 
-    // 6. Send Email
+    // 6. Send Email (Robust Error Handling added)
     if (userEmail) {
-       console.log(`Sending email to ${userEmail}...`);
-       // Changed link to seo-i.com domain
+       console.log(`Preparing to send email to ${userEmail}...`);
        const emailHtml = getEmailHtml(topic, profile.name, `https://seo-i.com/app/history`);
-       await sendEmailNotification(userEmail, `[SEO-i] 📝 작가님의 글이 완성되었습니다: ${topic}`, emailHtml, SUPABASE_SERVICE_ROLE_KEY ?? '');
+       
+       // Note: We use SUPABASE_SERVICE_ROLE_KEY to authorize the internal function call
+       if (!SUPABASE_SERVICE_ROLE_KEY) {
+          console.error("[Email Error] SUPABASE_SERVICE_ROLE_KEY is missing. Cannot invoke send-email.");
+       } else {
+          await sendEmailNotification(userEmail, `[SEO-i] 📝 작가님의 글이 완성되었습니다: ${topic}`, emailHtml, SUPABASE_SERVICE_ROLE_KEY);
+       }
+    } else {
+       console.log("No user email provided, skipping notification.");
     }
 
     console.log("Job completed successfully");
