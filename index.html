@@ -54,60 +54,6 @@
     <!-- Font Optimization: Use Dynamic Subset instead of full package -->
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
     
-    <style>
-      body {
-        font-family: 'Pretendard', sans-serif;
-      }
-      /* Custom scrollbar */
-      ::-webkit-scrollbar { width: 8px; height: 8px; }
-      ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-      
-      /* Hide Scrollbar Utility */
-      .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-      }
-      .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-      }
-
-      @keyframes slideIn {
-        from { opacity: 0; transform: translateY(-15px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-      .animate-slide-in { animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      
-      /* Highlight class for Tutorial */
-      .tutorial-highlight {
-        box-shadow: 0 0 0 4px #97A07C, 0 0 20px rgba(151, 160, 124, 0.5) !important;
-        z-index: 40 !important;
-        position: relative !important;
-        transition: box-shadow 0.3s ease;
-      }
-
-      /* --- Fluid Typography & Korean Optimization --- */
-      
-      /* 1. Korean Word Break Optimization */
-      .keep-all {
-        word-break: keep-all;
-        word-wrap: break-word;
-      }
-
-      /* 2. Headline Balance (Prevents orphans) */
-      .text-balance {
-        text-wrap: balance;
-      }
-
-      /* 3. Fluid Font Sizes (clamp) */
-      .fluid-h1 { font-size: clamp(3rem, 6vw + 1rem, 6rem); line-height: 1.1; }
-      .fluid-h2 { font-size: clamp(2rem, 4vw + 1rem, 3.5rem); line-height: 1.2; }
-      .fluid-p { font-size: clamp(1rem, 2vw, 1.125rem); line-height: 1.6; }
-      .fluid-lead { font-size: clamp(1.125rem, 3vw, 1.5rem); line-height: 1.5; }
-
-    </style>
-    
     <!-- Updated to Paddle V2 -->
     <script src="https://cdn.paddle.com/paddle/v2/paddle.js" defer></script>
 <script type="importmap">
