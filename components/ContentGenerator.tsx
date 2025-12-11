@@ -166,7 +166,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       const url = await uploadBlogImage(file);
       return url;
     } catch (error) {
-      notify('error', "이미지 업로드에 실패했어요.");
+      notify('error', "이미지 업로드에 실패했습니다.");
       return null;
     } finally {
       setIsUploading(false);
@@ -175,7 +175,11 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        heading: {
+          levels: [1, 2, 3, 4],
+        },
+      }),
       ImageExtension.configure({
         inline: true,
         allowBase64: true,

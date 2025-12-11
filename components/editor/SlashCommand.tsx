@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { ReactRenderer } from '@tiptap/react';
 import { Extension } from '@tiptap/core';
@@ -152,6 +151,14 @@ export const getSuggestionItems = (query: string, imageInputId: string) => {
       icon: <span className="font-bold text-sm">H3</span>,
       command: ({ editor, range }: any) => {
         editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run();
+      },
+    },
+    {
+      title: '제목 4 (H4)',
+      description: '작은 소제목',
+      icon: <span className="font-bold text-sm">H4</span>,
+      command: ({ editor, range }: any) => {
+        editor.chain().focus().deleteRange(range).setNode('heading', { level: 4 }).run();
       },
     },
     {

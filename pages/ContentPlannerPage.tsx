@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -31,6 +30,8 @@ import {
 import { generateContent } from '../services/geminiService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { EditorSkin } from '../components/planner/PlannerSkins.tsx'; // Imported Skin
+import { createSlashCommandExtension } from '../components/editor/SlashCommand.tsx';
+import { uploadBlogImage } from '../services/blogService.ts';
 
 // Tiptap
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
@@ -152,6 +153,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     return editor.getText().length;
   };
 
+  const activeNode = useMemo(() => nodes.find(n => n.id === activeNodeId), [nodes, activeNodeId]);
+  
+  // Refs for stable event handling
+  const activeNodeRef = useRef(activeNode);
+  const editorRef = useRef<Editor | null>(null);
+
+  useEffect(() => {
+    activeNodeRef.current = activeNode;
+  }, [activeNode]);
+
   // Load Content when Node Selected
   useEffect(() => {
     const loadNodeContent = async () => {
@@ -187,13 +198,34 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     loadNodeContent();
   }, [activeNodeId]); 
 
+  const onSlashImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editor) {
+      try {
+         const url = await uploadBlogImage(file);
+         if (url) {
+           const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+           (editor.chain().focus() as any).setImage({ src: url, alt }).run();
+         }
+      } catch (error) {
+         notify('error', "이미지 업로드에 실패했습니다.");
+      }
+    }
+    e.target.value = '';
+  };
+
   // Tiptap Setup
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        heading: {
+          levels: [1, 2, 3, 4],
+        },
+      }),
       LinkExtension.configure({ openOnClick: false }),
       ImageExtension.configure({ inline: true }),
       Placeholder.configure({ placeholder: "지식 베이스를 바탕으로 AI가 글을 작성합니다..." }),
+      createSlashCommandExtension('hidden-slash-image-input-planner'),
     ],
     content: '',
     onUpdate: ({ editor }) => {
@@ -203,9 +235,54 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     editorProps: {
       attributes: {
         class: 'prose max-w-none focus:outline-none min-h-[300px]',
+      },
+      handleKeyDown: (view, event) => {
+        // Custom "Select All" logic for Threads/X (Box Selection)
+        if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
+           const node = activeNodeRef.current;
+           const isThreadMode = node?.contentType === ContentType.THREADS || node?.contentType === ContentType.X_TWITTER;
+
+           if (isThreadMode && editorRef.current) {
+               event.preventDefault();
+               const { state } = view;
+               const { doc, selection } = state;
+               const { $from } = selection;
+
+               let startPos = 0;
+               let endPos = doc.content.size;
+
+               // Find closest HR before cursor (Start of Box)
+               doc.nodesBetween(0, $from.pos, (n, pos) => {
+                   if (n.type.name === 'horizontalRule') {
+                       startPos = pos + n.nodeSize;
+                   }
+               });
+
+               // Find closest HR after cursor (End of Box)
+               let foundEnd = false;
+               doc.nodesBetween($from.pos, doc.content.size, (n, pos) => {
+                   if (foundEnd) return false;
+                   if (n.type.name === 'horizontalRule') {
+                       endPos = pos;
+                       foundEnd = true;
+                   }
+               });
+
+               editorRef.current.commands.setTextSelection({ from: startPos, to: endPos });
+               return true;
+           }
+        }
+        return false;
       }
     }
   });
+
+  // Sync editor ref
+  useEffect(() => {
+    if (editor) {
+      editorRef.current = editor;
+    }
+  }, [editor]);
 
   // Lock editor during generation
   useEffect(() => {
@@ -214,7 +291,6 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     }
   }, [isGenerating, editor]);
 
-  const activeNode = useMemo(() => nodes.find(n => n.id === activeNodeId), [nodes, activeNodeId]);
   const activeCampaign = useMemo(() => campaigns.find(c => c.id === activeCampaignId), [campaigns, activeCampaignId]);
 
   // --- ACTIONS ---
@@ -594,6 +670,15 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   return (
     <div className="flex h-full bg-slate-50 overflow-hidden font-sans text-brand-black relative">
       <style>{editorStyles}</style>
+      
+      {/* Hidden Input for Image Upload via Slash Command */}
+      <input 
+        type="file" 
+        id="hidden-slash-image-input-planner" 
+        className="hidden" 
+        accept="image/*"
+        onChange={onSlashImageUpload}
+      />
       
       {/* 1. LEFT SIDEBAR: NAVIGATOR */}
       {/* Mobile Overlay Backdrop */}
