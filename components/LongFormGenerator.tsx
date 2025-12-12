@@ -12,7 +12,8 @@ import {
 import { 
   generateBlogOutline, 
   generateBlogMetadata, 
-  generateBlogSection
+  generateBlogSection,
+  generateBlogThumbnail
 } from '../services/geminiService.ts';
 import { 
   fetchSourceContents,
@@ -152,7 +153,7 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       for (let i = 0; i < totalChapters; i++) {
         const item = state.outline[i];
         
-        // PROGRESS LOGIC FIXED: Start from 10% and distribute remaining 80% across chapters
+        // PROGRESS LOGIC: Start from 10% and distribute remaining 80% across chapters
         const currentProgress = 10 + Math.round((i / totalChapters) * 80);
         
         setCurrentAction(`챕터 작성 중 (${i + 1}/${totalChapters}): ${item.title}`);
@@ -173,14 +174,21 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         completedContent += `\n\n## ${item.title}\n\n${sectionText}`;
       }
 
-      // Metadata Generation
-      setCurrentAction("마무리 정리 중 (제목, 요약 생성)...");
+      // Metadata & Thumbnail Generation
+      setCurrentAction("마무리 정리 중 (제목, 요약, 썸네일)...");
       setState(prev => ({ ...prev, progress: 95 }));
       
-      const meta = await generateBlogMetadata(completedContent, activeProfile!);
+      const [meta, thumbnail] = await Promise.all([
+          generateBlogMetadata(completedContent, activeProfile!),
+          generateBlogThumbnail(state.topic, "")
+      ]);
       
       // Assemble HTML
-      let finalHtml = `<h1>${meta.title || state.topic}</h1>`;
+      let finalHtml = "";
+      if (thumbnail) finalHtml += `<img src="${thumbnail}" alt="${state.topic}" class="rounded-xl shadow-lg mb-8 w-full object-cover max-h-[400px]" /><br/>`;
+      
+      finalHtml += `<h1>${meta.title || state.topic}</h1>`;
+      
       if (meta.summary) finalHtml += `<blockquote><strong>📝 요약</strong><br/>${meta.summary}</blockquote>`;
       if (meta.intro) finalHtml += `<p>${meta.intro}</p><hr/>`;
       finalHtml += markdownToHtml(completedContent);
@@ -272,12 +280,29 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       setCurrentAction('결과를 불러오고 있습니다...');
       const historyItem = await fetchHistoryItem(data.id);
       
+      // Generate Thumbnail client-side (Hybrid approach)
+      // Since server-side image generation is heavy/risky in edge function, we do it here
+      setCurrentAction('썸네일을 생성하고 있습니다...');
+      const thumbnail = await generateBlogThumbnail(state.topic, "");
+      
+      let finalContent = historyItem?.content || '';
+      if (thumbnail) {
+         // Insert thumbnail at top
+         const imgTag = `<img src="${thumbnail}" alt="${state.topic}" class="rounded-xl shadow-lg mb-8 w-full object-cover max-h-[400px]" /><br/>`;
+         finalContent = imgTag + finalContent;
+         
+         // Update DB with thumbnail included
+         if (historyItem) {
+             await updateHistoryInDB(user.id, { id: historyItem.id, content: finalContent } as GeneratedContent);
+         }
+      }
+      
       setState(prev => ({ 
           ...prev, 
           step: 'COMPLETED', 
           resultId: data.id, 
           progress: 100, 
-          finalContent: historyItem?.content || ''
+          finalContent: finalContent
       }));
       
       notify('success', '글 작성이 완료되었습니다.');
