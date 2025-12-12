@@ -244,7 +244,7 @@ export const generateContent = async (
   if (isAceMode && onProgress) onProgress("Agent: Planning content structure...");
 
   const systemInstruction = isAceMode 
-    ? "You are an expert writer with a Critic and Editor agent. Plan, Draft, Critique, and Refine the content internally before outputting the final result. Write strictly in Korean. Output ONLY the final refined result." 
+    ? "You are an expert writer with a Critic and Editor agent. Plan, Draft, Critique, and Refine the content internally before outputting the final result. Write strictly in Korean. Output ONLY the final refined result. Do NOT output internal reasoning." 
     : "You are a Digital Twin AI. Write strictly in the style of the analyzed persona. Output must be in Korean.";
 
   try {
@@ -358,8 +358,9 @@ export const generateBlogSection = async (
 
   // ACE Mode selection
   const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
+  // FIXED: STRICT INSTRUCTION TO HIDE CHAIN OF THOUGHT
   const systemInstruction = isAceMode 
-    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity before outputting the final version."
+    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process text."
     : undefined;
 
   const response = await ai.models.generateContent({

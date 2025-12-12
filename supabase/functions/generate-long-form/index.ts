@@ -33,15 +33,21 @@ const EMAIL_STYLES = `
 `;
 
 // Helper: Call Gemini REST API
-async function generateWithGemini(model: string, prompt: string, apiKey: string) {
+async function generateWithGemini(model: string, prompt: string, apiKey: string, systemInstruction?: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   
+  const payload: any = {
+    contents: [{ parts: [{ text: prompt }] }]
+  };
+
+  if (systemInstruction) {
+    payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }]
-    })
+    body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
@@ -169,6 +175,10 @@ serve(async (req) => {
     // 2. Generate Sections Loop
     // Fallback to flash if pro not supported by key or if Ace mode off
     const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
+    
+    const aceSystemInstruction = isAceMode 
+      ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process." 
+      : undefined;
 
     for (let i = 0; i < outline.length; i++) {
       const item = outline[i];
@@ -188,10 +198,11 @@ serve(async (req) => {
         Instructions:
         - Output strictly in Korean (한국어). Do not write in English.
         - Output only the body text for this section in Markdown.
+        ${isAceMode ? '- CRITICAL: Do NOT output your internal thought process, critique, or planning. Output ONLY the final result.' : ''}
       `;
       
       try {
-         const sectionContent = await generateWithGemini(model, prompt, apiKeyToUse);
+         const sectionContent = await generateWithGemini(model, prompt, apiKeyToUse, aceSystemInstruction);
          completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
       } catch (geminiError: any) {
          console.error(`Section generation failed for ${item.title}:`, geminiError);
