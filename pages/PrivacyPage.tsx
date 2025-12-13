@@ -101,7 +101,7 @@ export const PrivacyPage: React.FC = () => {
               <h4 className="font-bold mb-2">개인정보 보호책임자</h4>
               <p className="text-sm text-slate-600">
                 책임자: Privacy Team<br/>
-                연락처: privacy@seo-i.app<br/>
+                연락처: contact@seo-i.com<br/>
                 <br/>
                 기타 개인정보 침해에 대한 신고나 상담이 필요한 경우 아래 기관에 문의하시기 바랍니다.<br/>
                 1. 개인정보분쟁조정위원회 (www.kopico.go.kr)<br/>

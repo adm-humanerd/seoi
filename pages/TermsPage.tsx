@@ -99,7 +99,7 @@ export const TermsPage: React.FC = () => {
               <h4 className="font-bold mb-2">문의하기</h4>
               <p className="text-sm">
                 이용약관과 관련하여 문의사항이 있으신 경우 아래 연락처로 문의해 주시기 바랍니다.<br/>
-                이메일: support@seo-i.app
+                이메일: contact@seo-i.com
               </p>
             </div>
 
