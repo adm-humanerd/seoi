@@ -704,8 +704,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <div className="absolute inset-0 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
                    <div className="absolute inset-3 border-4 border-slate-100 border-b-brand-sage/30 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
                    
-                   <div className="absolute inset-0 flex items-center justify-center text-3xl animate-bounce">
-                      {isAceMode ? '💎' : '✍️'}
+                   <div className="absolute inset-0 flex items-center justify-center">
+                      {isAceMode ? (
+                         // ACE Mode: Steady, glowing, pulsing diamond/sparkle
+                         <div className="text-brand-sage drop-shadow-[0_0_10px_rgba(151,160,124,0.5)] animate-[pulse_2s_infinite]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" className="text-brand-sage"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="none" /></svg>
+                         </div>
+                      ) : (
+                         // Standard Mode: Writing Pen (Subtle float instead of bounce)
+                         <div className="text-3xl animate-[bounce_2s_infinite]">✍️</div>
+                      )}
                    </div>
                 </div>
 
