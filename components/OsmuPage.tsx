@@ -11,11 +11,30 @@ import { EditorSkin } from './planner/PlannerSkins.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 
 // Tiptap Imports
-import { useEditor, EditorContent, Editor } from '@tiptap/react';
+import { useEditor, EditorContent, Editor, Node, mergeAttributes } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import LinkExtension from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
+
+// Define Custom ThreadItem Node
+const ThreadItem = Node.create({
+  name: 'threadItem',
+  group: 'block',
+  content: 'block+', // Can contain paragraphs, lists, images, etc.
+  defining: true,
+  draggable: false, // Let the skin handle drag if needed, or disable for now to simplify
+  
+  parseHTML() {
+    return [
+      { tag: 'div[data-type="thread-item"]' },
+    ]
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'thread-item' }), 0]
+  },
+})
 
 interface OsmuPageProps {
   activeProfile: DigitalTwinProfile | null;
@@ -95,24 +114,60 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const calculateLength = (editorInstance: any) => {
     if (!editorInstance) return 0;
     
-    // For Threads/Twitter, calculate the max length of a single block separated by HR
+    // For Threads/Twitter, calculate the max length of a single thread block
     if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
        let maxBlockLength = 0;
-       let currentBlockLength = 0;
-       
        editorInstance.state.doc.forEach((node: any) => {
-          if (node.type.name === 'horizontalRule') {
-             maxBlockLength = Math.max(maxBlockLength, currentBlockLength);
-             currentBlockLength = 0;
-          } else {
-             currentBlockLength += node.textContent.length;
+          if (node.type.name === 'threadItem') {
+             maxBlockLength = Math.max(maxBlockLength, node.textContent.length);
           }
        });
-       // Include the last block
-       return Math.max(maxBlockLength, currentBlockLength);
+       // If no thread items (fallback), use total length
+       return maxBlockLength || editorInstance.getText().length;
     }
     // For others, total length
     return editorInstance.getText().length;
+  };
+
+  // Convert generic content to Thread Items (Group by HR or wrap all)
+  const formatAsThreads = (editorInstance: Editor) => {
+    if (!editorInstance) return;
+    
+    const json = editorInstance.getJSON();
+    const content = json.content || [];
+    const newContent: any[] = [];
+    let currentGroup: any[] = [];
+
+    // Helper to flush group
+    const flush = () => {
+      if (currentGroup.length > 0) {
+        newContent.push({ type: 'threadItem', content: [...currentGroup] });
+        currentGroup = [];
+      }
+    };
+
+    content.forEach((node: any) => {
+      if (node.type === 'horizontalRule') {
+        flush();
+      } else if (node.type === 'threadItem') {
+        // Already structured? Flatten it first or keep it?
+        // If we encounter nested structure, just keep it.
+        flush();
+        newContent.push(node);
+      } else {
+        currentGroup.push(node);
+      }
+    });
+    flush();
+
+    // If result is empty, add one empty thread item
+    if (newContent.length === 0) {
+      newContent.push({ type: 'threadItem', content: [{ type: 'paragraph' }] });
+    }
+
+    // Replace content only if it changed structure
+    // (A simple check: if we have threadItems now but didn't before, or count changed)
+    editorInstance.commands.setContent({ type: 'doc', content: newContent });
   };
 
   // Tiptap Editor
@@ -122,49 +177,12 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "변환된 글이 여기에 써져요..." }),
+      ThreadItem, // Custom Node
     ],
     editorProps: {
       attributes: {
         class: 'prose max-w-none focus:outline-none min-h-[100px] text-sm leading-relaxed bg-transparent',
       },
-      handleKeyDown: (view, event) => {
-        // Custom "Select All" logic for Threads/X (Box Selection)
-        if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
-           const currentType = targetTypeRef.current;
-           const isThreadMode = currentType === ContentType.THREADS || currentType === ContentType.X_TWITTER;
-           
-           if (isThreadMode && editorRef.current) {
-               event.preventDefault();
-               const { state } = view;
-               const { doc, selection } = state;
-               const { $from } = selection;
-               
-               let startPos = 0;
-               let endPos = doc.content.size;
-
-               // Find closest HR before cursor (Start of Box)
-               doc.nodesBetween(0, $from.pos, (node, pos) => {
-                   if (node.type.name === 'horizontalRule') {
-                       startPos = pos + node.nodeSize;
-                   }
-               });
-               
-               // Find closest HR after cursor (End of Box)
-               let foundEnd = false;
-               doc.nodesBetween($from.pos, doc.content.size, (node, pos) => {
-                   if (foundEnd) return false;
-                   if (node.type.name === 'horizontalRule') {
-                       endPos = pos;
-                       foundEnd = true;
-                   }
-               });
-
-               editorRef.current.commands.setTextSelection({ from: startPos, to: endPos });
-               return true;
-           }
-        }
-        return false;
-      }
     },
     onUpdate: ({ editor }) => {
       setCharCount(calculateLength(editor));
@@ -176,6 +194,11 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     if (editor) {
       editorRef.current = editor;
       setCharCount(calculateLength(editor));
+      
+      // If switching TO Threads/X, auto-format existing content
+      if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
+         formatAsThreads(editor);
+      }
     }
   }, [editor, targetType]);
 
@@ -241,7 +264,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     // --- Thread Splitting Logic ---
     if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
         const charLimit = targetType === ContentType.X_TWITTER ? 280 : 500;
-        // Calculate estimated threads needed (conservative estimate)
         const estimatedThreads = Math.ceil(sourceLength / (charLimit * 0.8));
         const finalThreadCount = Math.max(estimatedThreads, 1);
 
@@ -301,10 +323,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             (chunk) => {
                 contentAccumulator += chunk;
                 if (editor && !editor.isDestroyed) {
-                   if (contentAccumulator.length % 20 === 0 || chunk.includes('\n')) {
-                      const html = markdownToHtml(contentAccumulator);
-                      editor.commands.setContent(html);
-                   }
+                   // We stream markdown with '---'
+                   // For Threads, we format at the end to avoid jitter, or basic MD update
+                   const html = markdownToHtml(contentAccumulator);
+                   editor.commands.setContent(html);
                 }
             },
             undefined, 
@@ -315,16 +337,24 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         if (editor && !editor.isDestroyed) {
             const html = markdownToHtml(contentAccumulator);
             editor.commands.setContent(html);
+            
+            // Auto-format into cards for Threads/X
+            if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
+               formatAsThreads(editor);
+            }
+            
             setCharCount(calculateLength(editor));
         }
         
         if (user) {
             const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+            // Save the structured HTML
+            const finalContent = editor?.getHTML() || markdownToHtml(contentAccumulator);
             const historyItem: GeneratedContent = {
                 id: newId,
                 originalTopic: `[OSMU] ${currentConfig.label} 변환`,
                 contentType: targetType,
-                content: contentAccumulator,
+                content: finalContent,
                 createdAt: Date.now(),
                 profileId: activeProfile.id
             };
@@ -346,6 +376,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const handleManualSave = async () => {
     if (!user || !editor) return;
     const content = editor.getHTML();
+    // For threads, we need to check if there is text in any block
     const plainText = editor.getText().trim();
     if (!plainText) {
        notify('warning', "저장할 내용이 없습니다.");
