@@ -30,7 +30,7 @@ export {
   wipeUserData,
   submitFeedback,
   fetchAllFeedback
-} from './db/content.ts';
+} from './content.ts';
 
 // Planner (Campaigns, Content Nodes)
 export {
@@ -44,7 +44,7 @@ export {
   updateContentNode,
   deleteContentNode,
   reorderContentNodes
-} from './db/planner.ts';
+} from './planner.ts';
 
 // Connect (Webhooks, API Keys)
 export {
@@ -55,7 +55,7 @@ export {
   fetchApiKeys,
   createApiKeyInDB,
   deleteApiKeyFromDB
-} from './db/connect.ts';
+} from './connect.ts';
 
 // Blog (Posts, Storage)
 export {
@@ -67,4 +67,4 @@ export {
   upsertPost,
   removePost,
   uploadImageToStorage
-} from './db/blog.ts';
+} from './blog.ts';
