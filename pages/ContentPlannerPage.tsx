@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -100,28 +101,42 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   // Quick Start Input
   const [quickTopic, setQuickTopic] = useState('');
 
-  // Mobile Responsive Handler
+  // Mobile Responsive Handler (Debounced)
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      if (mobile) {
-        setIsSidebarOpen(false);
-        setIsRightPanelOpen(false);
-      } else {
-        setIsSidebarOpen(true);
-        setIsRightPanelOpen(true);
-      }
+      const width = window.innerWidth;
+      const mobile = width < 1024;
+      
+      // Update state only if changed to avoid unnecessary re-renders
+      setIsMobile(prevMobile => {
+        if (prevMobile !== mobile) {
+          if (mobile) {
+            setIsSidebarOpen(false);
+            setIsRightPanelOpen(false);
+          } else {
+            setIsSidebarOpen(true);
+            setIsRightPanelOpen(true);
+          }
+          return mobile;
+        }
+        return prevMobile;
+      });
     };
     
     // Initial check
-    if (window.innerWidth < 1024) {
-       setIsSidebarOpen(false);
-       setIsRightPanelOpen(false);
-    }
+    handleResize();
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    let timeoutId: any;
+    const debouncedResize = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(handleResize, 100); // 100ms debounce
+    };
+
+    window.addEventListener('resize', debouncedResize);
+    return () => {
+      window.removeEventListener('resize', debouncedResize);
+      clearTimeout(timeoutId);
+    };
   }, []);
 
   // Initial Load

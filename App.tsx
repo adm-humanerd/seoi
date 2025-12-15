@@ -114,16 +114,36 @@ function AppContent() {
     );
   }, []);
 
-  // Responsive Handler
+  // Responsive Handler (Debounced to prevent white screen)
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      if (mobile) setIsSidebarOpen(false);
-      else setIsSidebarOpen(true);
+      const width = window.innerWidth;
+      const mobile = width < 1024;
+      
+      // Update state only if changed to avoid unnecessary re-renders
+      setIsMobile(prevMobile => {
+        if (prevMobile !== mobile) {
+          setIsSidebarOpen(!mobile); // Auto-close on mobile, open on desktop
+          return mobile;
+        }
+        return prevMobile;
+      });
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+
+    // Initial call
+    handleResize();
+
+    let timeoutId: any;
+    const debouncedResize = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(handleResize, 100); // 100ms debounce
+    };
+
+    window.addEventListener('resize', debouncedResize);
+    return () => {
+      window.removeEventListener('resize', debouncedResize);
+      clearTimeout(timeoutId);
+    };
   }, []);
 
   // FEEDBACK TRIGGER & ONBOARDING LOGIC
