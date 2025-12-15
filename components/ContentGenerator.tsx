@@ -657,27 +657,52 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           <div className="h-4 bg-slate-100 w-5/6 rounded"></div>
        </div>
        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="bg-white/90 backdrop-blur-md px-6 py-4 rounded-2xl shadow-2xl border border-slate-100 flex flex-col items-center gap-3 animate-[slideUp_0.3s_ease-out]">
-             {isAceMode || longFormState.step === 'GENERATING' ? (
-                <div className="flex items-center gap-3">
-                   <div className="relative w-8 h-8">
-                      <div className="absolute inset-0 border-2 border-brand-sage rounded-full animate-spin border-t-transparent"></div>
-                      <div className="absolute inset-2 bg-brand-sage rounded-full animate-pulse"></div>
+          {longFormState.step === 'GENERATING' ? (
+             <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-8 flex flex-col items-center max-w-sm w-full animate-[slideUp_0.3s_ease-out]">
+                <div className="relative w-16 h-16 mb-6">
+                   <div className="absolute inset-0 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                   <div className="absolute inset-0 flex items-center justify-center text-xl">✍️</div>
+                </div>
+                <h3 className="text-lg font-bold text-brand-black mb-2">긴 글을 작성하고 있어요</h3>
+                <p className="text-sm text-slate-500 mb-6 text-center">{loadingStep}</p>
+                
+                {/* Progress Bar */}
+                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                   <div 
+                      className="bg-brand-sage h-full transition-all duration-500 ease-out relative"
+                      style={{ width: `${longFormState.progress}%` }}
+                   >
+                      <div className="absolute inset-0 bg-white/30 animate-[shimmer_1s_infinite] skew-x-12"></div>
                    </div>
-                   <div className="text-left">
-                      <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">
-                         {longFormState.step === 'GENERATING' ? 'Long Form Engine' : 'Deep Refine (ACE)'}
+                </div>
+                <div className="flex justify-between w-full mt-2 text-[10px] font-bold text-slate-400 uppercase">
+                   <span>Start</span>
+                   <span>{longFormState.progress}%</span>
+                </div>
+             </div>
+          ) : (
+             <div className="bg-white/90 backdrop-blur-md px-6 py-4 rounded-2xl shadow-2xl border border-slate-100 flex flex-col items-center gap-3 animate-[slideUp_0.3s_ease-out]">
+                {isAceMode ? (
+                   <div className="flex items-center gap-3">
+                      <div className="relative w-8 h-8">
+                         <div className="absolute inset-0 border-2 border-brand-sage rounded-full animate-spin border-t-transparent"></div>
+                         <div className="absolute inset-2 bg-brand-sage rounded-full animate-pulse"></div>
                       </div>
-                      <span className="text-sm font-bold text-brand-black">{loadingStep || "생각 중..."}</span>
+                      <div className="text-left">
+                         <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">
+                            Deep Refine (ACE)
+                         </div>
+                         <span className="text-sm font-bold text-brand-black">{loadingStep || "생각 중..."}</span>
+                      </div>
                    </div>
-                </div>
-             ) : (
-                <div className="flex items-center gap-3">
-                   <div className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></div>
-                   <span className="text-sm font-bold text-brand-black">{loadingStep || "생성 중..."}</span>
-                </div>
-             )}
-          </div>
+                ) : (
+                   <div className="flex items-center gap-3">
+                      <div className="w-2 h-2 bg-brand-sage rounded-full animate-bounce"></div>
+                      <span className="text-sm font-bold text-brand-black">{loadingStep || "생성 중..."}</span>
+                   </div>
+                )}
+             </div>
+          )}
        </div>
     </div>
   );
@@ -939,6 +964,17 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           <div 
             className={`bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.08)] border border-slate-100 transition-all duration-300 relative overflow-visible ${isFocused ? 'scale-105 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.12)]' : 'hover:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.1)]'}`}
           >
+             {/* INDICATOR OVERLAY: OUTLINE GENERATING */}
+             {isInternalGenerating && longFormState.step === 'TOPIC' && (
+                <div className="absolute inset-0 z-50 bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center rounded-[2rem] animate-[fadeIn_0.3s_ease-out]">
+                   <div className="w-16 h-16 bg-brand-black text-white rounded-2xl flex items-center justify-center shadow-2xl animate-bounce mb-6">
+                      <span className="text-3xl">🏗️</span>
+                   </div>
+                   <h3 className="text-xl font-extrabold text-brand-black mb-2">Architecting...</h3>
+                   <p className="text-sm text-slate-500 font-medium animate-pulse">목차 구조를 설계하고 있습니다.</p>
+                </div>
+             )}
+
              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-50" id="gen-intent-selector">
                 <div className="relative">
                    <button 
@@ -1006,6 +1042,14 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
              </div>
 
              <div className="p-2 relative">
+                {isAceMode && (
+                   <div className="absolute top-4 right-4 z-10 pointer-events-none">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-brand-sage/10 border border-brand-sage/20 text-[10px] font-bold text-brand-sage animate-[pulse_2s_infinite]">
+                         <span className="w-1.5 h-1.5 bg-brand-sage rounded-full"></span>
+                         {selectedType === ContentType.BLOG ? 'Long-Form Active' : 'ACE Active'}
+                      </span>
+                   </div>
+                )}
                 <textarea
                    id="gen-topic-input"
                    ref={textareaRef}
@@ -1042,9 +1086,19 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <button 
                       onClick={handleSubmit}
                       disabled={!topic.trim() || !profile}
-                      className={`w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${topic.trim() && profile ? 'bg-brand-black text-white hover:scale-110 hover:shadow-brand-sage/20' : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
+                      className={`w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
+                         topic.trim() && profile 
+                            ? isAceMode 
+                               ? 'bg-brand-sage text-white hover:scale-110 hover:shadow-brand-sage/40 shadow-brand-sage/20' 
+                               : 'bg-brand-black text-white hover:scale-110 hover:shadow-brand-sage/20' 
+                            : 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                      }`}
                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                      {isAceMode ? (
+                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                      ) : (
+                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                      )}
                    </button>
                 </div>
              </div>
