@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial, OutlineItem, LongFormState } from '../types.ts';
@@ -479,6 +478,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
       if (editor) {
          editor.commands.setContent(finalHtml);
+         editor.commands.focus();
          setCharacterCount(editor.getText().length);
       }
       
@@ -517,9 +517,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setTimeout(() => setLoadingStep(isAceMode ? '초안 작성 중...' : '톤앤매너 조율 중...'), 800);
     
     setTimeout(async () => {
-        setViewState('EDITOR');
-        if (editor) editor.commands.setContent('');
-        
         const success = await onGenerate(
           topic, 
           selectedType, 
@@ -529,8 +526,15 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
           (stepMsg) => setLoadingStep(stepMsg) 
         );
         
-        if (!success) {
-          setViewState('ZEN');
+        // Only switch to EDITOR if generation was successful and onGenerate returned true.
+        // If onGenerate failed, stay in UNFOLDING or go back to ZEN.
+        // However, onGenerate updates history which triggers the useEffect to set content.
+        
+        if (success) {
+           setViewState('EDITOR');
+           if (editor) editor.commands.setContent(''); // Will be filled by effect
+        } else {
+           setViewState('ZEN');
         }
         setSelectedSourceIds([]);
     }, 1600); 
@@ -754,6 +758,21 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     );
   }
 
+  // --- RENDER: UNFOLDING (GENERATING / TRANSITION) ---
+  if (viewState === 'UNFOLDING') {
+    return (
+      <div className="h-full relative bg-white flex flex-col">
+         {/* Optional: Minimal Header to keep context */}
+         <div className="flex-shrink-0 border-b border-slate-100 flex justify-between items-center px-6 py-4 opacity-50 pointer-events-none">
+            <div className="text-sm font-bold text-slate-400">SEO-i Writing Engine</div>
+         </div>
+         <div className="flex-1 relative">
+            {renderSkeleton()}
+         </div>
+      </div>
+    );
+  }
+
   // --- RENDER: EDITOR MODE ---
   if (viewState === 'EDITOR') {
      return (
@@ -801,7 +820,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                           {CONTENT_TYPES.filter(t => t.id !== selectedType).map(type => (
                              <button key={type.id} onClick={() => handleRepurpose(type.id)} className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center gap-3 transition-colors border-b border-slate-50 last:border-0">
                                 <span className="text-slate-400">{type.icon}</span>
-                                <span className="text-sm font-bold text-slate-700">{type.label}</span>
+                                <span className="text-sm font-bold">{type.label}</span>
                              </button>
                           ))}
                        </div>
@@ -950,7 +969,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
 
   // STANDARD ZEN INPUT
   return (
-    <div className={`h-full flex flex-col items-center justify-center p-6 relative overflow-hidden transition-all duration-500 ${viewState === 'UNFOLDING' ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}>
+    <div className="h-full flex flex-col items-center justify-center p-6 relative overflow-hidden transition-all duration-500 scale-100 opacity-100">
        
        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
           <div className="absolute top-[20%] left-[20%] w-64 h-64 bg-brand-sage/5 rounded-full blur-3xl animate-[pulse_8s_infinite]"></div>
