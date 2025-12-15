@@ -660,6 +660,7 @@ function AppContent() {
                     activeProfile={profiles.find(p => p.id === activeProfileId) || null}
                     sources={sources}
                     onGenerate={handleGenerateContent}
+                    isMobile={isMobile}
                  /> : <Navigate to="/login" />
               } />
 

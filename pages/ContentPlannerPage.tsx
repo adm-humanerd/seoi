@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -15,6 +14,7 @@ import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { 
   fetchCampaigns, 
   createCampaign, 
+  deleteCampaign,
   fetchContentNodes, 
   createContentNode, 
   updateContentNodeStatus,
@@ -45,6 +45,7 @@ interface ContentPlannerPageProps {
   activeProfile: DigitalTwinProfile | null;
   sources: SourceMaterial[];
   onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[], experienceContext?: string, isAceMode?: boolean, onProgress?: (step: string) => void) => Promise<boolean>;
+  isMobile?: boolean;
 }
 
 // --- CONSTANTS & ICONS ---
@@ -70,7 +71,7 @@ const EXPANSION_OPTIONS = [
 
 // --- MAIN COMPONENT ---
 
-export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activeProfile, sources, onGenerate }) => {
+export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activeProfile, sources, onGenerate, isMobile = false }) => {
   const { user } = useAuth();
   const { notify } = useNotification();
   const { confirm } = useConfirm();
@@ -82,9 +83,8 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   
   // UI State
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(!isMobile);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(!isMobile);
   const [isExporting, setIsExporting] = useState(false);
   
   // Drag & Drop State
@@ -101,43 +101,16 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   // Quick Start Input
   const [quickTopic, setQuickTopic] = useState('');
 
-  // Mobile Responsive Handler (Debounced)
+  // Handle mobile prop changes
   useEffect(() => {
-    const handleResize = () => {
-      const width = window.innerWidth;
-      const mobile = width < 1024;
-      
-      // Update state only if changed to avoid unnecessary re-renders
-      setIsMobile(prevMobile => {
-        if (prevMobile !== mobile) {
-          if (mobile) {
-            setIsSidebarOpen(false);
-            setIsRightPanelOpen(false);
-          } else {
-            setIsSidebarOpen(true);
-            setIsRightPanelOpen(true);
-          }
-          return mobile;
-        }
-        return prevMobile;
-      });
-    };
-    
-    // Initial check
-    handleResize();
-
-    let timeoutId: any;
-    const debouncedResize = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(handleResize, 100); // 100ms debounce
-    };
-
-    window.addEventListener('resize', debouncedResize);
-    return () => {
-      window.removeEventListener('resize', debouncedResize);
-      clearTimeout(timeoutId);
-    };
-  }, []);
+    if (isMobile) {
+      setIsSidebarOpen(false);
+      setIsRightPanelOpen(false);
+    } else {
+      setIsSidebarOpen(true);
+      setIsRightPanelOpen(true);
+    }
+  }, [isMobile]);
 
   // Initial Load
   useEffect(() => {
@@ -352,6 +325,58 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     } catch (e) {
        console.error(e);
        notify('error', '생성 실패');
+    }
+  };
+
+  const deleteCurrentCampaign = async () => {
+    if (!activeCampaignId) return;
+    
+    const shouldDelete = await confirm({
+      title: '기획 전체 삭제',
+      message: '이 기획(주제)과 포함된 모든 콘텐츠가 영구 삭제됩니다.\n정말 삭제하시겠습니까?',
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
+
+    if (shouldDelete) {
+      try {
+        await deleteCampaign(activeCampaignId);
+        setCampaigns(prev => prev.filter(c => c.id !== activeCampaignId));
+        setActiveCampaignId(null);
+        setNodes([]);
+        setActiveNodeId(null);
+        notify('success', '기획이 삭제되었습니다.');
+      } catch (e) {
+        console.error(e);
+        notify('error', '삭제 중 오류가 발생했습니다.');
+      }
+    }
+  };
+
+  const handleDeleteCampaign = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    // Re-use logic but prevent event bubbling
+    if (activeCampaignId === id) {
+       await deleteCurrentCampaign();
+    } else {
+       // Delete non-active campaign
+       const shouldDelete = await confirm({
+         title: '기획 삭제',
+         message: '이 기획과 포함된 모든 콘텐츠가 삭제됩니다.\n계속하시겠습니까?',
+         confirmLabel: '삭제',
+         variant: 'danger'
+       });
+
+       if (shouldDelete) {
+         try {
+           await deleteCampaign(id);
+           setCampaigns(prev => prev.filter(c => c.id !== id));
+           notify('success', '기획이 삭제되었습니다.');
+         } catch (e) {
+           console.error(e);
+           notify('error', '삭제 중 오류가 발생했습니다.');
+         }
+       }
     }
   };
 
@@ -718,13 +743,21 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
          
          <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {campaigns.map(campaign => (
-               <button
-                  key={campaign.id}
-                  onClick={() => handleCampaignClick(campaign.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors truncate ${activeCampaignId === campaign.id ? 'bg-white shadow-sm text-brand-black ring-1 ring-slate-200' : 'text-slate-500 hover:bg-slate-100'}`}
-               >
-                  {campaign.title}
-               </button>
+               <div key={campaign.id} className="group relative flex items-center">
+                  <button
+                     onClick={() => handleCampaignClick(campaign.id)}
+                     className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors truncate pr-8 ${activeCampaignId === campaign.id ? 'bg-white shadow-sm text-brand-black ring-1 ring-slate-200' : 'text-slate-500 hover:bg-slate-100'}`}
+                  >
+                     {campaign.title}
+                  </button>
+                  <button
+                     onClick={(e) => handleDeleteCampaign(e, campaign.id)}
+                     className={`absolute right-2 p-1 text-slate-400 hover:text-red-500 transition-opacity ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                     title="삭제"
+                  >
+                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+               </div>
             ))}
          </div>
 
@@ -783,7 +816,12 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                         {node.status === 'GENERATING' && <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>}
                         {node.status === 'COMPLETED' && <span className="w-2 h-2 rounded-full bg-green-400"></span>}
                         
-                        <button onClick={(e) => deleteNode(e, node.id)} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition-opacity px-1">×</button>
+                        <button 
+                           onClick={(e) => deleteNode(e, node.id)} 
+                           className={`p-1 transition-opacity ${isMobile ? 'opacity-100 text-slate-300' : 'opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500'}`}
+                        >
+                           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
                      </div>
                   ))}
                   {nodes.length === 0 && (
