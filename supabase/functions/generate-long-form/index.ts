@@ -172,17 +172,24 @@ serve(async (req) => {
     const sourceText = sources.map((s: any) => s.content.substring(0, 1000)).join('\n\n');
     let completedText = "";
     
-    // 2. Generate Sections Loop
-    // Fallback to flash if pro not supported by key or if Ace mode off
+    // 2. Generate Sections Loop (Body Only)
+    // Filter out items that look like "Intro" or "Outro" to prevent double generation
+    const bodyOutline = outline.filter((item: any) => {
+       const t = item.title.toLowerCase();
+       const isIntro = t.includes('intro') || t.includes('서론') || t.includes('들어가며') || t.includes('opening');
+       const isOutro = t.includes('outro') || t.includes('결론') || t.includes('마치며') || t.includes('conclusion');
+       return !isIntro && !isOutro;
+    });
+
     const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
     
     const aceSystemInstruction = isAceMode 
       ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process. Do NOT cite sources explicitly." 
       : undefined;
 
-    for (let i = 0; i < outline.length; i++) {
-      const item = outline[i];
-      console.log(`Generating section ${i+1}/${outline.length}: ${item.title}`);
+    for (let i = 0; i < bodyOutline.length; i++) {
+      const item = bodyOutline[i];
+      console.log(`Generating section ${i+1}/${bodyOutline.length}: ${item.title}`);
       
       const prompt = `
         Write the blog section: "${item.title}"
@@ -196,9 +203,14 @@ serve(async (req) => {
         Persona Tone: ${profile.tone.join(', ')}
         
         Instructions:
-        - Output strictly in Korean (한국어). Do not write in English.
-        - Output only the body text for this section in Markdown.
-        - **Do NOT** include citations or references like '(Source: ...)'.
+        - This is one part of a larger article. 
+        - **DO NOT write a general introduction to the whole article.** Focus ONLY on the content for this specific section title.
+        - Start directly with the section's content.
+        - Write strictly in Korean (한국어). Absolutely NO English paragraphs unless explaining a term.
+        - Write in the persona's exact style/tone.
+        - Do NOT output the section title again. Just the body text.
+        - Use Markdown formatting.
+        - **Do NOT** include citations, references, or text like '(Source: ...)' or '(소스 참조: ...)'.
         ${isAceMode ? '- CRITICAL: Do NOT output your internal thought process, critique, or planning. Output ONLY the final result.' : ''}
       `;
       
@@ -207,7 +219,6 @@ serve(async (req) => {
          completedText += `\n\n## ${item.title}\n\n${sectionContent}`;
       } catch (geminiError: any) {
          console.error(`Section generation failed for ${item.title}:`, geminiError);
-         // Fallback to flash if Pro fails (e.g. 404 model not found)
          if (model !== 'gemini-2.5-flash') {
             console.log("Retrying with Gemini Flash...");
             const sectionContent = await generateWithGemini('gemini-2.5-flash', prompt, apiKeyToUse);
@@ -218,15 +229,25 @@ serve(async (req) => {
       }
     }
 
-    // 3. Generate Metadata
+    // 3. Generate Metadata & Final Touches (Hook Intro, Impact Outro, Recap)
     const metaPrompt = `
-      Based on this content, generate JSON with title, intro, outro, summary.
+      Based on the full blog post content below, generate the finishing touches.
+      
+      Task:
+      1. **Title:** A catchy title (in persona's style).
+      2. **Hook Intro:** A compelling introduction paragraph that hooks the reader based on the content (do not just summarize, make it interesting).
+      3. **Impact Outro:** A final conclusion paragraph that inspires change or action (different from the body's last paragraph).
+      4. **Teaser Summary:** A one-paragraph short summary for the top of the post (Meta description).
+      5. **Recap Bullets:** A list of 3-5 bullet points summarizing the KEY takeaways from the body content. This will be placed before the outro.
+      
       Language: Korean (한국어)
-      Content: ${completedText.substring(0, 5000)}...
+      Content: ${completedText.substring(0, 20000)}...
+      
+      Output JSON: { "title": "", "intro": "", "outro": "", "summary": "", "recap": ["point 1", "point 2", ...] }
     `;
-    let meta = { title: topic, intro: "", outro: "", summary: "" };
+    let meta = { title: topic, intro: "", outro: "", summary: "", recap: [] };
     try {
-       const metaJsonStr = await generateWithGemini('gemini-2.5-flash', metaPrompt + "\nOutput JSON: {title, intro, outro, summary}", apiKeyToUse);
+       const metaJsonStr = await generateWithGemini('gemini-2.5-flash', metaPrompt, apiKeyToUse);
        const cleanJson = metaJsonStr.replace(/```json|```/g, '');
        meta = JSON.parse(cleanJson);
     } catch (e) {
@@ -235,10 +256,10 @@ serve(async (req) => {
 
     // 4. Assemble Final HTML
     let finalHtml = `<h1>${meta.title || topic}</h1>`;
-    if (meta.summary) finalHtml += `<blockquote><strong>📝 요약</strong><br/>${meta.summary}</blockquote>`;
+    if (meta.summary) finalHtml += `<blockquote><strong>📝 요약 (Teaser)</strong><br/>${meta.summary}</blockquote>`;
     if (meta.intro) finalHtml += `<p>${meta.intro}</p><hr/>`;
     
-    // Markdown to HTML conversion (Simple regex based for server-side)
+    // Markdown to HTML conversion
     let bodyHtml = completedText
       .replace(/^## (.*$)/gim, '<h2>$1</h2>')
       .replace(/^# (.*$)/gim, '<h1>$1</h1>')
@@ -246,7 +267,18 @@ serve(async (req) => {
       .replace(/\n/gim, '<br>');
       
     finalHtml += bodyHtml;
-    if (meta.outro) finalHtml += `<hr/><h3>결론</h3><p>${meta.outro}</p>`;
+    
+    // Add Recap Block
+    if (meta.recap && meta.recap.length > 0) {
+       finalHtml += `<div class="bg-slate-50 p-6 rounded-xl my-8 border border-slate-200">
+          <h3 class="text-lg font-bold mb-4 flex items-center gap-2">💡 핵심 요약 (Recap)</h3>
+          <ul class="list-disc pl-5 space-y-2">
+             ${meta.recap.map((r: string) => `<li>${r}</li>`).join('')}
+          </ul>
+       </div><hr/>`;
+    }
+
+    if (meta.outro) finalHtml += `<h3>🚀 결론 (Impact)</h3><p>${meta.outro}</p>`;
 
     // 5. Save to DB
     const newId = crypto.randomUUID();
@@ -265,19 +297,13 @@ serve(async (req) => {
         throw new Error(`Database Error: ${dbError.message}`);
     }
 
-    // 6. Send Email (Robust Error Handling added)
+    // 6. Send Email
     if (userEmail) {
        console.log(`Preparing to send email to ${userEmail}...`);
        const emailHtml = getEmailHtml(topic, profile.name, `https://seo-i.com/app/history`);
-       
-       // Note: We use SUPABASE_SERVICE_ROLE_KEY to authorize the internal function call
-       if (!SUPABASE_SERVICE_ROLE_KEY) {
-          console.error("[Email Error] SUPABASE_SERVICE_ROLE_KEY is missing. Cannot invoke send-email.");
-       } else {
+       if (SUPABASE_SERVICE_ROLE_KEY) {
           await sendEmailNotification(userEmail, `[SEO-i] 📝 작가님의 글이 완성되었습니다: ${topic}`, emailHtml, SUPABASE_SERVICE_ROLE_KEY);
        }
-    } else {
-       console.log("No user email provided, skipping notification.");
     }
 
     console.log("Job completed successfully");

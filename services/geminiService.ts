@@ -339,20 +339,22 @@ export const generateBlogSection = async (
     Topic: ${topic}
     Language: Korean (한국어)
     
-    Previous Context (Last few paragraphs):
+    Previous Context (Last few paragraphs generated):
     ${prevContext}
     
     Reference Sources:
     ${sourceText}
     
-    User Experience (Inject if relevant): ${experience || ''}
+    User Experience (Inject ONLY if relevant to this section): ${experience || ''}
     
     Persona: ${profile.analysisRaw}
     
     Instructions:
+    - This is one part of a larger article. 
+    - **DO NOT write a general introduction or conclusion to the whole article.** Focus ONLY on the content for this specific section title.
+    - Start directly with the section's content.
     - Write strictly in Korean (한국어). Absolutely NO English paragraphs unless explaining a term.
     - Write in the persona's exact style/tone.
-    - ${isFirst ? "This is the Introduction. Hook the reader immediately." : "Maintain flow from previous section."}
     - Do NOT output the section title again. Just the body text.
     - Use Markdown formatting.
     - **Do NOT** include citations, references, or text like '(Source: ...)' or '(소스 참조: ...)'.
@@ -360,7 +362,7 @@ export const generateBlogSection = async (
 
   // ACE Mode selection
   const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
-  // FIXED: STRICT INSTRUCTION TO HIDE CHAIN OF THOUGHT AND CITATIONS
+  
   const systemInstruction = isAceMode 
     ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process text. Do NOT cite sources explicitly."
     : undefined;
@@ -376,19 +378,22 @@ export const generateBlogSection = async (
   return response.text || "";
 };
 
-export const generateBlogMetadata = async (content: string, profile: DigitalTwinProfile): Promise<{title: string, intro: string, outro: string, summary: string}> => {
+export const generateBlogMetadata = async (content: string, profile: DigitalTwinProfile): Promise<{title: string, intro: string, outro: string, summary: string, recap: string[]}> => {
   const ai = getGenAI();
   const prompt = `
-    Based on the full blog post content below, generate:
-    1. A catchy Title (in persona's style).
-    2. A short Intro (2-3 sentences).
-    3. A short Outro (Conclusion/CTA).
-    4. A one-paragraph Summary.
+    Based on the full blog post content below, generate the finishing touches.
+    
+    Task:
+    1. **Title:** A catchy title (in persona's style).
+    2. **Hook Intro:** A compelling introduction paragraph that hooks the reader based on the content (do not just summarize, make it interesting).
+    3. **Impact Outro:** A final conclusion paragraph that inspires change or action (different from the body's last paragraph).
+    4. **Teaser Summary:** A one-paragraph short summary for the top of the post (Meta description).
+    5. **Recap Bullets:** A list of 3-5 bullet points summarizing the KEY takeaways from the body content. This will be placed before the outro. Use clear, simple language. Avoid bolding the entire line.
     
     Language: Korean (한국어)
-    Content: ${content.substring(0, 10000)}
+    Content: ${content.substring(0, 20000)}
     
-    Output JSON: { "title": "", "intro": "", "outro": "", "summary": "" }
+    Output JSON: { "title": "", "intro": "", "outro": "", "summary": "", "recap": ["point 1", "point 2", ...] }
   `;
   
   const response = await ai.models.generateContent({
@@ -397,7 +402,11 @@ export const generateBlogMetadata = async (content: string, profile: DigitalTwin
     config: { responseMimeType: 'application/json' }
   });
   
-  return JSON.parse(response.text || "{}");
+  try {
+    return JSON.parse(response.text || "{}");
+  } catch (e) {
+    return { title: "", intro: "", outro: "", summary: "", recap: [] };
+  }
 };
 
 // IMPROVED: Consistent Thumbnail Generation with Safer Prompting

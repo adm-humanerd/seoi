@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial, OutlineItem, LongFormState } from '../types.ts';
@@ -415,13 +416,23 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
        }
     }
 
-    // 2. Loop Generation
+    // 2. Loop Generation (Body Only)
+    // Filter out items that look like "Intro" or "Outro" to prevent double generation
+    const bodyOutline = longFormState.outline.filter(item => {
+       const t = item.title.toLowerCase();
+       // Simple heuristic to skip generic intro/outro items if they are at start/end
+       // We rely on Metadata Generation for the Hook Intro and Impact Outro
+       const isIntro = t.includes('intro') || t.includes('서론') || t.includes('들어가며') || t.includes('opening');
+       const isOutro = t.includes('outro') || t.includes('결론') || t.includes('마치며') || t.includes('conclusion');
+       return !isIntro && !isOutro;
+    });
+
     let completedContent = "";
-    const totalChapters = longFormState.outline.length;
+    const totalChapters = bodyOutline.length;
 
     try {
       for (let i = 0; i < totalChapters; i++) {
-        const item = longFormState.outline[i];
+        const item = bodyOutline[i];
         
         const currentProgress = 10 + Math.round((i / totalChapters) * 80);
         setLoadingStep(`챕터 작성 중 (${i + 1}/${totalChapters}): ${item.title}`);
@@ -433,7 +444,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
             profile,
             completedContent.slice(-1000),
             fullSources,
-            i === 0,
+            false, // Never treat as "First" (Intro) in this loop, we want body content
             experienceInput,
             true // Force ACE Mode logic inside geminiService for quality
         );
@@ -441,7 +452,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
         completedContent += `\n\n## ${item.title}\n\n${sectionText}`;
       }
 
-      // 3. Finalize
+      // 3. Finalize & Assemble
       setLoadingStep("마무리 정리 중 (제목, 요약, 썸네일)...");
       setLongFormState(prev => ({ ...prev, progress: 95 }));
       
@@ -453,10 +464,22 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       let finalHtml = "";
       if (thumbnail) finalHtml += `<img src="${thumbnail}" alt="${longFormState.topic}" class="rounded-xl shadow-lg mb-8 w-full object-cover max-h-[400px]" /><br/>`;
       finalHtml += `<h1>${meta.title || longFormState.topic}</h1>`;
-      if (meta.summary) finalHtml += `<blockquote><strong>📝 요약</strong><br/>${meta.summary}</blockquote>`;
+      if (meta.summary) finalHtml += `<blockquote><strong>📝 요약 (Teaser)</strong><br/>${meta.summary}</blockquote>`;
       if (meta.intro) finalHtml += `<p>${meta.intro}</p><hr/>`;
+      
       finalHtml += markdownToHtml(completedContent);
-      if (meta.outro) finalHtml += `<hr/><h3>결론</h3><p>${meta.outro}</p>`;
+      
+      // Add Recap Block (New Feature) - USING NEW CLASS 'recap-box'
+      if (meta.recap && meta.recap.length > 0) {
+         finalHtml += `<div class="recap-box">
+            <h3 class="text-lg font-bold mb-4 flex items-center gap-2">💡 핵심 요약 (Recap)</h3>
+            <ul class="list-disc pl-5 space-y-2">
+               ${meta.recap.map(r => `<li>${r}</li>`).join('')}
+            </ul>
+         </div><hr/>`;
+      }
+
+      if (meta.outro) finalHtml += `<h3>🚀 결론 (Impact)</h3><p>${meta.outro}</p>`;
 
       // 4. Save & Display
       if (user) {

@@ -19,6 +19,27 @@ export const editorStyles = `
   .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 1.5rem 0; }
   .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; font-family: monospace; }
   
+  /* Recap Box Styling */
+  .recap-box {
+    background-color: #F0FDF4; /* Green-50 */
+    border: 1px solid #BBF7D0; /* Green-200 */
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    margin: 2rem 0;
+  }
+  .recap-box h3 {
+    margin-top: 0 !important;
+    color: #166534 !important; /* Green-800 */
+    font-size: 1.1rem !important;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .recap-box ul {
+    margin-bottom: 0 !important;
+    color: #14532d; /* Green-900 */
+  }
+  
   /* Placeholder Styling */
   .ProseMirror p.is-editor-empty:first-child::before {
     color: #cbd5e0;
