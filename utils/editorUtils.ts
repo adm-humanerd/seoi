@@ -1,5 +1,4 @@
 
-
 export const editorStyles = `
   .ProseMirror {
     outline: none;
@@ -28,21 +27,6 @@ export const editorStyles = `
     height: 0;
     pointer-events: none;
   }
-`;
-
-export const inlineEditorStyles = `
-  .ProseMirror {
-    outline: none;
-    min-height: 12rem;
-  }
-  .ProseMirror p.is-editor-empty:first-child::before {
-    color: #cbd5e0;
-    content: attr(data-placeholder);
-    float: left;
-    height: 0;
-    pointer-events: none;
-  }
-  .ProseMirror blockquote { border-left: 3px solid #97A07C; padding-left: 1rem; color: #718096; }
 `;
 
 // Helper to process inline markdown styles (bold, italic, code, link)

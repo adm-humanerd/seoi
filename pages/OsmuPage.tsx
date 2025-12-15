@@ -1,14 +1,14 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
+import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types/index.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { editorStyles, markdownToHtml, getCleanTextFromHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { addHistoryToDB, triggerContentWebhook, fetchHistory, fetchHistoryItem, updateHistoryInDB } from '../services/databaseService.ts';
-import { getGenAI } from '../services/geminiService.ts'; // Import direct for custom schema call
-import { generateContent } from '../services/geminiService.ts'; // Keep for standard generation
-import { EditorSkin, ThreadDeck } from './planner/PlannerSkins.tsx';
+import { getGenAI } from '../services/geminiService.ts'; 
+import { generateContent } from '../services/geminiService.ts';
+import { EditorSkin, ThreadDeck } from '../components/planner/PlannerSkins.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 import { Type } from '@google/genai';
 

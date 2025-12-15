@@ -1,0 +1,126 @@
+
+export enum ContentType {
+  BLOG = 'BLOG',
+  INSTAGRAM = 'INSTAGRAM',
+  LINKEDIN = 'LINKEDIN',
+  X_TWITTER = 'X_TWITTER', // Renamed from X_THREAD
+  THREADS = 'THREADS',   
+  YOUTUBE_SCRIPT = 'YOUTUBE_SCRIPT',
+  SHORT_FORM_SCRIPT = 'SHORT_FORM_SCRIPT', 
+  PODCAST_SCRIPT = 'PODCAST_SCRIPT', 
+  EMAIL = 'EMAIL',
+  SUMMARY = 'SUMMARY',
+  SOCIAL_MEDIA_POST = 'SOCIAL_MEDIA_POST', 
+  PRESS_RELEASE = 'PRESS_RELEASE',
+  MEMO = 'MEMO'
+}
+
+export type SourceCategory = 'STYLE' | 'KNOWLEDGE';
+
+export interface SourceMaterial {
+  id: string;
+  title: string;
+  content: string;
+  type: 'text' | 'file' | 'url';
+  category: SourceCategory;
+  dateAdded: number;
+  lastModified?: number;
+  metadata?: {
+    url?: string;
+    links?: string[]; // Grounding citations
+    profileId?: string | null; // Associated Profile ID
+    [key: string]: any;
+  };
+}
+
+// --- Deep Analysis Types (Academic Framework) ---
+
+export interface CoreIdentity {
+  coreValues: string[]; // Schwartz, Rokeach
+  worldview: string; // Koltko-Rivera
+  selfConcept: string; // Higgins
+}
+
+export interface ExpressionStyle {
+  tone: {
+    attitude: string; // Affect, Judgement
+    engagement: string; // Engagement level
+  };
+  diction: {
+    complexity: string; // Lexical sophistication
+    preferredSemantics: string[]; // Semantic fields
+  };
+  rhythm: string; // Syntactic & Prosodic rhythm
+}
+
+export interface StructuralPatterns {
+  logic: string; // Toulmin, Argumentation
+  narrative: string; // Labov, Storytelling structure
+  persuasion: string[]; // Aristotle (Ethos/Pathos/Logos) & Cialdini
+}
+
+export interface ContextualVariations {
+  situationalAdaptability: string; // Hymes
+  audienceDesign: string; // Bell (Audience Design)
+}
+
+// Level 5: The "Human Touch" - Imperfections & Variance
+export interface VariancePatterns {
+  sentenceBreathing: string; // Short vs Long sentence distribution habits
+  endingHabits: string[]; // Specific sentence endings (~다, ~요, ~함)
+  startPatterns: string; // How they start paragraphs (Skip conjunctions, etc.)
+  humanQuirks: string[]; // Unique imperfections (e.g., specific punctuation usage, fragments)
+}
+
+// Explicit Traits Scoring for Visualization
+export interface StyleTraits {
+  analytical_emotional: number; // 0 (Logical) - 100 (Emotional)
+  casual_formal: number;       // 0 (Casual) - 100 (Formal)
+  brief_detailed: number;      // 0 (Brief/Concise) - 100 (Detailed)
+}
+
+export interface DeepProfileAnalysis {
+  level1_core: CoreIdentity;
+  level2_style: ExpressionStyle;
+  level3_structure: StructuralPatterns;
+  level4_context: ContextualVariations;
+  level5_variance?: VariancePatterns; 
+  traits?: StyleTraits; // Added for visualization accuracy
+}
+
+export interface DigitalTwinProfile {
+  id?: string;
+  name?: string;
+  // Legacy/Simple Fields for Quick Use
+  tone: string[];
+  keywords: string[];
+  sentenceStructure: string;
+  targetAudience: string;
+  
+  // New Deep Analysis Field
+  deepAnalysis?: DeepProfileAnalysis;
+  
+  analysisRaw: string; // Summary text
+  analyzedAt?: number;
+}
+
+export interface GeneratedContent {
+  id: string;
+  originalTopic: string;
+  contentType: ContentType;
+  content: string;
+  createdAt: number;
+  profileId?: string; // Which persona generated this?
+}
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  content: string;
+  excerpt?: string;
+  category?: string;
+  slug?: string; // URL Friendly ID
+  created_at: string;
+  updated_at?: string;
+  author_id?: string;
+}

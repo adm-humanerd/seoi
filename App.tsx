@@ -1,6 +1,7 @@
+
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
-import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types.ts';
+import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types/index.ts';
 import { 
   fetchSources, addSourceToDB, updateSourceInDB, deleteSourcesFromDB,
   fetchProfiles, createProfileInDB, saveProfileToDB, deleteProfileFromDB,
@@ -25,15 +26,18 @@ import ScrollToTop from './components/ScrollToTop.tsx';
 
 // Public Pages (Eager Load for SEO/Speed)
 import { LandingPage } from './pages/LandingPage.tsx';
-import { LoginPage } from './components/LoginPage.tsx';
+import { LoginPage } from './pages/LoginPage.tsx'; // Moved to pages/
 
 // Lazy Load Heavy Components & App Pages
 const KnowledgeBase = lazy(() => import('./components/KnowledgeBase.tsx').then(module => ({ default: module.KnowledgeBase })));
 const StyleAnalysis = lazy(() => import('./components/StyleAnalysis.tsx').then(module => ({ default: module.StyleAnalysis })));
 const ContentGenerator = lazy(() => import('./components/ContentGenerator.tsx').then(module => ({ default: module.ContentGenerator })));
-const HistoryPage = lazy(() => import('./components/HistoryPage.tsx').then(module => ({ default: module.HistoryPage })));
-const OsmuPage = lazy(() => import('./components/OsmuPage.tsx').then(module => ({ default: module.OsmuPage })));
+// Moved Pages
+const HistoryPage = lazy(() => import('./pages/HistoryPage.tsx').then(module => ({ default: module.HistoryPage })));
+const OsmuPage = lazy(() => import('./pages/OsmuPage.tsx').then(module => ({ default: module.OsmuPage })));
+// Corrected Path (Previously components/ContentPlannerPage.tsx)
 const ContentPlannerPage = lazy(() => import('./pages/ContentPlannerPage.tsx').then(module => ({ default: module.ContentPlannerPage })));
+
 const ConnectPage = lazy(() => import('./pages/ConnectPage.tsx').then(module => ({ default: module.ConnectPage })));
 const DeveloperDocsPage = lazy(() => import('./pages/DeveloperDocsPage.tsx').then(module => ({ default: module.DeveloperDocsPage })));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage.tsx').then(module => ({ default: module.ChangelogPage })));

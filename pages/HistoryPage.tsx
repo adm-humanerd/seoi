@@ -3,12 +3,12 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import parse from 'html-react-parser';
 import { useNavigate } from 'react-router-dom';
-import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types.ts';
+import { GeneratedContent, ContentType, DigitalTwinProfile } from '../types/index.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { editorStyles, getCleanTextFromHtml } from '../utils/editorUtils.ts';
 import { fetchHistoryItem, triggerContentWebhook } from '../services/databaseService.ts';
 import { useConfirm } from '../contexts/ConfirmContext.tsx';
-import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
+import { createSlashCommandExtension } from '../components/editor/SlashCommand.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
 

@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { Provider } from '@supabase/supabase-js';
-import { AppLogo } from './AppLogo.tsx';
+import { AppLogo } from '../components/AppLogo.tsx';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
