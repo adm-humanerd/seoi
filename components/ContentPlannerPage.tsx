@@ -356,30 +356,55 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     }
   };
 
-  const handleDeleteCampaign = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
+  const deleteCurrentCampaign = async () => {
+    if (!activeCampaignId) return;
     
     const shouldDelete = await confirm({
-      title: '기획 삭제',
-      message: '이 기획과 포함된 모든 콘텐츠가 삭제됩니다.\n계속하시겠습니까?',
+      title: '기획 전체 삭제',
+      message: '이 기획(주제)과 포함된 모든 콘텐츠가 영구 삭제됩니다.\n정말 삭제하시겠습니까?',
       confirmLabel: '삭제',
       variant: 'danger'
     });
 
     if (shouldDelete) {
       try {
-        await deleteCampaign(id);
-        setCampaigns(prev => prev.filter(c => c.id !== id));
-        if (activeCampaignId === id) {
-          setActiveCampaignId(null);
-          setNodes([]);
-          setActiveNodeId(null);
-        }
+        await deleteCampaign(activeCampaignId);
+        setCampaigns(prev => prev.filter(c => c.id !== activeCampaignId));
+        setActiveCampaignId(null);
+        setNodes([]);
+        setActiveNodeId(null);
         notify('success', '기획이 삭제되었습니다.');
       } catch (e) {
         console.error(e);
         notify('error', '삭제 중 오류가 발생했습니다.');
       }
+    }
+  };
+
+  const handleDeleteCampaign = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    // Re-use logic but prevent event bubbling
+    if (activeCampaignId === id) {
+       await deleteCurrentCampaign();
+    } else {
+       // Delete non-active campaign
+       const shouldDelete = await confirm({
+         title: '기획 삭제',
+         message: '이 기획과 포함된 모든 콘텐츠가 삭제됩니다.\n계속하시겠습니까?',
+         confirmLabel: '삭제',
+         variant: 'danger'
+       });
+
+       if (shouldDelete) {
+         try {
+           await deleteCampaign(id);
+           setCampaigns(prev => prev.filter(c => c.id !== id));
+           notify('success', '기획이 삭제되었습니다.');
+         } catch (e) {
+           console.error(e);
+           notify('error', '삭제 중 오류가 발생했습니다.');
+         }
+       }
     }
   };
 
@@ -819,7 +844,12 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                         {node.status === 'GENERATING' && <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>}
                         {node.status === 'COMPLETED' && <span className="w-2 h-2 rounded-full bg-green-400"></span>}
                         
-                        <button onClick={(e) => deleteNode(e, node.id)} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition-opacity px-1">×</button>
+                        <button 
+                           onClick={(e) => deleteNode(e, node.id)} 
+                           className={`p-1 text-slate-300 hover:text-red-500 transition-opacity ${isMobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                        >
+                           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
                      </div>
                   ))}
                   {nodes.length === 0 && (
@@ -1033,6 +1063,18 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
                   <span className="text-xs font-bold text-brand-sage">확장 콘텐츠 생성 중...</span>
                </div>
             )}
+
+            {/* 3. Danger Zone (Delete Campaign) */}
+            <div className="pt-8 border-t border-slate-100 mt-8">
+               <div className="text-[10px] font-bold text-red-400 uppercase tracking-wider mb-3">Danger Zone</div>
+               <button 
+                  onClick={deleteCurrentCampaign}
+                  className="w-full py-3 border border-red-200 text-red-600 rounded-xl text-sm font-bold hover:bg-red-50 transition-colors flex items-center justify-center gap-2"
+               >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  기획 전체 삭제
+               </button>
+            </div>
          </div>
       </aside>
     </div>
