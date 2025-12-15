@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Editor } from '@tiptap/react';
 import { ContentType } from '../../types.ts';
 
@@ -14,100 +14,25 @@ interface EditorSkinProps {
 const PLATFORM_LIMITS: Record<string, number> = {
   [ContentType.INSTAGRAM]: 2200,
   [ContentType.LINKEDIN]: 3000,
-  [ContentType.X_TWITTER]: 280,
-  [ContentType.THREADS]: 500,
 };
 
+// --- SINGLE EDITOR SKIN (Instagram, LinkedIn, Blog) ---
 export const EditorSkin: React.FC<EditorSkinProps> = ({ type, children, profileName, charCount, editor }) => {
   const initials = profileName ? profileName.charAt(0).toUpperCase() : 'M';
   const limit = PLATFORM_LIMITS[type] || 0;
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-
-  // Updated Segment Logic using Node Traversal
-  const threadSegments = useMemo(() => {
-    if (!editor || (type !== ContentType.THREADS && type !== ContentType.X_TWITTER)) return [];
-    
-    const segments: { text: string; length: number }[] = [];
-    
-    editor.state.doc.forEach((node) => {
-      if (node.type.name === 'threadItem') {
-        const text = node.textContent;
-        segments.push({ text: text, length: text.length });
-      }
-    });
-    
-    // Fallback if no thread items found (e.g. initial state or wrong format)
-    if (segments.length === 0) {
-       const text = editor.getText();
-       if (text) segments.push({ text, length: text.length });
-    }
-    
-    return segments;
-  }, [editor, charCount, type]); // charCount dependency triggers re-calc
-
-  const handleCopySegment = (text: string, index: number) => {
-    navigator.clipboard.writeText(text);
-    setCopiedIndex(index);
-    setTimeout(() => setCopiedIndex(null), 2000);
-  };
 
   const renderCharacterCount = () => {
     if (limit === 0) return null;
-    
-    let isOverLimit = false;
-    let maxLen = charCount;
-
-    if (type === ContentType.THREADS || type === ContentType.X_TWITTER) {
-        maxLen = Math.max(...threadSegments.map(s => s.length), 0);
-        isOverLimit = maxLen > limit;
-    } else {
-        isOverLimit = charCount > limit;
-    }
-
-    const percentage = (maxLen / limit) * 100;
+    const isOverLimit = charCount > limit;
+    const percentage = (charCount / limit) * 100;
     const isNearLimit = percentage >= 90;
 
     return (
       <div className={`text-[10px] font-mono font-bold px-3 py-2 text-right transition-colors ${isOverLimit ? 'text-red-500 animate-pulse' : isNearLimit ? 'text-orange-500' : 'text-slate-400'}`}>
-        {(type === ContentType.THREADS || type === ContentType.X_TWITTER) ? 'Max ' : ''}{maxLen} / {limit}자
+        {charCount} / {limit}자
       </div>
     );
   };
-
-  const handleAddThread = () => {
-    if (editor) {
-      // Insert a new ThreadItem node at the end
-      editor.chain().focus().insertContent({ type: 'threadItem', content: [{ type: 'paragraph' }] }).run();
-    }
-  };
-
-  const ThreadCopyBar = () => (
-    <div className="flex flex-wrap gap-2 px-4 pb-4 pt-2 border-t border-slate-100 bg-slate-50/50">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider self-center mr-2">
-            개별 복사
-        </span>
-        {threadSegments.map((seg, idx) => (
-            <button
-                key={idx}
-                onClick={() => handleCopySegment(seg.text, idx)}
-                className={`text-[10px] px-2.5 py-1.5 rounded-lg border font-bold transition-all flex items-center gap-1.5 ${copiedIndex === idx ? 'bg-green-100 text-green-700 border-green-200' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700'}`}
-                title={seg.text.substring(0, 50) + "..."}
-            >
-                {copiedIndex === idx ? (
-                    <>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polyline points="20 6 9 17 4 12"/></svg>
-                        복사됨
-                    </>
-                ) : (
-                    <>
-                        <span>#{idx + 1}</span>
-                        <span className={`text-[9px] ${seg.length > limit ? 'text-red-500' : 'opacity-50'}`}>({seg.length}자)</span>
-                    </>
-                )}
-            </button>
-        ))}
-    </div>
-  );
 
   // 1. INSTAGRAM
   if (type === ContentType.INSTAGRAM) {
@@ -187,162 +112,143 @@ export const EditorSkin: React.FC<EditorSkinProps> = ({ type, children, profileN
     );
   }
 
-  // 3. THREADS
-  if (type === ContentType.THREADS) {
-    return (
-      <div 
-        className="w-full max-w-[500px] mx-auto bg-slate-50 border border-slate-200 rounded-xl shadow-sm my-8 relative threads-skin overflow-hidden"
-        // @ts-ignore
-        style={{ '--profile-initial': `"${initials}"` }}
-      >
-        {/* Updated CSS for Thread Boxes */}
-        <style>{`
-          .threads-skin .ProseMirror { min-height: 100px; padding: 20px; outline: none; }
-          
-          /* The Thread Item Card (Defined by custom node) */
-          div[data-type="thread-item"] {
-             background: white;
-             padding: 16px;
-             border-radius: 12px;
-             border: 1px solid #E5E7EB;
-             margin-bottom: 24px; /* Space for connector */
-             position: relative;
-             box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-             margin-left: 48px; /* Space for Avatar Column */
-          }
-
-          /* Avatar for First Item */
-          .threads-skin .ProseMirror > div[data-type="thread-item"]:first-child::before {
-             content: "${initials}"; 
-             position: absolute; 
-             top: 0; 
-             left: -48px; 
-             width: 36px; height: 36px; 
-             border-radius: 50%; 
-             background: #000; color: #fff; 
-             display: flex; align-items: center; justify-content: center; 
-             font-weight: 700; font-size: 14px; 
-          }
-
-          /* Small Avatar for Subsequent Items */
-          .threads-skin .ProseMirror > div[data-type="thread-item"]:not(:first-child)::before {
-             content: "${initials}"; 
-             position: absolute; 
-             top: 0; 
-             left: -42px; /* Slightly indented */
-             width: 24px; height: 24px; 
-             border-radius: 50%; 
-             background: #000; color: #fff; 
-             display: flex; align-items: center; justify-content: center; 
-             font-weight: 700; font-size: 10px; 
-          }
-
-          /* Connector Line */
-          .threads-skin .ProseMirror > div[data-type="thread-item"]:not(:last-child)::after {
-             content: "";
-             position: absolute;
-             left: -30px; 
-             top: 40px; 
-             bottom: -30px; /* Connect to next avatar */
-             width: 2px;
-             background: #E5E7EB;
-             z-index: 0;
-          }
-          
-          /* Placeholder Logic */
-          .threads-skin .ProseMirror p.is-editor-empty:first-child::before { 
-             color: #9CA3AF; 
-             content: "스레드 시작하기..."; 
-             float: left; 
-             height: 0; 
-             pointer-events: none; 
-          }
-        `}</style>
-        <div className="relative z-10">{children}</div>
-        
-        {/* Action Bar */}
-        <div className="flex gap-3 pl-[64px] pb-4 pt-2 cursor-pointer group opacity-60 hover:opacity-100 transition-opacity bg-slate-50 border-t border-slate-100" onClick={handleAddThread}>
-           <div className="text-slate-400 text-sm flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">+</span>
-              스레드 추가
-           </div>
-        </div>
-        <ThreadCopyBar />
-        <div className="flex justify-between items-center border-t border-slate-200 bg-white pt-2 px-4 pb-2">
-           <span className="text-xs text-slate-400">누구에게나 답글 허용</span>
-           {renderCharacterCount()}
-        </div>
-      </div>
-    );
-  }
-
-  // 4. X (TWITTER)
-  if (type === ContentType.X_TWITTER) {
-    return (
-      <div 
-        className="w-full max-w-[500px] mx-auto bg-slate-50 border border-slate-200 rounded-xl shadow-sm my-8 relative x-skin overflow-hidden"
-        // @ts-ignore
-        style={{ '--profile-initial': `"${initials}"` }}
-      >
-        <style>{`
-          .x-skin .ProseMirror { min-height: 80px; padding: 20px; outline: none; }
-          
-          /* The Tweet Card */
-          div[data-type="thread-item"] {
-             background: white;
-             padding: 16px;
-             border-radius: 12px;
-             border: 1px solid #E2E8F0;
-             margin-left: 56px;
-             font-size: 15px;
-             line-height: 1.5;
-             margin-bottom: 24px;
-             position: relative;
-          }
-
-          /* Avatar */
-          .x-skin .ProseMirror > div[data-type="thread-item"]::before {
-             content: "${initials}"; 
-             position: absolute; 
-             top: 0; 
-             left: -56px; 
-             width: 40px; height: 40px; 
-             border-radius: 50%; 
-             background: #E2E8F0; color: #475569; 
-             display: flex; align-items: center; justify-content: center; 
-             font-weight: 700; font-size: 16px; 
-          }
-
-          /* Connector Line */
-          .x-skin .ProseMirror > div[data-type="thread-item"]:not(:last-child)::after {
-             content: "";
-             position: absolute;
-             left: -37px; 
-             top: 45px; 
-             bottom: -30px; 
-             width: 2px;
-             background: #CBD5E1;
-             z-index: 0;
-          }
-
-          .x-skin .ProseMirror p.is-editor-empty:first-child::before { color: #536471; content: "무슨 일이 일어나고 있나요?"; float: left; height: 0; pointer-events: none; }
-        `}</style>
-        <div className="relative z-10">{children}</div>
-        <div className="flex items-center gap-3 pl-[76px] pb-4 pt-2 cursor-pointer group bg-slate-50 border-t border-slate-100" onClick={handleAddThread}>
-           <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors text-xl font-light">+</div>
-           <span className="text-blue-400 text-sm font-bold group-hover:text-blue-500">다른 게시물 추가하기</span>
-        </div>
-        <ThreadCopyBar />
-        <div className="border-t border-slate-200 bg-white flex justify-end pt-2 px-4 pb-2">{renderCharacterCount()}</div>
-      </div>
-    );
-  }
-
-  // DEFAULT
+  // DEFAULT (Blog, Memo, etc)
   return (
     <div className="w-full max-w-3xl mx-auto h-full bg-white px-8 md:px-12 py-10 shadow-sm border-x border-slate-100 min-h-screen">
        {children}
        {limit > 0 && <div className="mt-4 border-t border-slate-100">{renderCharacterCount()}</div>}
+    </div>
+  );
+};
+
+// --- NEW COMPONENT: THREAD DECK (X / Threads) ---
+interface ThreadDeckProps {
+  type: ContentType;
+  profileName?: string;
+  items: string[];
+  onItemsChange: (items: string[]) => void;
+}
+
+export const ThreadDeck: React.FC<ThreadDeckProps> = ({ type, profileName, items, onItemsChange }) => {
+  const initials = profileName ? profileName.charAt(0).toUpperCase() : 'M';
+  const limit = type === ContentType.X_TWITTER ? 280 : 500;
+  
+  // Track focused card to highlight border or show tools
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+  const handleUpdateItem = (index: number, value: string) => {
+    const newItems = [...items];
+    newItems[index] = value;
+    onItemsChange(newItems);
+  };
+
+  const handleAddItem = (index: number) => {
+    const newItems = [...items];
+    newItems.splice(index + 1, 0, ""); // Insert empty string after current
+    onItemsChange(newItems);
+  };
+
+  const handleRemoveItem = (index: number) => {
+    if (items.length <= 1) {
+       // Just clear it if it's the last one
+       onItemsChange([""]);
+       return;
+    }
+    const newItems = items.filter((_, i) => i !== index);
+    onItemsChange(newItems);
+  };
+
+  const handleCopyItem = (text: string, index: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
+  return (
+    <div className="w-full max-w-[500px] mx-auto py-8">
+       {items.map((content, index) => {
+          const isLast = index === items.length - 1;
+          const charCount = content.length;
+          const isOverLimit = charCount > limit;
+          
+          return (
+             <div key={index} className="relative flex gap-3 mb-2 group/card">
+                {/* Left Column: Avatar & Thread Line */}
+                <div className="flex flex-col items-center">
+                   <div className="w-10 h-10 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center font-bold text-sm text-slate-600 shrink-0 z-10">
+                      {initials}
+                   </div>
+                   {!isLast && (
+                      <div className="w-0.5 flex-1 bg-slate-200 my-2"></div>
+                   )}
+                </div>
+
+                {/* Right Column: Input Card */}
+                <div className="flex-1 pb-4">
+                   <div className="flex items-baseline justify-between mb-1">
+                      <span className="font-bold text-sm text-brand-black">{profileName || 'User'}</span>
+                      <div className="flex gap-2 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                         <button 
+                            onClick={() => handleCopyItem(content, index)}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded transition-colors ${copiedIndex === index ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500 hover:text-brand-black'}`}
+                         >
+                            {copiedIndex === index ? '복사됨' : '복사'}
+                         </button>
+                         <button 
+                            onClick={() => handleRemoveItem(index)}
+                            className="text-[10px] font-bold text-slate-300 hover:text-red-500 px-1"
+                            title="삭제"
+                         >
+                            ✕
+                         </button>
+                      </div>
+                   </div>
+                   
+                   <div className={`relative bg-white border rounded-xl shadow-sm transition-all ${focusedIndex === index ? 'border-brand-black ring-1 ring-brand-black' : 'border-slate-200'}`}>
+                      <textarea
+                         value={content}
+                         onChange={(e) => {
+                            handleUpdateItem(index, e.target.value);
+                            // Auto-resize
+                            e.target.style.height = 'auto';
+                            e.target.style.height = e.target.scrollHeight + 'px';
+                         }}
+                         onFocus={() => setFocusedIndex(index)}
+                         onBlur={() => setFocusedIndex(null)}
+                         placeholder={index === 0 ? "스레드 시작하기..." : "내용을 입력하세요..."}
+                         className="w-full bg-transparent p-3 text-sm leading-relaxed outline-none resize-none min-h-[80px] overflow-hidden"
+                         rows={3}
+                      />
+                      <div className={`px-3 py-2 text-[10px] font-mono text-right border-t border-slate-50 flex justify-between items-center ${isOverLimit ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
+                         <span>{index + 1} / {items.length}</span>
+                         <span>{charCount} / {limit}</span>
+                      </div>
+                   </div>
+
+                   {/* Add Button (Visual Cue) */}
+                   <div className="flex justify-center mt-2 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                      <button 
+                         onClick={() => handleAddItem(index)}
+                         className="text-xs text-brand-sage font-bold hover:bg-brand-sage/10 px-3 py-1 rounded-full transition-colors flex items-center gap-1"
+                      >
+                         <span>+</span> 답글 추가
+                      </button>
+                   </div>
+                </div>
+             </div>
+          );
+       })}
+       
+       {/* Global Add Button at bottom if list is empty or for convenience */}
+       {items.length === 0 && (
+          <button 
+             onClick={() => onItemsChange([""])}
+             className="w-full py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 font-bold hover:text-brand-sage hover:border-brand-sage transition-all"
+          >
+             + 새 스레드 시작하기
+          </button>
+       )}
     </div>
   );
 };

@@ -6,35 +6,18 @@ import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { editorStyles, markdownToHtml, getCleanTextFromHtml } from '../utils/editorUtils.ts';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { addHistoryToDB, triggerContentWebhook, fetchHistory, fetchHistoryItem, updateHistoryInDB } from '../services/databaseService.ts';
-import { generateContent } from '../services/geminiService.ts';
-import { EditorSkin } from './planner/PlannerSkins.tsx';
+import { getGenAI } from '../services/geminiService.ts'; // Import direct for custom schema call
+import { generateContent } from '../services/geminiService.ts'; // Keep for standard generation
+import { EditorSkin, ThreadDeck } from './planner/PlannerSkins.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { Type } from '@google/genai';
 
 // Tiptap Imports
-import { useEditor, EditorContent, Editor, Node, mergeAttributes } from '@tiptap/react';
+import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import LinkExtension from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
-
-// Define Custom ThreadItem Node
-const ThreadItem = Node.create({
-  name: 'threadItem',
-  group: 'block',
-  content: 'block+', // Can contain paragraphs, lists, images, etc.
-  defining: true,
-  draggable: false, // Let the skin handle drag if needed, or disable for now to simplify
-  
-  parseHTML() {
-    return [
-      { tag: 'div[data-type="thread-item"]' },
-    ]
-  },
-
-  renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'thread-item' }), 0]
-  },
-})
 
 interface OsmuPageProps {
   activeProfile: DigitalTwinProfile | null;
@@ -47,8 +30,8 @@ interface OsmuPageProps {
 const OSMU_TARGETS = [
   { id: ContentType.INSTAGRAM, label: '인스타그램', icon: '📸', desc: '사진과 어울리는 감성적인 글', limit: 2200 },
   { id: ContentType.LINKEDIN, label: '링크드인', icon: '💼', desc: '신뢰를 주는 커리어 인사이트', limit: 3000 },
-  { id: ContentType.X_TWITTER, label: 'X (트위터)', icon: '🧵', desc: '짧고 굵게 치고 빠지는 타래', limit: 280 },
-  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '친구에게 말하듯 편안한 독백', limit: 500 },
+  { id: ContentType.X_TWITTER, label: 'X (트위터)', icon: '🧵', desc: '280자 제한, 연결된 타래(Thread)', limit: 280 },
+  { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '500자 제한, 자연스러운 독백', limit: 500 },
   { id: ContentType.BLOG, label: '블로그', icon: '📝', desc: '검색에 잘 걸리는 짜임새 있는 글', limit: 0 },
   { id: ContentType.MEMO, label: '메모/요약', icon: '📝', desc: '핵심만 간결하게 정리', limit: 0 },
   { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬', desc: '구어체로 자연스러운 영상 대본', limit: 0 },
@@ -70,26 +53,26 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const { notify } = useNotification();
   const { incrementUsage } = useSubscription();
 
+  // Inputs
   const [sourceContent, setSourceContent] = useState('');
   const [targetType, setTargetType] = useState<ContentType>(ContentType.INSTAGRAM);
-  const [localIsGenerating, setLocalIsGenerating] = useState(false);
-  const [charCount, setCharCount] = useState(0);
   
-  // Track the ID of the currently generated/edited content to update it instead of creating duplicates
+  // Logic State
+  const [localIsGenerating, setLocalIsGenerating] = useState(false);
   const [currentResultId, setCurrentResultId] = useState<string | null>(null);
+  const [charCount, setCharCount] = useState(0);
+
+  // --- THREAD MODE STATE ---
+  // If targetType is Threads or X, we use this array instead of the single editor
+  const [threadItems, setThreadItems] = useState<string[]>([]);
 
   // History Picker State
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyItems, setHistoryItems] = useState<GeneratedContent[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
-  // Refs for Event Handling (Avoids stale closures)
-  const targetTypeRef = useRef(targetType);
+  // Refs
   const editorRef = useRef<Editor | null>(null);
-
-  useEffect(() => {
-    targetTypeRef.current = targetType;
-  }, [targetType]);
 
   // Load initial state
   useEffect(() => {
@@ -103,105 +86,37 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
   }, [location.state]);
 
-  // Reset Result ID when target type changes to ensure we create new content for new types
-  useEffect(() => {
-     setCurrentResultId(null);
-  }, [targetType]);
+  // Mode Detector
+  const isThreadMode = targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER;
 
   const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
-  // Helper to Calculate Length based on content type
-  const calculateLength = (editorInstance: any) => {
-    if (!editorInstance) return 0;
-    
-    // For Threads/Twitter, calculate the max length of a single thread block
-    if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
-       let maxBlockLength = 0;
-       editorInstance.state.doc.forEach((node: any) => {
-          if (node.type.name === 'threadItem') {
-             maxBlockLength = Math.max(maxBlockLength, node.textContent.length);
-          }
-       });
-       // If no thread items (fallback), use total length
-       return maxBlockLength || editorInstance.getText().length;
-    }
-    // For others, total length
-    return editorInstance.getText().length;
-  };
-
-  // Convert generic content to Thread Items (Group by HR or wrap all)
-  const formatAsThreads = (editorInstance: Editor) => {
-    if (!editorInstance) return;
-    
-    const json = editorInstance.getJSON();
-    const content = json.content || [];
-    const newContent: any[] = [];
-    let currentGroup: any[] = [];
-
-    // Helper to flush group
-    const flush = () => {
-      if (currentGroup.length > 0) {
-        newContent.push({ type: 'threadItem', content: [...currentGroup] });
-        currentGroup = [];
-      }
-    };
-
-    content.forEach((node: any) => {
-      if (node.type === 'horizontalRule') {
-        flush();
-      } else if (node.type === 'threadItem') {
-        // Already structured? Flatten it first or keep it?
-        // If we encounter nested structure, just keep it.
-        flush();
-        newContent.push(node);
-      } else {
-        currentGroup.push(node);
-      }
-    });
-    flush();
-
-    // If result is empty, add one empty thread item
-    if (newContent.length === 0) {
-      newContent.push({ type: 'threadItem', content: [{ type: 'paragraph' }] });
-    }
-
-    // Replace content only if it changed structure
-    // (A simple check: if we have threadItems now but didn't before, or count changed)
-    editorInstance.commands.setContent({ type: 'doc', content: newContent });
-  };
-
-  // Tiptap Editor
+  // Tiptap Editor (For Single Block Content like Instagram, Blog)
   const editor = useEditor({
     extensions: [
       StarterKit,
       ImageExtension.configure({ inline: true }),
       LinkExtension.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "변환된 글이 여기에 써져요..." }),
-      ThreadItem, // Custom Node
     ],
     editorProps: {
       attributes: {
-        class: 'prose max-w-none focus:outline-none min-h-[100px] text-sm leading-relaxed bg-transparent',
+        class: 'prose max-w-none focus:outline-none min-h-[300px] text-sm leading-relaxed bg-transparent',
       },
     },
     onUpdate: ({ editor }) => {
-      setCharCount(calculateLength(editor));
+      setCharCount(editor.getText().length);
     },
   });
 
-  // Sync editorRef and Handle char count update on type change
   useEffect(() => {
     if (editor) {
       editorRef.current = editor;
-      setCharCount(calculateLength(editor));
-      
-      // If switching TO Threads/X, auto-format existing content
-      if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
-         formatAsThreads(editor);
-      }
+      setCharCount(editor.getText().length);
     }
-  }, [editor, targetType]);
+  }, [editor]);
 
+  // History Handling
   const handleOpenHistory = async () => {
     setShowHistoryModal(true);
     if (user && historyItems.length === 0) {
@@ -234,6 +149,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
   };
 
+  // --- CORE GENERATION LOGIC ---
   const handleTransform = async () => {
     if (!activeProfile) {
         alert("페르소나를 먼저 선택해주세요.");
@@ -245,116 +161,123 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
     
     setLocalIsGenerating(true);
-    if (editor) editor.commands.setContent('');
+    setCurrentResultId(null); // Reset for new generation
 
     const sourceLength = sourceContent.length;
-    
-    let prompt = `
-      [ROLE]
-      You are an expert Social Media Editor acting as the user's Digital Twin.
-      
-      [PERSONA DNA]
-      Name: ${activeProfile.name}
-      Tone: ${activeProfile.tone.join(', ')}
-      
-      [TASK]
-      TRANSMUTE the [SOURCE CONTENT] into a ${targetType} format.
-    `;
 
-    // --- Thread Splitting Logic ---
-    if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
-        const charLimit = targetType === ContentType.X_TWITTER ? 280 : 500;
-        const estimatedThreads = Math.ceil(sourceLength / (charLimit * 0.8));
-        const finalThreadCount = Math.max(estimatedThreads, 1);
-
-        prompt += `
-        [CRITICAL: THREAD STRUCTURE]
-        - The source content length is ${sourceLength} characters.
-        - You MUST split the content into **${finalThreadCount} separate posts** (thread boxes).
-        - **Use '---' (Horizontal Rule) strictly as the delimiter between posts.**
-        - **Constraint**: Each post MUST be under ${charLimit} characters.
-        - **Flow**:
-          - Post 1: Hook & Core Idea.
-          - Middle Posts: Detailed breakdown / Story.
-          - Last Post: Conclusion & CTA.
-        - Do NOT number them (e.g. 1/5) unless it's the persona's style. Just use '---'.
-        `;
-    }
-
-    // Platform Specific Structural Constraints
-    switch (targetType) {
-        case ContentType.INSTAGRAM:
-            prompt += `
-            [TARGET: INSTAGRAM CAPTION]
-            - Structure: Hook -> Body (Bullet points) -> Emotional Conclusion -> Hashtags.
-            - No Markdown headers. Use Emojis.
-            `;
-            break;
-        case ContentType.LINKEDIN:
-            prompt += `
-            [TARGET: LINKEDIN POST]
-            - Structure: "Broetry" style. Short paragraphs. 
-            - Hook -> Insight -> Solution -> Call to Action.
-            `;
-            break;
-        case ContentType.BLOG:
-            prompt += `[TARGET: BLOG POST] Standard SEO structure (H2, H3).`;
-            break;
-        case ContentType.SHORT_FORM_SCRIPT:
-            prompt += `[TARGET: SHORT FORM SCRIPT] Split into [Visual] and (Audio). Fast paced.`;
-            break;
-        case ContentType.MEMO:
-            prompt += `[TARGET: MEMO] Concise bullet points. Professional tone.`;
-            break;
-    }
-
-    prompt += `
-    [SOURCE CONTENT]:
-    ${sourceContent}
-    `;
-
-    let contentAccumulator = "";
     try {
-        await generateContent(
-            activeProfile,
-            [], 
-            prompt,
-            targetType,
-            (chunk) => {
-                contentAccumulator += chunk;
-                if (editor && !editor.isDestroyed) {
-                   // We stream markdown with '---'
-                   // For Threads, we format at the end to avoid jitter, or basic MD update
-                   const html = markdownToHtml(contentAccumulator);
-                   editor.commands.setContent(html);
+        // --- A. THREAD / X MODE (Array Output) ---
+        if (isThreadMode) {
+            setThreadItems([]); // Clear previous
+            const charLimit = targetType === ContentType.X_TWITTER ? 280 : 500;
+            const estimatedThreads = Math.max(1, Math.ceil(sourceLength / (charLimit * 0.7))); // 70% fill rate for safety
+
+            const ai = getGenAI();
+            const prompt = `
+              [ROLE]
+              You are an expert Social Media Editor acting as the user's Digital Twin.
+              Persona Name: ${activeProfile.name}
+              Tone: ${activeProfile.tone.join(', ')}
+              
+              [TASK]
+              Transform the source content into a ${targetType === ContentType.X_TWITTER ? 'Twitter Thread' : 'Threads Thread'}.
+              
+              [CONSTRAINTS]
+              1. Split the content into approximately ${estimatedThreads} posts.
+              2. EACH post must be strictly under ${charLimit} characters.
+              3. The first post must have a strong hook.
+              4. The last post must be a conclusion or CTA.
+              5. Write in Korean (한국어).
+              6. Do not use numbering (1/5) in the text unless necessary for the story.
+              
+              [SOURCE CONTENT]
+              ${sourceContent}
+            `;
+
+            // Request Structured JSON Output
+            const response = await ai.models.generateContent({
+                model: 'gemini-2.5-flash',
+                contents: prompt,
+                config: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING }
+                    }
                 }
-            },
-            undefined, 
-            undefined, 
-            true 
-        );
-        
-        if (editor && !editor.isDestroyed) {
-            const html = markdownToHtml(contentAccumulator);
-            editor.commands.setContent(html);
-            
-            // Auto-format into cards for Threads/X
-            if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
-               formatAsThreads(editor);
+            });
+
+            const jsonResponse = JSON.parse(response.text || "[]");
+            if (Array.isArray(jsonResponse) && jsonResponse.length > 0) {
+                setThreadItems(jsonResponse);
+            } else {
+                // Fallback if empty
+                setThreadItems([response.text || "생성 실패"]);
             }
+
+        } else {
+            // --- B. STANDARD MODE (Single Editor) ---
+            if (editor) editor.commands.setContent('');
             
-            setCharCount(calculateLength(editor));
+            let prompt = `
+              [ROLE]
+              You are an expert Social Media Editor acting as the user's Digital Twin.
+              Persona: ${activeProfile.name} (${activeProfile.tone.join(', ')})
+              
+              [TASK]
+              Rewrite the source content into a ${currentConfig.label} format.
+              
+              [SOURCE CONTENT]
+              ${sourceContent}
+            `;
+
+            // Platform Specifics
+            if (targetType === ContentType.INSTAGRAM) {
+                prompt += `\nStructure: Hook -> Emotional Body -> Conclusion -> Hashtags. Use emojis.`;
+            } else if (targetType === ContentType.LINKEDIN) {
+                prompt += `\nStructure: Professional Hook -> Insight -> Solution -> CTA. Use line breaks.`;
+            }
+
+            let contentAccumulator = "";
+            await generateContent(
+                activeProfile,
+                [], 
+                prompt,
+                targetType,
+                (chunk) => {
+                    contentAccumulator += chunk;
+                    if (editor && !editor.isDestroyed) {
+                        const html = markdownToHtml(contentAccumulator);
+                        editor.commands.setContent(html);
+                    }
+                },
+                undefined, undefined, true 
+            );
+            
+            if (editor) {
+               const html = markdownToHtml(contentAccumulator);
+               editor.commands.setContent(html);
+            }
         }
-        
+
+        // SAVE TO HISTORY (Common)
         if (user) {
+            // For threads, we join with delimiter to save as single string in DB
+            const finalContent = isThreadMode 
+                ? JSON.stringify(threadItems) // Save as JSON string for structured retrieval later (or join with delimiter)
+                : editor?.getHTML() || "";
+            
+            // Actually for DB compatibility, let's use a delimiter for threads so it renders ok in legacy views
+            const dbContent = isThreadMode 
+               ? (isThreadMode && Array.isArray(threadItems) && threadItems.length > 0 ? threadItems.join('\n\n---\n\n') : (threadItems[0] || ""))
+               : finalContent;
+
             const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
-            // Save the structured HTML
-            const finalContent = editor?.getHTML() || markdownToHtml(contentAccumulator);
             const historyItem: GeneratedContent = {
                 id: newId,
                 originalTopic: `[OSMU] ${currentConfig.label} 변환`,
                 contentType: targetType,
-                content: finalContent,
+                content: dbContent,
                 createdAt: Date.now(),
                 profileId: activeProfile.id
             };
@@ -364,7 +287,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             setCurrentResultId(newId);
             if (onContentCreated) onContentCreated(historyItem);
         }
-        
+
     } catch (e) {
         console.error(e);
         alert("변환하는 중에 문제가 생겼어요.");
@@ -374,13 +297,18 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   };
 
   const handleManualSave = async () => {
-    if (!user || !editor) return;
-    const content = editor.getHTML();
-    // For threads, we need to check if there is text in any block
-    const plainText = editor.getText().trim();
-    if (!plainText) {
-       notify('warning', "저장할 내용이 없습니다.");
-       return;
+    if (!user) return;
+    
+    let contentToSave = "";
+    
+    if (isThreadMode) {
+        // Filter out empty strings
+        const validThreads = threadItems.filter(t => t.trim() !== "");
+        if (validThreads.length === 0) { notify('warning', "저장할 내용이 없습니다."); return; }
+        contentToSave = validThreads.join('\n\n---\n\n');
+    } else {
+        if (!editor || editor.isEmpty) { notify('warning', "저장할 내용이 없습니다."); return; }
+        contentToSave = editor.getHTML();
     }
 
     try {
@@ -389,7 +317,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
              id: currentResultId,
              originalTopic: `[OSMU] ${currentConfig.label} 변환`,
              contentType: targetType,
-             content: content,
+             content: contentToSave,
              createdAt: Date.now(),
              profileId: activeProfile?.id
           };
@@ -402,7 +330,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
              id: newId,
              originalTopic: `[OSMU] ${currentConfig.label} 직접 작성`,
              contentType: targetType,
-             content: content,
+             content: contentToSave,
              createdAt: Date.now(),
              profileId: activeProfile?.id
           };
@@ -418,12 +346,18 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   };
 
   const handleCopy = () => {
-    if (!editor) return;
-    const html = editor.getHTML();
-    const cleanText = getCleanTextFromHtml(html);
+    let textToCopy = "";
     
-    navigator.clipboard.writeText(cleanText).then(() => {
-        notify('success', '형식을 유지하여 복사했습니다.');
+    if (isThreadMode) {
+       textToCopy = threadItems.join('\n\n---\n\n');
+    } else {
+       if (!editor) return;
+       const html = editor.getHTML();
+       textToCopy = getCleanTextFromHtml(html);
+    }
+    
+    navigator.clipboard.writeText(textToCopy).then(() => {
+        notify('success', '전체 내용을 복사했습니다.');
     }).catch(() => {
         notify('error', '복사에 실패했습니다.');
     });
@@ -510,7 +444,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                             onClick={handleOpenHistory}
                             className="text-[10px] font-bold text-brand-sage hover:bg-brand-sage/10 px-2 py-1 rounded transition-colors flex items-center gap-1"
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             히스토리에서 불러오기
                           </button>
                         </div>
@@ -583,7 +517,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                                 className="text-xs font-bold text-brand-black bg-white px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center gap-1 shadow-sm"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                                복사하기
+                                전체 복사
                             </button>
                             <button 
                                 onClick={handleManualSave}
@@ -595,14 +529,23 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                         </div>
                     </div>
 
-                    <EditorSkin 
-                        type={targetType} 
-                        profileName={activeProfile?.name} 
-                        charCount={charCount} 
-                        editor={editor}
-                    >
-                        <EditorContent editor={editor} />
-                    </EditorSkin>
+                    {isThreadMode ? (
+                        <ThreadDeck
+                            type={targetType}
+                            profileName={activeProfile?.name}
+                            items={threadItems}
+                            onItemsChange={setThreadItems}
+                        />
+                    ) : (
+                        <EditorSkin 
+                            type={targetType} 
+                            profileName={activeProfile?.name} 
+                            charCount={charCount} 
+                            editor={editor}
+                        >
+                            <EditorContent editor={editor} />
+                        </EditorSkin>
+                    )}
                     
                     <div className="mt-6 text-center">
                         <p className="text-xs text-slate-400">
