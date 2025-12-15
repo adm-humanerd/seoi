@@ -170,13 +170,10 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         if (isThreadMode) {
             setThreadItems([]); // Clear previous
             
-            // Calculate Constraints
+            // Logic Change: Hard cap on thread count regardless of source length
+            // We want "Curated" threads, not "Splitted" threads.
             const charLimit = targetType === ContentType.X_TWITTER ? 280 : 500;
-            // Aim for 90% fill rate to prevent fragmentation
-            const idealPerPost = Math.floor(charLimit * 0.9); 
-            // Calculate minimum posts needed based on 90% fill
-            const estimatedThreads = Math.max(1, Math.ceil(sourceLength / idealPerPost));
-
+            
             const ai = getGenAI();
             const prompt = `
               [ROLE]
@@ -185,27 +182,20 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
               Tone: ${activeProfile.tone.join(', ')}
               
               [TASK]
-              Transform the source content into a ${targetType === ContentType.X_TWITTER ? 'Twitter Thread' : 'Threads Thread'}.
+              **CONDENSE and RESTRUCTURE** the source content into a high-impact ${targetType === ContentType.X_TWITTER ? 'Twitter Thread' : 'Threads Post Series'}.
               
-              [CRITICAL CONSTRAINTS - READ CAREFULLY]
-              1. **MAXIMIZE CONTENT PER POST**:
-                 - The platform limit is ${charLimit} characters per post.
-                 - **Aim to fill at least ${Math.floor(charLimit * 0.8)} characters per post.**
-                 - Do NOT create short, fragmented posts (e.g. 50-100 characters). 
-                 - Merge related sentences and paragraphs into a single post block.
-              
-              2. **ESTIMATED COUNT**:
-                 - Based on the source length, aim for approximately **${estimatedThreads} posts**.
-                 - Ideally, keep it between ${Math.max(1, estimatedThreads - 1)} and ${estimatedThreads + 1} posts.
-              
-              3. **STRUCTURE**:
-                 - Post 1: Strong Hook & Intro.
-                 - Middle Posts: Dense body content (merge paragraphs).
-                 - Last Post: Conclusion / CTA.
-              
-              4. **FORMAT**:
+              [CRITICAL RULES FOR OSMU]
+              1. **DO NOT copy the whole text.** The source is too long. You must act as an editor.
+              2. **EXTRACT only the key insights**, stories, or value points. Discard repetitive or minor details.
+              3. **Create a thread of 3 to 8 posts maximum.** Even if the source is long, do not exceed 10 posts.
+              4. **Structure:**
+                 - Post 1: Killer Hook (Attention Grabber).
+                 - Middle Posts: Core value / Story arc (Concise).
+                 - Last Post: Conclusion / Call to Action.
+              5. **Constraints:**
                  - Write in Korean (한국어).
-                 - Do NOT number the posts (e.g., 1/5) in the text.
+                 - Each post MUST be under ${charLimit} characters.
+                 - Do not number the posts (e.g., 1/5) in the text.
                  - Return a JSON Array of strings.
               
               [SOURCE CONTENT]
