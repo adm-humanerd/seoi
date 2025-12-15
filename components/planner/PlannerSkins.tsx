@@ -191,28 +191,90 @@ export const EditorSkin: React.FC<EditorSkinProps> = ({ type, children, profileN
   if (type === ContentType.THREADS) {
     return (
       <div 
-        className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm my-8 relative threads-skin overflow-hidden"
+        className="w-full max-w-[500px] mx-auto bg-slate-50 border border-slate-200 rounded-xl shadow-sm my-8 relative threads-skin overflow-hidden"
         // @ts-ignore
         style={{ '--profile-initial': `"${initials}"` }}
       >
+        {/* Updated CSS for Thread Boxes */}
         <style>{`
-          .threads-skin .ProseMirror { min-height: 100px; padding: 16px; padding-left: 64px; position: relative; }
-          .threads-skin .ProseMirror::before { content: "${initials}"; position: absolute; top: 16px; left: 16px; width: 36px; height: 36px; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; z-index: 10; }
-          .threads-skin .ProseMirror::after { content: ""; position: absolute; top: 56px; left: 33px; width: 2px; bottom: 30px; background: #E5E7EB; z-index: 0; }
+          .threads-skin .ProseMirror { min-height: 100px; padding: 20px; outline: none; }
+          
+          /* Main Thread Container Line (Invisible scaffolding, visual is on elements) */
+          .threads-skin .ProseMirror > * { position: relative; z-index: 10; }
+
+          /* First Item - Avatar */
+          .threads-skin .ProseMirror::before { content: "${initials}"; position: absolute; top: 24px; left: 20px; width: 36px; height: 36px; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; z-index: 20; }
+          
+          /* Connecting Line for First Item */
+          .threads-skin .ProseMirror::after { content: ""; position: absolute; top: 64px; left: 37px; width: 2px; height: 30px; background: #E5E7EB; z-index: 0; }
+
+          /* Paragraphs look like cards if they are not inside hr blocks? Tiptap structure is flat. 
+             We style paragraphs to look clean on the gray bg 
+          */
+          .threads-skin .ProseMirror > p, .threads-skin .ProseMirror > ul, .threads-skin .ProseMirror > ol, .threads-skin .ProseMirror > blockquote {
+             background: white;
+             padding: 12px 16px;
+             border-radius: 12px;
+             border: 1px solid #E5E7EB;
+             margin-bottom: 0;
+             margin-left: 48px; /* Space for avatar line */
+             box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+          }
+          
+          .threads-skin .ProseMirror > *:not(:last-child) {
+             margin-bottom: 12px;
+          }
+
           .threads-skin .ProseMirror p.is-editor-empty:first-child::before { color: #9CA3AF; content: "스레드 시작하기..."; float: left; height: 0; pointer-events: none; }
-          .threads-skin .ProseMirror hr { border: none; margin: 24px 0 24px -48px; width: calc(100% + 48px); height: 60px; position: relative; background: transparent; display: block; }
-          .threads-skin .ProseMirror hr::before { content: var(--profile-initial); position: absolute; top: 12px; left: 0; width: 36px; height: 36px; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; z-index: 10; box-shadow: 0 0 0 4px white; }
-          .threads-skin .ProseMirror hr::after { content: ""; position: absolute; top: -24px; left: 17px; width: 2px; height: 36px; background: #E5E7EB; z-index: 0; }
+
+          /* HR acts as the "Next Thread" separator */
+          .threads-skin .ProseMirror hr { 
+             border: none; 
+             margin: 20px 0; 
+             height: 40px; 
+             position: relative; 
+             background: transparent; 
+             display: block; 
+          }
+          
+          /* Next Avatar on HR */
+          .threads-skin .ProseMirror hr::before { 
+             content: var(--profile-initial); 
+             position: absolute; 
+             top: 50%; transform: translateY(-50%);
+             left: 0; 
+             width: 36px; height: 36px; 
+             border-radius: 50%; 
+             background: #000; color: #fff; 
+             display: flex; align-items: center; justify-content: center; 
+             font-weight: 700; font-size: 14px; 
+             z-index: 10; 
+             box-shadow: 0 0 0 4px #f8fafc; /* Match bg to hide line behind */
+          }
+          
+          /* Connector Line spanning through HR gap */
+          .threads-skin .ProseMirror hr::after { 
+             content: ""; 
+             position: absolute; 
+             top: -20px; /* Connect to prev */
+             bottom: -20px; /* Connect to next */
+             left: 17px; 
+             width: 2px; 
+             background: #E5E7EB; 
+             z-index: 0; 
+          }
         `}</style>
         <div className="relative z-10">{children}</div>
-        <div className="flex gap-3 pl-[64px] pb-4 cursor-pointer group opacity-60 hover:opacity-100 transition-opacity" onClick={handleAddThread}>
+        
+        {/* Action Bar */}
+        <div className="flex gap-3 pl-[64px] pb-4 pt-2 cursor-pointer group opacity-60 hover:opacity-100 transition-opacity bg-slate-50 border-t border-slate-100" onClick={handleAddThread}>
            <div className="text-slate-400 text-sm flex items-center gap-2">
               <span className="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-[10px]">+</span>
-              스레드에 추가
+              스레드 추가 (구분선)
            </div>
         </div>
         <ThreadCopyBar />
-        <div className="flex justify-between items-center border-t border-slate-100 pt-2 px-4 pb-2">
+        <div className="flex justify-between items-center border-t border-slate-200 bg-white pt-2 px-4 pb-2">
            <span className="text-xs text-slate-400">누구에게나 답글 허용</span>
            {renderCharacterCount()}
         </div>
@@ -224,26 +286,69 @@ export const EditorSkin: React.FC<EditorSkinProps> = ({ type, children, profileN
   if (type === ContentType.X_TWITTER) {
     return (
       <div 
-        className="w-full max-w-[500px] mx-auto bg-white border border-slate-200 rounded-xl shadow-sm my-8 relative x-skin overflow-hidden"
+        className="w-full max-w-[500px] mx-auto bg-slate-50 border border-slate-200 rounded-xl shadow-sm my-8 relative x-skin overflow-hidden"
         // @ts-ignore
         style={{ '--profile-initial': `"${initials}"` }}
       >
         <style>{`
-          .x-skin .ProseMirror { min-height: 80px; padding: 16px; padding-left: 68px; position: relative; font-size: 1.1rem; }
-          .x-skin .ProseMirror::before { content: "${initials}"; position: absolute; top: 16px; left: 16px; width: 40px; height: 40px; border-radius: 50%; background: #E2E8F0; color: #475569; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; z-index: 10; }
-          .x-skin .ProseMirror::after { content: ""; position: absolute; top: 60px; left: 35px; width: 2px; bottom: 30px; background: #CBD5E1; z-index: 0; }
+          .x-skin .ProseMirror { min-height: 80px; padding: 20px; outline: none; }
+          .x-skin .ProseMirror::before { content: "${initials}"; position: absolute; top: 24px; left: 20px; width: 40px; height: 40px; border-radius: 50%; background: #E2E8F0; color: #475569; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; z-index: 10; }
+          .x-skin .ProseMirror::after { content: ""; position: absolute; top: 68px; left: 39px; width: 2px; height: 20px; background: #CBD5E1; z-index: 0; }
+          
+          /* Card Style for Tweet Content */
+          .x-skin .ProseMirror > p, .x-skin .ProseMirror > ul, .x-skin .ProseMirror > blockquote {
+             background: white;
+             padding: 12px;
+             border-radius: 12px;
+             border: 1px solid #E2E8F0;
+             margin-left: 56px;
+             font-size: 15px;
+             line-height: 1.5;
+             margin-bottom: 0;
+          }
+          .x-skin .ProseMirror > *:not(:last-child) { margin-bottom: 12px; }
+
           .x-skin .ProseMirror p.is-editor-empty:first-child::before { color: #536471; content: "무슨 일이 일어나고 있나요?"; float: left; height: 0; pointer-events: none; }
-          .x-skin .ProseMirror hr { border: none; margin: 20px 0 20px -52px; width: calc(100% + 52px); height: 70px; position: relative; background: transparent; display: block; }
-          .x-skin .ProseMirror hr::before { content: var(--profile-initial); position: absolute; top: 14px; left: 0; width: 40px; height: 40px; border-radius: 50%; background: #E2E8F0; color: #475569; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; z-index: 10; box-shadow: 0 0 0 4px white; }
-          .x-skin .ProseMirror hr::after { content: ""; position: absolute; top: -20px; left: 19px; width: 2px; height: 34px; background: #CBD5E1; z-index: 0; }
+          
+          /* HR as Thread Splitter */
+          .x-skin .ProseMirror hr { 
+             border: none; 
+             margin: 20px 0; 
+             height: 50px; 
+             position: relative; 
+             background: transparent; 
+             display: block; 
+          }
+          .x-skin .ProseMirror hr::before { 
+             content: var(--profile-initial); 
+             position: absolute; 
+             top: 50%; transform: translateY(-50%);
+             left: 0; 
+             width: 40px; height: 40px; 
+             border-radius: 50%; 
+             background: #E2E8F0; color: #475569; 
+             display: flex; align-items: center; justify-content: center; 
+             font-weight: 700; font-size: 16px; 
+             z-index: 10; 
+             box-shadow: 0 0 0 4px #f8fafc;
+          }
+          .x-skin .ProseMirror hr::after { 
+             content: ""; 
+             position: absolute; 
+             top: -20px; bottom: -20px; 
+             left: 19px; 
+             width: 2px; 
+             background: #CBD5E1; 
+             z-index: 0; 
+          }
         `}</style>
         <div className="relative z-10">{children}</div>
-        <div className="flex items-center gap-3 pl-[68px] pb-4 cursor-pointer group" onClick={handleAddThread}>
+        <div className="flex items-center gap-3 pl-[76px] pb-4 pt-2 cursor-pointer group bg-slate-50 border-t border-slate-100" onClick={handleAddThread}>
            <div className="w-8 h-8 rounded-full bg-blue-400 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-500 transition-colors text-xl font-light">+</div>
            <span className="text-blue-400 text-sm font-bold group-hover:text-blue-500">다른 게시물 추가하기</span>
         </div>
         <ThreadCopyBar />
-        <div className="border-t border-slate-100 flex justify-end pt-2 px-4 pb-2">{renderCharacterCount()}</div>
+        <div className="border-t border-slate-200 bg-white flex justify-end pt-2 px-4 pb-2">{renderCharacterCount()}</div>
       </div>
     );
   }

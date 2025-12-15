@@ -79,7 +79,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         setSourceContent(location.state.sourceContent);
       }
       if (location.state.targetType) {
-        // Fix: Use the passed target type directly instead of swapping logic
         setTargetType(location.state.targetType);
       }
     }
@@ -93,7 +92,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   const currentConfig = useMemo(() => OSMU_TARGETS.find(t => t.id === targetType) || OSMU_TARGETS[0], [targetType]);
 
   // Helper to Calculate Length based on content type
-  // Defined outside hook to be used in onUpdate (Note: stale closure in onUpdate is handled by useEffect below)
   const calculateLength = (editorInstance: any) => {
     if (!editorInstance) return 0;
     
@@ -201,7 +199,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     try {
       const item = await fetchHistoryItem(id);
       if (item && item.content) {
-        // Strip HTML to Plain Text for source input
         const plainText = getCleanTextFromHtml(item.content);
         setSourceContent(plainText);
         setShowHistoryModal(false);
@@ -225,10 +222,9 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
     
     setLocalIsGenerating(true);
-    if (editor) editor.commands.setContent(''); // Clear previous content
+    if (editor) editor.commands.setContent('');
 
-    // --- Structural Compression Logic ---
-    const isLongContent = sourceContent.length > 600;
+    const sourceLength = sourceContent.length;
     
     let prompt = `
       [ROLE]
@@ -237,110 +233,61 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       [PERSONA DNA]
       Name: ${activeProfile.name}
       Tone: ${activeProfile.tone.join(', ')}
-      Keywords: ${activeProfile.keywords.join(', ')}
       
       [TASK]
       TRANSMUTE the [SOURCE CONTENT] into a ${targetType} format.
-      
-      [STRICT FORMATTING RULES - DO NOT IGNORE]
     `;
 
-    // 1. Volume Control (Extraction & Compression)
-    if (isLongContent) {
+    // --- Thread Splitting Logic ---
+    if (targetType === ContentType.THREADS || targetType === ContentType.X_TWITTER) {
+        const charLimit = targetType === ContentType.X_TWITTER ? 280 : 500;
+        // Calculate estimated threads needed (conservative estimate)
+        const estimatedThreads = Math.ceil(sourceLength / (charLimit * 0.8));
+        const finalThreadCount = Math.max(estimatedThreads, 1);
+
         prompt += `
-        [CRITICAL: LONG CONTENT ADAPTATION]
-        The Source Content is LONG. Do NOT just summarize the first paragraph.
-        1. **READ FULLY**: Understand the entire narrative arc (Beginning -> Middle -> End).
-        2. **EXTRACT CORE**: Identify the central insight and the specific conclusion/ending.
-        3. **PRESERVE ENDING**: The transformed content MUST include the final conclusion or lesson from the source.
+        [CRITICAL: THREAD STRUCTURE]
+        - The source content length is ${sourceLength} characters.
+        - You MUST split the content into **${finalThreadCount} separate posts** (thread boxes).
+        - **Use '---' (Horizontal Rule) strictly as the delimiter between posts.**
+        - **Constraint**: Each post MUST be under ${charLimit} characters.
+        - **Flow**:
+          - Post 1: Hook & Core Idea.
+          - Middle Posts: Detailed breakdown / Story.
+          - Last Post: Conclusion & CTA.
+        - Do NOT number them (e.g. 1/5) unless it's the persona's style. Just use '---'.
         `;
     }
 
-    // 2. Platform Specific Structural Constraints
+    // Platform Specific Structural Constraints
     switch (targetType) {
         case ContentType.INSTAGRAM:
             prompt += `
             [TARGET: INSTAGRAM CAPTION]
-            - **Constraint**: NO Markdown Headers (#, ##). Pure text with line breaks.
-            - **Structure**: 
-              1. HOOK (1 line, provocative question or statement)
-              2. LINE BREAK
-              3. BODY (Bullet points with Emojis like 📌, ✨, ✅)
-              4. LINE BREAK
-              5. CONCLUSION (Emotional/Sentimental)
-              6. HASHTAGS (Block of 15 relevant tags)
-            `;
-            break;
-        case ContentType.THREADS:
-            prompt += `
-            [TARGET: THREADS APP POST]
-            - **CRITICAL**: Use '---' (Horizontal Rule) to split content into multiple posts (Thread Boxes).
-            - **Structure**:
-              - Box 1: The Hook + Context (Why this matters).
-              - Box 2~N: The Core Arguments (Split logically).
-              - Last Box: The strong Conclusion/Takeaway.
-            - **Constraint**: Each box must be under 500 characters.
-            - **Constraint**: Do NOT add numbering like '(1/3)'. Just use '---'.
-            - **Tone**: Conversational, "Let me tell you a story" vibe.
-            `;
-            break;
-        case ContentType.X_TWITTER:
-            prompt += `
-            [TARGET: TWITTER/X THREAD]
-            - **CRITICAL**: Use '---' (Horizontal Rule) to split content into multiple posts.
-            - **Constraint**: Each post MUST be strictly under 280 characters.
-            - **Structure**:
-              - Post 1: Viral Hook.
-              - Middle Posts: Value bombs (1 idea per post).
-              - Last Post: Summary + CTA.
+            - Structure: Hook -> Body (Bullet points) -> Emotional Conclusion -> Hashtags.
+            - No Markdown headers. Use Emojis.
             `;
             break;
         case ContentType.LINKEDIN:
             prompt += `
             [TARGET: LINKEDIN POST]
-            - **Constraint**: NO Markdown Headers (#, ##). Use spacing or CAPITALIZATION for sections.
-            - **Structure**: "Broetry" style. One or two sentences per paragraph maximum.
-            - **Flow**: Hook (Problem) -> The Turn (Insight) -> The Solution (3 points) -> Call to Action.
-            - **Tone**: Professional Leader, Insightful, yet Authentic/Vulnerable.
-            - **Constraint**: Do not use hashtags in the middle of text. Only 3-5 at the end.
+            - Structure: "Broetry" style. Short paragraphs. 
+            - Hook -> Insight -> Solution -> Call to Action.
             `;
             break;
         case ContentType.BLOG:
-            prompt += `
-            [TARGET: BLOG POST]
-            - **Structure**: Standard SEO structure (H2, H3).
-            - **Detail**: Expand on the extracted points. Add examples.
-            - **Tone**: Informative and Structured.
-            `;
+            prompt += `[TARGET: BLOG POST] Standard SEO structure (H2, H3).`;
             break;
         case ContentType.SHORT_FORM_SCRIPT:
-            prompt += `
-            [TARGET: SHORT FORM SCRIPT (Reels/Shorts)]
-            - **Structure**: Split into [Scene] and (Narration).
-            - **0-3s**: Visual Hook (Stop scrolling).
-            - **3-15s**: The Core Problem/Question.
-            - **15-45s**: Fast-paced explanation/Solution.
-            - **45-60s**: Call to Action.
-            `;
+            prompt += `[TARGET: SHORT FORM SCRIPT] Split into [Visual] and (Audio). Fast paced.`;
             break;
         case ContentType.MEMO:
-            prompt += `
-            [TARGET: MEMO]
-            - **Structure**: Concise bullet points.
-            - **Focus**: Extract key facts and action items.
-            - **Tone**: Neutral, professional, direct.
-            `;
+            prompt += `[TARGET: MEMO] Concise bullet points. Professional tone.`;
             break;
-        default:
-             prompt += `
-             [TARGET: ${targetType}]
-             - Adapt the structure strictly to the norms of this platform.
-             - Maintain the user's voice and quirks.
-             `;
     }
 
     prompt += `
-    [SOURCE CONTENT (To be Transmuted)]:
+    [SOURCE CONTENT]:
     ${sourceContent}
     `;
 
@@ -354,19 +301,17 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             (chunk) => {
                 contentAccumulator += chunk;
                 if (editor && !editor.isDestroyed) {
-                   // Simple progressive update
                    if (contentAccumulator.length % 20 === 0 || chunk.includes('\n')) {
                       const html = markdownToHtml(contentAccumulator);
                       editor.commands.setContent(html);
                    }
                 }
             },
-            undefined, // specificSourceIds
-            undefined, // experienceContext
-            true       // isRawInstruction: ENABLED
+            undefined, 
+            undefined, 
+            true 
         );
         
-        // Final Polish & State Update
         if (editor && !editor.isDestroyed) {
             const html = markdownToHtml(contentAccumulator);
             editor.commands.setContent(html);
@@ -386,10 +331,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             await addHistoryToDB(user.id, historyItem);
             incrementUsage();
             triggerContentWebhook(user.id, historyItem);
-            
-            // Set ID so subsequent saves update this item
             setCurrentResultId(newId);
-            
             if (onContentCreated) onContentCreated(historyItem);
         }
         
@@ -403,11 +345,8 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   const handleManualSave = async () => {
     if (!user || !editor) return;
-    
-    // Safety check: is there actual content?
     const content = editor.getHTML();
     const plainText = editor.getText().trim();
-    
     if (!plainText) {
        notify('warning', "저장할 내용이 없습니다.");
        return;
@@ -415,20 +354,18 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
     try {
        if (currentResultId) {
-          // Update existing item generated in this session
           const updatedItem: GeneratedContent = {
              id: currentResultId,
              originalTopic: `[OSMU] ${currentConfig.label} 변환`,
              contentType: targetType,
              content: content,
-             createdAt: Date.now(), // Update timestamp? Optional.
+             createdAt: Date.now(),
              profileId: activeProfile?.id
           };
           await updateHistoryInDB(user.id, updatedItem);
           await triggerContentWebhook(user.id, updatedItem, 'post.updated');
           notify('success', '내용이 저장되었습니다.');
        } else {
-          // New Manual Entry (User didn't generate, just typed)
           const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
           const newItem: GeneratedContent = {
              id: newId,
@@ -449,7 +386,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
     }
   };
 
-  // Improved Copy Logic
   const handleCopy = () => {
     if (!editor) return;
     const html = editor.getHTML();
@@ -531,10 +467,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         <div className="flex-1 overflow-hidden flex flex-col lg:flex-row">
             {/* LEFT: Source & Config */}
             <div className="w-full lg:w-1/3 bg-white border-r border-slate-200 flex flex-col">
-                
-                {/* Scrollable Content Area */}
                 <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
-                    
                     {/* Step 1: Source */}
                     <div className="space-y-3">
                         <div className="flex justify-between items-center">
@@ -546,7 +479,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                             onClick={handleOpenHistory}
                             className="text-[10px] font-bold text-brand-sage hover:bg-brand-sage/10 px-2 py-1 rounded transition-colors flex items-center gap-1"
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             히스토리에서 불러오기
                           </button>
                         </div>
@@ -556,6 +489,9 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                             placeholder="여기에 변환할 글을 입력하거나 붙여넣으세요."
                             className="w-full h-48 p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-sage focus:bg-white transition-all resize-none"
                         />
+                        <div className="text-right text-xs text-slate-400">
+                           {sourceContent.length}자
+                        </div>
                     </div>
 
                     {/* Step 2: Target Platform */}
@@ -628,7 +564,6 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                         </div>
                     </div>
 
-                    {/* Replaced local wrapper with stable external component */}
                     <EditorSkin 
                         type={targetType} 
                         profileName={activeProfile?.name} 
