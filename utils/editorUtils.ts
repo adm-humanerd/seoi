@@ -19,25 +19,31 @@ export const editorStyles = `
   .ProseMirror pre { background: #2d3748; color: #fff; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 1.5rem 0; }
   .ProseMirror code { background: #edf2f7; color: #c53030; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.9em; font-family: monospace; }
   
-  /* Recap Box Styling */
+  /* Recap Box Styling - High Contrast */
   .recap-box {
-    background-color: #F0FDF4; /* Green-50 */
-    border: 1px solid #BBF7D0; /* Green-200 */
-    border-radius: 0.75rem;
-    padding: 1.5rem;
-    margin: 2rem 0;
+    background-color: #F8FAFC !important; /* Slate-50 */
+    border: 1px solid #E2E8F0 !important; /* Slate-200 */
+    border-radius: 0.75rem !important;
+    padding: 1.5rem !important;
+    margin: 2rem 0 !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
   }
   .recap-box h3 {
     margin-top: 0 !important;
-    color: #166534 !important; /* Green-800 */
-    font-size: 1.1rem !important;
+    color: #334155 !important; /* Slate-700 */
+    font-size: 1.125rem !important;
+    font-weight: 700 !important;
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
   .recap-box ul {
     margin-bottom: 0 !important;
-    color: #14532d; /* Green-900 */
+    color: #475569 !important; /* Slate-600 */
+    padding-left: 1.25rem !important;
+  }
+  .recap-box li {
+    margin-bottom: 0.35rem !important;
   }
   
   /* Placeholder Styling */

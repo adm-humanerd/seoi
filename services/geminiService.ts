@@ -150,7 +150,7 @@ export const analyzeStyle = async (sources: SourceMaterial[], tier: PlanTier): P
         level2_style: { tone: { attitude: "", engagement: "" }, diction: { complexity: "", preferredSemantics: [] }, rhythm: "" },
         level3_structure: { logic: "", narrative: "", persuasion: [] },
         level4_context: { situationalAdaptability: "", audienceDesign: "" },
-        level5_variance: { sentenceBreathing: "", endingHabits: [], startPatterns: "", humanQuirks: [] },
+        level5_variance: { sentenceBreathing: "", endingHabits: ["~요", "~다", etc], startPatterns: "", humanQuirks: ["uses parenthesis", "starts with question", etc] },
         traits: { 
             analytical_emotional: number (0=Pure Logic, 100=Pure Emotion), 
             casual_formal: number (0=Slang/Casual, 100=Academic/Formal), 
@@ -158,7 +158,10 @@ export const analyzeStyle = async (sources: SourceMaterial[], tier: PlanTier): P
         }
       }
       
-    IMPORTANT: The 'traits' scores must be precise quantitative assessments based on the text analysis, NOT random values. Use the full 0-100 scale.
+    IMPORTANT: 
+    1. 'level5_variance.endingHabits' MUST extract the specific sentence endings the user uses (e.g. "합니다", "해요", "한다", "거야").
+    2. 'level5_variance.humanQuirks' MUST capture unique formatting or punctuation habits (e.g. "frequent ellipses...", "using (parenthesis) for thoughts").
+    3. The 'traits' scores must be precise quantitative assessments.
   `;
 
   const response = await ai.models.generateContent({
@@ -178,6 +181,26 @@ export const analyzeStyle = async (sources: SourceMaterial[], tier: PlanTier): P
     console.error("JSON parsing or sanitization failed", e);
     throw new Error("Analysis failed to produce valid JSON");
   }
+};
+
+// --- HELPER: Construct Strong Style Prompt ---
+const constructStylePrompt = (profile: DigitalTwinProfile): string => {
+  const quirks = profile.deepAnalysis?.level5_variance?.humanQuirks || [];
+  const endings = profile.deepAnalysis?.level5_variance?.endingHabits || [];
+  const tone = profile.tone || [];
+  
+  return `
+    [CRITICAL STYLE INSTRUCTIONS]
+    You are acting as a Digital Twin. You MUST copy the user's writing style exactly.
+    
+    1. **Sentence Endings (어미):** You MUST use these endings: ${endings.join(', ') || "Natural Korean endings"}. 
+       - If the user mixes polite(존댓말) and casual(반말), mimic that mix.
+    2. **Tone:** ${tone.join(', ')}.
+    3. **Quirks & Habits:** Implement these specific habits: ${quirks.join(', ') || "None"}.
+    4. **Breathing:** ${profile.deepAnalysis?.level5_variance?.sentenceBreathing || "Natural flow"}.
+    
+    DO NOT write like a generic AI. Write like THIS person.
+  `;
 };
 
 // --- 3. Content Generation ---
@@ -209,11 +232,7 @@ export const generateContent = async (
   if (isRawInstruction) {
     prompt = topic; // In OSMU, topic contains the full prompt
   } else {
-    // Safe access for deep properties
-    const humanQuirks = profile.deepAnalysis?.level5_variance?.humanQuirks || [];
-    const endingHabits = profile.deepAnalysis?.level5_variance?.endingHabits || [];
-    const quirksStr = Array.isArray(humanQuirks) ? humanQuirks.join(', ') : '';
-    const endingsStr = Array.isArray(endingHabits) ? endingHabits.join(', ') : '';
+    const styleInstructions = constructStylePrompt(profile);
 
     prompt = `
       Topic: ${topic}
@@ -224,18 +243,12 @@ export const generateContent = async (
       
       Task: Write a piece of content about the topic, strictly adhering to the persona's style.
       
-      Persona Analysis:
-      - Tone: ${Array.isArray(profile.tone) ? profile.tone.join(', ') : ''}
-      - Keywords: ${Array.isArray(profile.keywords) ? profile.keywords.join(', ') : ''}
-      - Habits: ${quirksStr}
-      - Ending Habits: ${endingsStr}
+      ${styleInstructions}
       
       Constraints:
       1. Write strictly in Korean (한국어).
-      2. Mimic the sentence breathing and rhythm of the persona.
-      3. Use the specific ending habits (e.g. ~다, ~요) defined in the analysis.
-      4. If 'Experience/Episode' is provided, start with it as a hook.
-      5. **DO NOT** cite sources or include references like '(소스 참조: ...)' or '(Source: ...)'. Internalize the information and write it as your own knowledge.
+      2. If 'Experience/Episode' is provided, start with it as a hook.
+      3. **DO NOT** cite sources or include references like '(소스 참조: ...)' or '(Source: ...)'. Internalize the information and write it as your own knowledge.
     `;
   }
 
@@ -332,6 +345,7 @@ export const generateBlogSection = async (
   const ai = getGenAI();
   
   const sourceText = sources.map(s => s.content.substring(0, 1000)).join('\n\n');
+  const styleInstructions = constructStylePrompt(profile);
   
   const prompt = `
     Write the blog section: "${item.title}"
@@ -347,14 +361,13 @@ export const generateBlogSection = async (
     
     User Experience (Inject ONLY if relevant to this section): ${experience || ''}
     
-    Persona: ${profile.analysisRaw}
+    ${styleInstructions}
     
     Instructions:
     - This is one part of a larger article. 
     - **DO NOT write a general introduction or conclusion to the whole article.** Focus ONLY on the content for this specific section title.
     - Start directly with the section's content.
     - Write strictly in Korean (한국어). Absolutely NO English paragraphs unless explaining a term.
-    - Write in the persona's exact style/tone.
     - Do NOT output the section title again. Just the body text.
     - Use Markdown formatting.
     - **Do NOT** include citations, references, or text like '(Source: ...)' or '(소스 참조: ...)'.

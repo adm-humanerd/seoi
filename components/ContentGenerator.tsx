@@ -469,11 +469,13 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
       
       finalHtml += markdownToHtml(completedContent);
       
-      // Add Recap Block (New Feature) - USING NEW CLASS 'recap-box'
+      // Add Recap Block (New Feature) - USING INLINE STYLE FOR SAFETY
       if (meta.recap && meta.recap.length > 0) {
-         finalHtml += `<div class="recap-box">
-            <h3 class="text-lg font-bold mb-4 flex items-center gap-2">💡 핵심 요약 (Recap)</h3>
-            <ul class="list-disc pl-5 space-y-2">
+         finalHtml += `<div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 24px; margin: 32px 0;">
+            <h3 style="margin-top: 0; color: #334155; font-size: 1.125rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                💡 핵심 요약 (Recap)
+            </h3>
+            <ul style="margin-bottom: 0; padding-left: 20px; color: #475569;">
                ${meta.recap.map(r => `<li>${r}</li>`).join('')}
             </ul>
          </div><hr/>`;
