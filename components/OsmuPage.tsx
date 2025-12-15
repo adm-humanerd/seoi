@@ -25,6 +25,7 @@ interface OsmuPageProps {
   onGenerate: (topic: string, type: ContentType, specificSourceIds?: string[]) => Promise<boolean>;
   isGenerating: boolean;
   onContentCreated?: (item: GeneratedContent) => void;
+  isMobile?: boolean;
 }
 
 const OSMU_TARGETS = [
@@ -45,7 +46,8 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
   activeProfile, 
   onGenerate, 
   isGenerating,
-  onContentCreated
+  onContentCreated,
+  isMobile = false
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -543,6 +545,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                             profileName={activeProfile?.name}
                             items={threadItems}
                             onItemsChange={setThreadItems}
+                            isMobile={isMobile}
                         />
                     ) : (
                         <EditorSkin 

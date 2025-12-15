@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { SourceMaterial, DigitalTwinProfile, GeneratedContent, ContentType, SurveyType } from './types.ts';
@@ -652,6 +651,7 @@ function AppContent() {
                     onUpdateContent={handleUpdateContent}
                     onDeleteContent={handleDeleteContent}
                     onLearnStyle={handleLearnStyle}
+                    isMobile={isMobile}
                  /> : <Navigate to="/login" />
               } />
 
@@ -669,6 +669,7 @@ function AppContent() {
                     sources={sources}
                     onGenerate={handleGenerateContent}
                     isGenerating={isGenerating}
+                    isMobile={isMobile}
                  /> : <Navigate to="/login" />
               } />
 
