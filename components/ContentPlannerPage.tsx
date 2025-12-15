@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -14,6 +15,7 @@ import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { 
   fetchCampaigns, 
   createCampaign, 
+  deleteCampaign,
   fetchContentNodes, 
   createContentNode, 
   updateContentNodeStatus,
@@ -30,6 +32,8 @@ import {
 import { generateContent } from '../services/geminiService.ts';
 import { editorStyles, markdownToHtml } from '../utils/editorUtils.ts';
 import { EditorSkin } from '../components/planner/PlannerSkins.tsx'; // Imported Skin
+import { createSlashCommandExtension } from '../components/editor/SlashCommand.tsx';
+import { uploadBlogImage } from '../services/blogService.ts';
 
 // Tiptap
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
@@ -98,28 +102,42 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
   // Quick Start Input
   const [quickTopic, setQuickTopic] = useState('');
 
-  // Mobile Responsive Handler
+  // Mobile Responsive Handler (Debounced)
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      if (mobile) {
-        setIsSidebarOpen(false);
-        setIsRightPanelOpen(false);
-      } else {
-        setIsSidebarOpen(true);
-        setIsRightPanelOpen(true);
-      }
+      const width = window.innerWidth;
+      const mobile = width < 1024;
+      
+      // Update state only if changed to avoid unnecessary re-renders
+      setIsMobile(prevMobile => {
+        if (prevMobile !== mobile) {
+          if (mobile) {
+            setIsSidebarOpen(false);
+            setIsRightPanelOpen(false);
+          } else {
+            setIsSidebarOpen(true);
+            setIsRightPanelOpen(true);
+          }
+          return mobile;
+        }
+        return prevMobile;
+      });
     };
     
     // Initial check
-    if (window.innerWidth < 1024) {
-       setIsSidebarOpen(false);
-       setIsRightPanelOpen(false);
-    }
+    handleResize();
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    let timeoutId: any;
+    const debouncedResize = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(handleResize, 100); // 100ms debounce
+    };
+
+    window.addEventListener('resize', debouncedResize);
+    return () => {
+      window.removeEventListener('resize', debouncedResize);
+      clearTimeout(timeoutId);
+    };
   }, []);
 
   // Initial Load
@@ -196,13 +214,34 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     loadNodeContent();
   }, [activeNodeId]); 
 
+  const onSlashImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && editor) {
+      try {
+         const url = await uploadBlogImage(file);
+         if (url) {
+           const alt = window.prompt("이미지의 대체 텍스트(Alt Text)를 입력하세요:", "") || "";
+           (editor.chain().focus() as any).setImage({ src: url, alt }).run();
+         }
+      } catch (error) {
+         notify('error', "이미지 업로드에 실패했습니다.");
+      }
+    }
+    e.target.value = '';
+  };
+
   // Tiptap Setup
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        heading: {
+          levels: [1, 2, 3, 4],
+        },
+      }),
       LinkExtension.configure({ openOnClick: false }),
       ImageExtension.configure({ inline: true }),
       Placeholder.configure({ placeholder: "지식 베이스를 바탕으로 AI가 글을 작성합니다..." }),
+      createSlashCommandExtension('hidden-slash-image-input-planner'),
     ],
     content: '',
     onUpdate: ({ editor }) => {
@@ -314,6 +353,33 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     } catch (e) {
        console.error(e);
        notify('error', '생성 실패');
+    }
+  };
+
+  const handleDeleteCampaign = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    
+    const shouldDelete = await confirm({
+      title: '기획 삭제',
+      message: '이 기획과 포함된 모든 콘텐츠가 삭제됩니다.\n계속하시겠습니까?',
+      confirmLabel: '삭제',
+      variant: 'danger'
+    });
+
+    if (shouldDelete) {
+      try {
+        await deleteCampaign(id);
+        setCampaigns(prev => prev.filter(c => c.id !== id));
+        if (activeCampaignId === id) {
+          setActiveCampaignId(null);
+          setNodes([]);
+          setActiveNodeId(null);
+        }
+        notify('success', '기획이 삭제되었습니다.');
+      } catch (e) {
+        console.error(e);
+        notify('error', '삭제 중 오류가 발생했습니다.');
+      }
     }
   };
 
@@ -648,6 +714,15 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
     <div className="flex h-full bg-slate-50 overflow-hidden font-sans text-brand-black relative">
       <style>{editorStyles}</style>
       
+      {/* Hidden Input for Image Upload via Slash Command */}
+      <input 
+        type="file" 
+        id="hidden-slash-image-input-planner" 
+        className="hidden" 
+        accept="image/*"
+        onChange={onSlashImageUpload}
+      />
+      
       {/* 1. LEFT SIDEBAR: NAVIGATOR */}
       {/* Mobile Overlay Backdrop */}
       {isMobile && isSidebarOpen && (
@@ -671,13 +746,21 @@ export const ContentPlannerPage: React.FC<ContentPlannerPageProps> = ({ activePr
          
          <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {campaigns.map(campaign => (
-               <button
-                  key={campaign.id}
-                  onClick={() => handleCampaignClick(campaign.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors truncate ${activeCampaignId === campaign.id ? 'bg-white shadow-sm text-brand-black ring-1 ring-slate-200' : 'text-slate-500 hover:bg-slate-100'}`}
-               >
-                  {campaign.title}
-               </button>
+               <div key={campaign.id} className="group relative flex items-center">
+                  <button
+                     onClick={() => handleCampaignClick(campaign.id)}
+                     className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors truncate pr-8 ${activeCampaignId === campaign.id ? 'bg-white shadow-sm text-brand-black ring-1 ring-slate-200' : 'text-slate-500 hover:bg-slate-100'}`}
+                  >
+                     {campaign.title}
+                  </button>
+                  <button
+                     onClick={(e) => handleDeleteCampaign(e, campaign.id)}
+                     className="absolute right-2 p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                     title="삭제"
+                  >
+                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+               </div>
             ))}
          </div>
 

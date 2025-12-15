@@ -37,6 +37,7 @@ export {
   MISSING_PLANNER_TABLE_SQL,
   fetchCampaigns,
   createCampaign,
+  deleteCampaign,
   fetchContentNodes,
   createContentNode,
   updateContentNodeStatus,

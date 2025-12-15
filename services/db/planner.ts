@@ -122,6 +122,11 @@ export const createCampaign = async (userId: string, title: string, goal?: strin
   };
 };
 
+export const deleteCampaign = async (campaignId: string) => {
+  const { error } = await supabase.from('campaigns').delete().eq('id', campaignId);
+  if (error) throw error;
+};
+
 export const fetchContentNodes = async (campaignId: string): Promise<ContentNode[]> => {
   const { data, error } = await supabase
     .from('content_nodes')
