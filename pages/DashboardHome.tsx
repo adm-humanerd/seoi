@@ -1,10 +1,12 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import parse from 'html-react-parser';
-import { DigitalTwinProfile, SourceMaterial, GeneratedContent } from '../types.ts';
+import { DigitalTwinProfile, SourceMaterial, GeneratedContent, Campaign, ContentType } from '../types.ts';
 import { getCleanTextFromHtml } from '../utils/editorUtils.ts';
+import { fetchCampaigns } from '../services/databaseService.ts';
+import { useAuth } from '../contexts/AuthContext.tsx';
 
 // Helper: Smart Content Renderer (Markdown vs HTML)
 const ContentRenderer: React.FC<{ content: string }> = ({ content }) => {
@@ -23,7 +25,7 @@ interface DashboardHomeProps {
   onAddProfile?: () => void;
   isMobile?: boolean;
   profiles?: DigitalTwinProfile[];
-  isProfilesLoading?: boolean; // New Prop
+  isProfilesLoading?: boolean;
 }
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({ 
@@ -36,12 +38,26 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
    profiles = [],
    isProfilesLoading = false
 }) => {
+   const { user } = useAuth();
    const navigate = useNavigate();
    const [showMobileProfileSwitcher, setShowMobileProfileSwitcher] = useState(false);
+   
+   // Campaigns State (for Strategy Center)
+   const [activeCampaigns, setActiveCampaigns] = useState<Campaign[]>([]);
    
    // Viewer State
    const [viewingItem, setViewingItem] = useState<GeneratedContent | null>(null);
    const [copiedId, setCopiedId] = useState<string | null>(null);
+
+   // Fetch Recent Campaigns
+   useEffect(() => {
+      if (user && activeProfile?.id) {
+         fetchCampaigns(user.id, activeProfile.id).then(data => {
+            // Show only active or planning campaigns
+            setActiveCampaigns(data.filter(c => c.status !== 'COMPLETED').slice(0, 3));
+         });
+      }
+   }, [user, activeProfile?.id]);
 
    // Filter Sources based on Active Profile
    const filteredSources = useMemo(() => {
@@ -70,12 +86,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
    const handleCopy = (text: string, id: string) => {
       const isHtml = /<\/?[a-z][\s\S]*>/i.test(text);
       let clipboardText = text;
-      
-      // Improved: Use clean text util for HTML content
       if (isHtml) {
          clipboardText = getCleanTextFromHtml(text);
       }
-      
       navigator.clipboard.writeText(clipboardText);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
@@ -85,9 +98,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       const isHtml = /<\/?[a-z][\s\S]*>/i.test(item.content);
       let plainText = item.content;
       if (isHtml) {
-         const tempDiv = document.createElement('div');
-         tempDiv.innerHTML = item.content;
-         plainText = tempDiv.textContent || tempDiv.innerText || item.content;
+         plainText = getCleanTextFromHtml(item.content);
       }
       
       navigate('/app/osmu', { 
@@ -103,7 +114,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       return (
          <div className="h-full bg-white relative overflow-y-auto custom-scrollbar">
             <div className={`w-full max-w-7xl mx-auto px-6 lg:px-8 py-8 flex flex-col gap-8 ${isMobile ? 'pb-8' : ''}`}>
-               {/* 1. Identity Passport Skeleton */}
                <div className="bg-white border border-slate-100 rounded-[1.5rem] p-6 h-64 animate-pulse shadow-sm flex flex-col justify-center gap-4">
                   <div className="flex gap-4 items-center">
                      <div className="w-20 h-20 bg-slate-100 rounded-[1.2rem]"></div>
@@ -114,21 +124,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                   </div>
                   <div className="h-4 bg-slate-100 w-full max-w-md rounded mt-2"></div>
                </div>
-
-               {/* 2. Bottom Grid Skeleton */}
                <div className={`grid gap-8 ${isMobile ? 'grid-cols-1 gap-10' : 'grid-cols-1 lg:grid-cols-2'}`}>
-                  {/* Left Skeleton */}
                   <div className="space-y-4">
                      <div className="h-6 bg-slate-100 w-40 rounded"></div>
-                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
-                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
-                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
-                  </div>
-                  {/* Right Skeleton */}
-                  <div className="space-y-4">
-                     <div className="h-6 bg-slate-100 w-40 rounded"></div>
-                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
-                     <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
                      <div className="h-20 bg-slate-50 rounded-2xl animate-pulse"></div>
                   </div>
                </div>
@@ -150,7 +148,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             <section className="animate-[slideIn_0.4s_ease-out]">
                <div className={`bg-white/80 backdrop-blur-md border border-slate-100 rounded-[1.5rem] flex flex-col md:flex-row items-center md:items-start shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] relative group ${isMobile ? 'overflow-visible p-5 gap-4 z-20' : 'overflow-hidden p-6 gap-6 hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.08)] transition-all duration-500'}`}>
                   
-                  {/* Mobile: Compact Header with Profile Switcher */}
+                  {/* ... (Mobile Logic Preserved) ... */}
                   {isMobile ? (
                      <div className="w-full">
                         <div className="flex items-center justify-between mb-3 relative">
@@ -169,75 +167,29 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                  </h2>
                               </div>
                            </div>
-                           
-                           {/* Quick Switcher Button */}
-                           <button 
-                              onClick={() => setShowMobileProfileSwitcher(!showMobileProfileSwitcher)} 
-                              className="text-xs bg-slate-100 px-3 py-1.5 rounded-full font-bold text-slate-500 active:bg-slate-200 transition-colors"
-                           >
-                              바꾸기
-                           </button>
-
-                           {/* Mobile Profile Switcher Dropdown */}
+                           <button onClick={() => setShowMobileProfileSwitcher(!showMobileProfileSwitcher)} className="text-xs bg-slate-100 px-3 py-1.5 rounded-full font-bold text-slate-500 active:bg-slate-200 transition-colors">바꾸기</button>
                            {showMobileProfileSwitcher && (
                               <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 z-[60] animate-[slideIn_0.1s_ease-out] overflow-hidden">
                                  <div className="p-2 space-y-1 max-h-[300px] overflow-y-auto custom-scrollbar">
                                     {profiles.map(p => (
-                                       <button
-                                          key={p.id}
-                                          onClick={() => {
-                                             if (onProfileChange && p.id) {
-                                                onProfileChange(p.id);
-                                                setShowMobileProfileSwitcher(false);
-                                             }
-                                          }}
-                                          className={`w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${activeProfile?.id === p.id ? 'bg-brand-sage/10 text-brand-black' : 'text-slate-500 hover:bg-slate-50'}`}
-                                       >
-                                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${activeProfile?.id === p.id ? 'bg-brand-sage text-white' : 'bg-slate-200'}`}>
-                                             {(p.name || '?').charAt(0)}
-                                          </div>
+                                       <button key={p.id} onClick={() => { if (onProfileChange && p.id) { onProfileChange(p.id); setShowMobileProfileSwitcher(false); } }} className={`w-full flex items-center gap-3 p-3 rounded-xl transition-colors ${activeProfile?.id === p.id ? 'bg-brand-sage/10 text-brand-black' : 'text-slate-500 hover:bg-slate-50'}`}>
+                                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${activeProfile?.id === p.id ? 'bg-brand-sage text-white' : 'bg-slate-200'}`}>{(p.name || '?').charAt(0)}</div>
                                           <span className="font-bold text-sm truncate">{p.name}</span>
-                                          {activeProfile?.id === p.id && <svg className="ml-auto w-4 h-4 text-brand-sage shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>}
                                        </button>
                                     ))}
-                                    <button 
-                                       onClick={() => {
-                                          if (onAddProfile) {
-                                             onAddProfile();
-                                             setShowMobileProfileSwitcher(false);
-                                          }
-                                       }}
-                                       className="w-full flex items-center gap-3 p-3 rounded-xl text-slate-400 hover:bg-slate-50 border-t border-slate-50 mt-1"
-                                    >
-                                       <div className="w-8 h-8 rounded-full border border-dashed border-slate-300 flex items-center justify-center font-bold text-lg">+</div>
-                                       <span className="font-bold text-sm">새 페르소나 만들기</span>
-                                    </button>
+                                    <button onClick={() => { if (onAddProfile) { onAddProfile(); setShowMobileProfileSwitcher(false); } }} className="w-full flex items-center gap-3 p-3 rounded-xl text-slate-400 hover:bg-slate-50 border-t border-slate-50 mt-1"><div className="w-8 h-8 rounded-full border border-dashed border-slate-300 flex items-center justify-center font-bold text-lg">+</div><span className="font-bold text-sm">새 페르소나 만들기</span></button>
                                  </div>
                               </div>
                            )}
                         </div>
-                        
-                        {/* Profile Summary Card */}
                         {activeProfile ? (
-                           <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 shadow-sm">
-                              <p className="text-xs text-slate-600 font-serif italic leading-relaxed line-clamp-2">
-                                 "{activeProfile.analysisRaw || "아직 분석되지 않은 프로필이에요."}"
-                              </p>
-                           </div>
+                           <div className="bg-slate-50 rounded-xl p-4 border border-slate-100 shadow-sm"><p className="text-xs text-slate-600 font-serif italic leading-relaxed line-clamp-2">"{activeProfile.analysisRaw || "아직 분석되지 않은 프로필이에요."}"</p></div>
                         ) : (
-                           <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
-                              <p className="text-xs text-slate-400">페르소나를 먼저 선택해주세요.</p>
-                           </div>
+                           <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 text-center"><p className="text-xs text-slate-400">페르소나를 먼저 선택해주세요.</p></div>
                         )}
-                        
                         <div className="mt-4 flex gap-3">
-                           <Link to="/app/style" className="flex-1 py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-center text-slate-600 shadow-sm active:scale-95 transition-transform">
-                              분석 결과
-                           </Link>
-                           <Link to="/app/generate" className="flex-[2] py-3 bg-brand-black text-white rounded-xl text-xs font-bold text-center shadow-md active:scale-95 transition-transform flex items-center justify-center gap-2">
-                              <span>글쓰기 시작</span>
-                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                           </Link>
+                           <Link to="/app/style" className="flex-1 py-3 bg-white border border-slate-200 rounded-xl text-xs font-bold text-center text-slate-600 shadow-sm active:scale-95 transition-transform">분석 결과</Link>
+                           <Link to="/app/generate" className="flex-[2] py-3 bg-brand-black text-white rounded-xl text-xs font-bold text-center shadow-md active:scale-95 transition-transform flex items-center justify-center gap-2"><span>글쓰기 시작</span></Link>
                         </div>
                      </div>
                   ) : (
@@ -249,9 +201,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                            </div>
                            {activeProfile?.analyzedAt && (
                               <div className="absolute -bottom-1.5 -right-1.5 bg-white p-1 rounded-full shadow-sm">
-                                 <div className="w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center" title="Style DNA Active">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-white"><polyline points="20 6 9 17 4 12"/></svg>
-                                 </div>
+                                 <div className="w-6 h-6 bg-green-500 rounded-full border-2 border-white flex items-center justify-center" title="Style DNA Active"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-white"><polyline points="20 6 9 17 4 12"/></svg></div>
                               </div>
                            )}
                         </div>
@@ -280,9 +230,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                        </Link>
                                     </>
                                  ) : (
-                                    <Link to="/app/style" className="px-5 py-2.5 bg-brand-black text-white rounded-full text-xs font-bold animate-pulse">
-                                       + 첫 페르소나 만들기
-                                    </Link>
+                                    <Link to="/app/style" className="px-5 py-2.5 bg-brand-black text-white rounded-full text-xs font-bold animate-pulse">+ 첫 페르소나 만들기</Link>
                                  )}
                               </div>
                            </div>
@@ -297,9 +245,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                                  </p>
                               </div>
                            ) : (
-                              <p className="text-slate-400 text-xs">
-                                 왼쪽 사이드바에서 페르소나를 선택하거나 새로 만들어주세요.
-                              </p>
+                              <p className="text-slate-400 text-xs">왼쪽 사이드바에서 페르소나를 선택하거나 새로 만들어주세요.</p>
                            )}
                         </div>
                      </>
@@ -307,7 +253,74 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                </div>
             </section>
 
-            {/* 2. Bottom Grid: Arsenal & Continuity */}
+            {/* 2. Middle: Active Strategy Center (Planner + Quick OSMU) */}
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-[slideIn_0.5s_ease-out]">
+               
+               {/* Planner Status */}
+               <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-lg transition-all flex flex-col h-full relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 p-4 opacity-10 text-9xl transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">🔭</div>
+                  <div className="flex items-center justify-between mb-4 relative z-10">
+                     <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">🗓️</span>
+                        진행 중인 기획
+                     </h3>
+                     <Link to="/app/planner" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">기획소 가기</Link>
+                  </div>
+                  
+                  <div className="flex-1 flex flex-col gap-2 relative z-10">
+                     {activeCampaigns.length > 0 ? (
+                        activeCampaigns.map(camp => (
+                           <Link to="/app/planner" key={camp.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors">
+                              <div className="flex items-center gap-2 overflow-hidden">
+                                 <div className="w-2 h-2 rounded-full bg-green-500 shrink-0"></div>
+                                 <span className="text-sm font-bold text-slate-700 truncate">{camp.title}</span>
+                              </div>
+                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-400"><polyline points="9 18 15 12 9 6"/></svg>
+                           </Link>
+                        ))
+                     ) : (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center text-slate-400 gap-2 border-2 border-dashed border-slate-100 rounded-xl min-h-[100px]">
+                           <span className="text-2xl">🌱</span>
+                           <span className="text-xs">진행 중인 기획이 없어요.</span>
+                           <Link to="/app/planner" className="text-xs font-bold text-brand-sage hover:underline">새 캠페인 시작하기</Link>
+                        </div>
+                     )}
+                  </div>
+               </div>
+
+               {/* Quick OSMU Actions */}
+               <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-lg transition-all flex flex-col h-full relative overflow-hidden group">
+                  <div className="absolute top-0 right-0 p-4 opacity-10 text-9xl transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">✨</div>
+                  <div className="flex items-center justify-between mb-4 relative z-10">
+                     <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-yellow-50 text-yellow-600 flex items-center justify-center text-sm">⚡</span>
+                        빠른 변환 (OSMU)
+                     </h3>
+                  </div>
+                  
+                  <div className="flex-1 grid grid-cols-2 gap-3 relative z-10">
+                     <button onClick={() => navigate('/app/osmu', { state: { targetType: ContentType.LINKEDIN } })} className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 hover:border-blue-300 hover:shadow-md transition-all text-left flex flex-col justify-between">
+                        <span className="text-xl">💼</span>
+                        <span className="text-xs font-bold text-blue-800">To LinkedIn</span>
+                     </button>
+                     <button onClick={() => navigate('/app/osmu', { state: { targetType: ContentType.INSTAGRAM } })} className="p-3 rounded-xl bg-pink-50/50 border border-pink-100 hover:border-pink-300 hover:shadow-md transition-all text-left flex flex-col justify-between">
+                        <span className="text-xl">📸</span>
+                        <span className="text-xs font-bold text-pink-800">To Instagram</span>
+                     </button>
+                     <button onClick={() => navigate('/app/osmu', { state: { targetType: ContentType.YOUTUBE_SCRIPT } })} className="p-3 rounded-xl bg-red-50/50 border border-red-100 hover:border-red-300 hover:shadow-md transition-all text-left flex flex-col justify-between">
+                        <span className="text-xl">🎬</span>
+                        <span className="text-xs font-bold text-red-800">To YouTube</span>
+                     </button>
+                     <button onClick={() => navigate('/app/osmu', { state: { targetType: ContentType.MEMO } })} className="p-3 rounded-xl bg-yellow-50/50 border border-yellow-100 hover:border-yellow-300 hover:shadow-md transition-all text-left flex flex-col justify-between">
+                        <span className="text-xl">📝</span>
+                        <span className="text-xs font-bold text-yellow-800">To Memo</span>
+                     </button>
+                  </div>
+               </div>
+
+            </section>
+
+            {/* 3. Bottom Grid: Arsenal & Continuity */}
             <section className={`grid gap-8 animate-[slideIn_0.6s_ease-out] ${isMobile ? 'grid-cols-1 gap-10' : 'grid-cols-1 lg:grid-cols-2'}`}>
                
                {/* Left: Knowledge Arsenal */}
@@ -320,7 +333,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      <Link to="/app/sources" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">관리하기</Link>
                   </div>
                   
-                  {/* Mobile: Horizontal Scroll with Snap */}
                   <div className={`${isMobile ? 'flex overflow-x-auto gap-3 pb-4 -mx-6 px-6 snap-x snap-mandatory scrollbar-hide' : 'space-y-3'}`}>
                      {filteredSources.slice(0, 5).map(source => (
                         <div key={source.id} className={`group bg-white p-4 rounded-2xl border border-slate-100 hover:border-slate-200 shadow-[0_2px_10px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.04)] transition-all flex items-center justify-between cursor-default flex-shrink-0 ${isMobile ? 'w-[85%] min-w-[280px] snap-center border-slate-200 shadow-sm' : ''}`}>
@@ -359,7 +371,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                      <Link to="/app/history" className="text-[10px] font-bold text-slate-400 hover:text-brand-black transition-colors bg-slate-50 px-2.5 py-1 rounded-full">전체 보기</Link>
                   </div>
 
-                  {/* Mobile: Horizontal Scroll with Snap */}
                   <div className={`${isMobile ? 'flex overflow-x-auto gap-3 pb-4 -mx-6 px-6 snap-x snap-mandatory scrollbar-hide' : 'space-y-3'}`}>
                      {filteredHistory.slice(0, 3).map(item => (
                         <div 
@@ -374,6 +385,21 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                            <h4 className="font-bold text-sm text-slate-800 line-clamp-2 group-hover:text-brand-sage transition-colors leading-snug">
                               {item.originalTopic}
                            </h4>
+                           {/* Quick Action Overlay */}
+                           <div className="hidden group-hover:flex gap-2 mt-3 pt-2 border-t border-slate-50">
+                              <button 
+                                 onClick={(e) => { e.stopPropagation(); handleOsmuClick(item); }} 
+                                 className="text-[10px] font-bold text-brand-sage hover:bg-brand-sage/10 px-2 py-1 rounded transition-colors flex items-center gap-1"
+                              >
+                                 ✨ 변환
+                              </button>
+                              <button 
+                                 onClick={(e) => { e.stopPropagation(); handleCopy(item.content, item.id); }} 
+                                 className="text-[10px] font-bold text-slate-400 hover:bg-slate-100 px-2 py-1 rounded transition-colors"
+                              >
+                                 복사
+                              </button>
+                           </div>
                         </div>
                      ))}
                      {filteredHistory.length === 0 && (
@@ -389,7 +415,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             </section>
          </div>
 
-         {/* View Modal (Similar to HistoryPage) */}
+         {/* View Modal */}
          {viewingItem && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                <div className="absolute inset-0 bg-brand-black/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingItem(null)}></div>

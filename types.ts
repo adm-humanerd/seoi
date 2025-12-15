@@ -12,7 +12,8 @@ export enum ContentType {
   EMAIL = 'EMAIL',
   SUMMARY = 'SUMMARY',
   SOCIAL_MEDIA_POST = 'SOCIAL_MEDIA_POST', 
-  PRESS_RELEASE = 'PRESS_RELEASE'
+  PRESS_RELEASE = 'PRESS_RELEASE',
+  MEMO = 'MEMO'
 }
 
 export type SourceCategory = 'STYLE' | 'KNOWLEDGE';

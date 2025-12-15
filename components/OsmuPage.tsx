@@ -31,6 +31,7 @@ const OSMU_TARGETS = [
   { id: ContentType.X_TWITTER, label: 'X (트위터)', icon: '🧵', desc: '짧고 굵게 치고 빠지는 타래', limit: 280 },
   { id: ContentType.THREADS, label: 'Threads', icon: '🌀', desc: '친구에게 말하듯 편안한 독백', limit: 500 },
   { id: ContentType.BLOG, label: '블로그', icon: '📝', desc: '검색에 잘 걸리는 짜임새 있는 글', limit: 0 },
+  { id: ContentType.MEMO, label: '메모/요약', icon: '📝', desc: '핵심만 간결하게 정리', limit: 0 },
   { id: ContentType.YOUTUBE_SCRIPT, label: '유튜브', icon: '🎬', desc: '구어체로 자연스러운 영상 대본', limit: 0 },
   { id: ContentType.SHORT_FORM_SCRIPT, label: '숏폼 대본', icon: '📱', desc: '1분 안에 시선을 끄는 대본', limit: 0 },
   { id: ContentType.PODCAST_SCRIPT, label: '팟캐스트', icon: '🎙️', desc: '귀로 듣기 편한 오디오 대본', limit: 0 },
@@ -320,6 +321,14 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
             - **3-15s**: The Core Problem/Question.
             - **15-45s**: Fast-paced explanation/Solution.
             - **45-60s**: Call to Action.
+            `;
+            break;
+        case ContentType.MEMO:
+            prompt += `
+            [TARGET: MEMO]
+            - **Structure**: Concise bullet points.
+            - **Focus**: Extract key facts and action items.
+            - **Tone**: Neutral, professional, direct.
             `;
             break;
         default:
