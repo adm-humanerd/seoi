@@ -169,8 +169,13 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
         // --- A. THREAD / X MODE (Array Output) ---
         if (isThreadMode) {
             setThreadItems([]); // Clear previous
+            
+            // Calculate Constraints
             const charLimit = targetType === ContentType.X_TWITTER ? 280 : 500;
-            const estimatedThreads = Math.max(1, Math.ceil(sourceLength / (charLimit * 0.7))); // 70% fill rate for safety
+            // Aim for 90% fill rate to prevent fragmentation
+            const idealPerPost = Math.floor(charLimit * 0.9); 
+            // Calculate minimum posts needed based on 90% fill
+            const estimatedThreads = Math.max(1, Math.ceil(sourceLength / idealPerPost));
 
             const ai = getGenAI();
             const prompt = `
@@ -182,13 +187,26 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
               [TASK]
               Transform the source content into a ${targetType === ContentType.X_TWITTER ? 'Twitter Thread' : 'Threads Thread'}.
               
-              [CONSTRAINTS]
-              1. Split the content into approximately ${estimatedThreads} posts.
-              2. EACH post must be strictly under ${charLimit} characters.
-              3. The first post must have a strong hook.
-              4. The last post must be a conclusion or CTA.
-              5. Write in Korean (한국어).
-              6. Do not use numbering (1/5) in the text unless necessary for the story.
+              [CRITICAL CONSTRAINTS - READ CAREFULLY]
+              1. **MAXIMIZE CONTENT PER POST**:
+                 - The platform limit is ${charLimit} characters per post.
+                 - **Aim to fill at least ${Math.floor(charLimit * 0.8)} characters per post.**
+                 - Do NOT create short, fragmented posts (e.g. 50-100 characters). 
+                 - Merge related sentences and paragraphs into a single post block.
+              
+              2. **ESTIMATED COUNT**:
+                 - Based on the source length, aim for approximately **${estimatedThreads} posts**.
+                 - Ideally, keep it between ${Math.max(1, estimatedThreads - 1)} and ${estimatedThreads + 1} posts.
+              
+              3. **STRUCTURE**:
+                 - Post 1: Strong Hook & Intro.
+                 - Middle Posts: Dense body content (merge paragraphs).
+                 - Last Post: Conclusion / CTA.
+              
+              4. **FORMAT**:
+                 - Write in Korean (한국어).
+                 - Do NOT number the posts (e.g., 1/5) in the text.
+                 - Return a JSON Array of strings.
               
               [SOURCE CONTENT]
               ${sourceContent}
@@ -444,7 +462,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
                             onClick={handleOpenHistory}
                             className="text-[10px] font-bold text-brand-sage hover:bg-brand-sage/10 px-2 py-1 rounded transition-colors flex items-center gap-1"
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             히스토리에서 불러오기
                           </button>
                         </div>
