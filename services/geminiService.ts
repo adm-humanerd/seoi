@@ -198,7 +198,7 @@ export const generateContent = async (
   // Context Construction
   let context = "";
   if (sources.length > 0) {
-    context = "REFERENCE MATERIALS:\n" + sources.map(s => `- ${s.title}: ${s.content.substring(0, 2000)}`).join('\n') + "\n\n";
+    context = "REFERENCE MATERIALS (Use this information to write the content, but do NOT cite them explicitly):\n" + sources.map(s => `- ${s.title}: ${s.content.substring(0, 2000)}`).join('\n') + "\n\n";
   }
   
   if (experienceContext) {
@@ -235,6 +235,7 @@ export const generateContent = async (
       2. Mimic the sentence breathing and rhythm of the persona.
       3. Use the specific ending habits (e.g. ~다, ~요) defined in the analysis.
       4. If 'Experience/Episode' is provided, start with it as a hook.
+      5. **DO NOT** cite sources or include references like '(소스 참조: ...)' or '(Source: ...)'. Internalize the information and write it as your own knowledge.
     `;
   }
 
@@ -244,8 +245,8 @@ export const generateContent = async (
   if (isAceMode && onProgress) onProgress("Agent: Planning content structure...");
 
   const systemInstruction = isAceMode 
-    ? "You are an expert writer with a Critic and Editor agent. Plan, Draft, Critique, and Refine the content internally before outputting the final result. Write strictly in Korean. Output ONLY the final refined result. Do NOT output internal reasoning." 
-    : "You are a Digital Twin AI. Write strictly in the style of the analyzed persona. Output must be in Korean.";
+    ? "You are an expert writer with a Critic and Editor agent. Plan, Draft, Critique, and Refine the content internally before outputting the final result. Write strictly in Korean. Output ONLY the final refined result. Do NOT output internal reasoning. Do NOT output citations or source references." 
+    : "You are a Digital Twin AI. Write strictly in the style of the analyzed persona. Output must be in Korean. Do NOT include source citations in the output.";
 
   try {
     const responseStream = await ai.models.generateContentStream({
@@ -354,13 +355,14 @@ export const generateBlogSection = async (
     - ${isFirst ? "This is the Introduction. Hook the reader immediately." : "Maintain flow from previous section."}
     - Do NOT output the section title again. Just the body text.
     - Use Markdown formatting.
+    - **Do NOT** include citations, references, or text like '(Source: ...)' or '(소스 참조: ...)'.
   `;
 
   // ACE Mode selection
   const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
-  // FIXED: STRICT INSTRUCTION TO HIDE CHAIN OF THOUGHT
+  // FIXED: STRICT INSTRUCTION TO HIDE CHAIN OF THOUGHT AND CITATIONS
   const systemInstruction = isAceMode 
-    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process text."
+    ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process text. Do NOT cite sources explicitly."
     : undefined;
 
   const response = await ai.models.generateContent({

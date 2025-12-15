@@ -177,7 +177,7 @@ serve(async (req) => {
     const model = isAceMode ? 'gemini-3-pro-preview' : 'gemini-2.5-flash';
     
     const aceSystemInstruction = isAceMode 
-      ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process." 
+      ? "You are an expert editor participating in a High-Quality Long-Form Writing task. Write strictly in Korean (한국어). Critique your own draft for flow, logic, and style fidelity internally. IMPORTANT: Output ONLY the final refined content. Do NOT output the critique, planning, or thought process. Do NOT cite sources explicitly." 
       : undefined;
 
     for (let i = 0; i < outline.length; i++) {
@@ -198,6 +198,7 @@ serve(async (req) => {
         Instructions:
         - Output strictly in Korean (한국어). Do not write in English.
         - Output only the body text for this section in Markdown.
+        - **Do NOT** include citations or references like '(Source: ...)'.
         ${isAceMode ? '- CRITICAL: Do NOT output your internal thought process, critique, or planning. Output ONLY the final result.' : ''}
       `;
       
