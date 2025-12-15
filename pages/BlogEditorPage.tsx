@@ -56,7 +56,11 @@ export const BlogEditorPage: React.FC = () => {
   // Tiptap Editor Configuration
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        heading: {
+          levels: [1, 2, 3, 4],
+        },
+      }),
       ImageExtension.configure({
         inline: true,
         allowBase64: true,
@@ -357,6 +361,13 @@ export const BlogEditorPage: React.FC = () => {
                 >
                   H3
                 </button>
+                <button
+                  onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 4 }).run()}
+                  className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs min-w-[28px] ${editor.isActive('heading', { level: 4 }) ? 'bg-brand-sage/10 text-brand-sage' : ''}`}
+                  title="Heading 4"
+                >
+                  H4
+                </button>
 
                 <div className="w-px h-4 bg-slate-200 mx-1" />
 
@@ -420,6 +431,18 @@ export const BlogEditorPage: React.FC = () => {
                   <span className="font-bold text-xs">H2</span>
                 </button>
                 <button
+                  onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 3 }).run()}
+                  className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}
+                >
+                  <span className="font-bold text-xs">H3</span>
+                </button>
+                <button
+                  onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 4 }).run()}
+                  className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 font-bold text-xs`}
+                >
+                  <span className="font-bold text-xs">H4</span>
+                </button>
+                <button
                   onClick={() => (editor.chain().focus() as any).toggleBulletList().run()}
                   className={`p-1.5 rounded hover:bg-slate-100 text-slate-600 ${editor.isActive('bulletList') ? 'bg-slate-100 text-brand-black' : ''}`}
                   title="List"
@@ -441,7 +464,7 @@ export const BlogEditorPage: React.FC = () => {
         </div>
         
         <div className="mt-12 pt-6 border-t border-slate-100 text-center text-xs text-slate-400">
-           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H2, H3, 코드블록, 이미지 등)
+           Tip: ' / ' 를 입력하여 메뉴를 열 수 있습니다. (H2, H3, H4, 코드블록, 이미지 등)
         </div>
       </div>
     </div>

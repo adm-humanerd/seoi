@@ -814,6 +814,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                  <div className="w-px h-6 bg-slate-200 mx-1"></div>
                  <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 2 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 2 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H2</button>
                  <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 3 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 3 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H3</button>
+                 <button onClick={() => (editor.chain().focus() as any).toggleHeading({ level: 4 }).run()} className={`p-2 rounded hover:bg-slate-100 text-xs font-bold ${editor.isActive('heading', { level: 4 }) ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>H4</button>
                  <div className="w-px h-6 bg-slate-200 mx-1"></div>
                  <button onClick={() => (editor.chain().focus() as any).toggleBulletList().run()} className={`p-2 rounded hover:bg-slate-100 ${editor.isActive('bulletList') ? 'bg-brand-sage/20 text-brand-black' : 'text-slate-500'}`}>• List</button>
                  <button onClick={() => document.getElementById('hidden-slash-image-input-cg')?.click()} className="p-2 rounded hover:bg-slate-100 text-slate-500">
