@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
@@ -72,15 +73,14 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
 
   // Load initial state
   useEffect(() => {
-    if (location.state?.sourceContent) {
-      setSourceContent(location.state.sourceContent);
-    }
-    if (location.state?.targetType) {
-      const passedType = location.state.targetType;
-      // Default mapping logic if needed
-      if (passedType === ContentType.BLOG) setTargetType(ContentType.INSTAGRAM);
-      else if (passedType === ContentType.INSTAGRAM) setTargetType(ContentType.BLOG);
-      else setTargetType(passedType);
+    if (location.state) {
+      if (typeof location.state.sourceContent === 'string') {
+        setSourceContent(location.state.sourceContent);
+      }
+      if (location.state.targetType) {
+        // Fix: Use the passed target type directly instead of swapping logic
+        setTargetType(location.state.targetType);
+      }
     }
   }, [location.state]);
 
@@ -201,10 +201,7 @@ export const OsmuPage: React.FC<OsmuPageProps> = ({
       const item = await fetchHistoryItem(id);
       if (item && item.content) {
         // Strip HTML to Plain Text for source input
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = item.content;
-        const plainText = tempDiv.textContent || tempDiv.innerText || item.content;
-        
+        const plainText = getCleanTextFromHtml(item.content);
         setSourceContent(plainText);
         setShowHistoryModal(false);
       }
