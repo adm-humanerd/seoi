@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial } from '../types.ts';
+import { ContentType, DigitalTwinProfile, GeneratedContent, SourceMaterial, OutlineItem, LongFormState } from '../types.ts';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
@@ -9,7 +9,13 @@ import { useConfirm } from '../contexts/ConfirmContext.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
 import { editorStyles, markdownToHtml, getCleanTextFromHtml } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
-import { addHistoryToDB, updateHistoryInDB, triggerContentWebhook } from '../services/databaseService.ts';
+import { addHistoryToDB, updateHistoryInDB, triggerContentWebhook, fetchSourceContents } from '../services/databaseService.ts';
+import { 
+  generateBlogOutline, 
+  generateBlogSection, 
+  generateBlogMetadata, 
+  generateBlogThumbnail 
+} from '../services/geminiService.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent, ReactRenderer } from '@tiptap/react';
@@ -75,7 +81,7 @@ const calculateSimilarity = (text1: string, text2: string) => {
 export const ContentGenerator: React.FC<ContentGeneratorProps> = ({ 
   profile, 
   onGenerate, 
-  isGenerating, 
+  isGenerating: parentIsGenerating, 
   history, 
   onUpdateContent,
   initialTopic = '',
@@ -85,7 +91,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   showGuidance = false
 }) => {
   const { user } = useAuth();
-  const { subscription } = useSubscription();
+  const { subscription, incrementUsage } = useSubscription();
   const { notify } = useNotification();
   const { confirm } = useConfirm();
   const navigate = useNavigate();
@@ -105,6 +111,20 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   const [viewState, setViewState] = useState<'ZEN' | 'UNFOLDING' | 'EDITOR'>('ZEN');
   const [loadingStep, setLoadingStep] = useState<string>('');
   
+  // --- LONG FORM STATE (Integrated) ---
+  const [longFormState, setLongFormState] = useState<LongFormState>({
+    step: 'TOPIC', // Use this to switch between 'OUTLINE' review and 'GENERATING'
+    topic: '',
+    outline: [],
+    generatedSections: {},
+    progress: 0,
+    finalContent: ''
+  });
+  
+  // Internal Generation State (for Long Form override)
+  const [isInternalGenerating, setIsInternalGenerating] = useState(false);
+  const isGenerating = parentIsGenerating || isInternalGenerating;
+
   // Editor State
   const [activeContentId, setActiveContentId] = useState<string | null>(null);
   const [characterCount, setCharacterCount] = useState(0); 
@@ -331,9 +351,161 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
   };
 
+  // --- LONG FORM LOGIC ---
+
+  const handleGenerateOutline = async () => {
+    if (!topic.trim() || !profile) return;
+    setIsInternalGenerating(true);
+    setLoadingStep('목차를 구성하고 있습니다...');
+    
+    try {
+      const outline = await generateBlogOutline(topic, profile, experienceInput.trim() || undefined);
+      setLongFormState(prev => ({ 
+        ...prev, 
+        step: 'OUTLINE', 
+        outline,
+        topic: topic // sync
+      }));
+      // Note: We don't change viewState to 'UNFOLDING' yet, we show Outline Review UI inside ZEN area
+    } catch (e) {
+      notify('error', "목차 생성 실패. 다시 시도해주세요.");
+    } finally {
+      setIsInternalGenerating(false);
+    }
+  };
+
+  const updateOutlineItem = (index: number, field: keyof OutlineItem, value: string) => {
+    const newOutline = [...longFormState.outline];
+    newOutline[index] = { ...newOutline[index], [field]: value };
+    setLongFormState(prev => ({ ...prev, outline: newOutline }));
+  };
+
+  const removeOutlineItem = (index: number) => {
+    const newOutline = longFormState.outline.filter((_, i) => i !== index);
+    setLongFormState(prev => ({ ...prev, outline: newOutline }));
+  };
+
+  const addOutlineItem = () => {
+    const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+    setLongFormState(prev => ({
+      ...prev,
+      outline: [...prev.outline, { id: newId, title: "새 챕터", description: "내용을 입력하세요..." }]
+    }));
+  };
+
+  const executeLongFormGeneration = async () => {
+    if (!profile) return;
+    
+    // Switch UI to Generating View
+    setViewState('UNFOLDING');
+    setLoadingStep('긴 글 작성을 시작합니다...');
+    setLongFormState(prev => ({ ...prev, step: 'GENERATING', progress: 0 }));
+    setIsInternalGenerating(true);
+    
+    // 1. Prepare Sources
+    let fullSources: SourceMaterial[] = [];
+    if (selectedSourceIds.length > 0) {
+       fullSources = await fetchSourceContents(selectedSourceIds);
+    } else {
+       // Auto-fetch top knowledge sources
+       const relevant = sources.filter(s => s.category === 'KNOWLEDGE' && s.metadata?.profileId === profile.id).slice(0, 5);
+       if (relevant.length > 0) {
+          fullSources = await fetchSourceContents(relevant.map(s => s.id));
+       }
+    }
+
+    // 2. Loop Generation
+    let completedContent = "";
+    const totalChapters = longFormState.outline.length;
+
+    try {
+      for (let i = 0; i < totalChapters; i++) {
+        const item = longFormState.outline[i];
+        
+        const currentProgress = 10 + Math.round((i / totalChapters) * 80);
+        setLoadingStep(`챕터 작성 중 (${i + 1}/${totalChapters}): ${item.title}`);
+        setLongFormState(prev => ({ ...prev, progress: currentProgress }));
+
+        const sectionText = await generateBlogSection(
+            longFormState.topic,
+            item,
+            profile,
+            completedContent.slice(-1000),
+            fullSources,
+            i === 0,
+            experienceInput,
+            true // Force ACE Mode logic inside geminiService for quality
+        );
+
+        completedContent += `\n\n## ${item.title}\n\n${sectionText}`;
+      }
+
+      // 3. Finalize
+      setLoadingStep("마무리 정리 중 (제목, 요약, 썸네일)...");
+      setLongFormState(prev => ({ ...prev, progress: 95 }));
+      
+      const [meta, thumbnail] = await Promise.all([
+          generateBlogMetadata(completedContent, profile),
+          generateBlogThumbnail(longFormState.topic, "")
+      ]);
+      
+      let finalHtml = "";
+      if (thumbnail) finalHtml += `<img src="${thumbnail}" alt="${longFormState.topic}" class="rounded-xl shadow-lg mb-8 w-full object-cover max-h-[400px]" /><br/>`;
+      finalHtml += `<h1>${meta.title || longFormState.topic}</h1>`;
+      if (meta.summary) finalHtml += `<blockquote><strong>📝 요약</strong><br/>${meta.summary}</blockquote>`;
+      if (meta.intro) finalHtml += `<p>${meta.intro}</p><hr/>`;
+      finalHtml += markdownToHtml(completedContent);
+      if (meta.outro) finalHtml += `<hr/><h3>결론</h3><p>${meta.outro}</p>`;
+
+      // 4. Save & Display
+      if (user) {
+        const newId = self.crypto.randomUUID ? self.crypto.randomUUID() : Date.now().toString();
+        const newItem: GeneratedContent = {
+            id: newId,
+            originalTopic: longFormState.topic,
+            contentType: ContentType.BLOG,
+            content: finalHtml,
+            createdAt: Date.now(),
+            profileId: profile.id
+        };
+        await addHistoryToDB(user.id, newItem);
+        triggerContentWebhook(user.id, newItem);
+        setActiveContentId(newId);
+        onUpdateContent(newItem); // Notify parent/history list
+        incrementUsage();
+      }
+
+      if (editor) {
+         editor.commands.setContent(finalHtml);
+         setCharacterCount(editor.getText().length);
+      }
+      
+      setViewState('EDITOR');
+      setLongFormState(prev => ({ ...prev, step: 'COMPLETED', progress: 100 }));
+      notify('success', '긴 글 작성이 완료되었습니다.');
+
+    } catch (e) {
+      console.error(e);
+      notify('error', "작성 중 오류가 발생했습니다.");
+      setViewState('ZEN'); // Revert
+    } finally {
+      setIsInternalGenerating(false);
+    }
+  };
+
+  // --- SUBMIT HANDLER ---
+
   const handleSubmit = async () => {
     if (!topic.trim()) return;
     
+    // 1. CHECK FOR LONG FORM MODE (Blog + ACE)
+    if (selectedType === ContentType.BLOG && isAceMode) {
+       // Trigger Outline Generation instead of direct generation
+       await handleGenerateOutline();
+       return;
+    }
+
+    // 2. STANDARD GENERATION
     setViewState('UNFOLDING');
     setLoadingStep(isAceMode ? '심층 교정 (ACE)' : '구조 설계 중...');
     setInitialGeneration('');
@@ -371,6 +543,8 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     setInitialGeneration('');
     if (editor) editor.commands.setContent('');
     setCharacterCount(0);
+    // Reset Long Form State
+    setLongFormState({ step: 'TOPIC', topic: '', outline: [], generatedSections: {}, progress: 0, finalContent: '' });
   };
 
   const handleRepurpose = async (targetType: ContentType) => {
@@ -484,14 +658,16 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
        </div>
        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="bg-white/90 backdrop-blur-md px-6 py-4 rounded-2xl shadow-2xl border border-slate-100 flex flex-col items-center gap-3 animate-[slideUp_0.3s_ease-out]">
-             {isAceMode ? (
+             {isAceMode || longFormState.step === 'GENERATING' ? (
                 <div className="flex items-center gap-3">
                    <div className="relative w-8 h-8">
                       <div className="absolute inset-0 border-2 border-brand-sage rounded-full animate-spin border-t-transparent"></div>
                       <div className="absolute inset-2 bg-brand-sage rounded-full animate-pulse"></div>
                    </div>
                    <div className="text-left">
-                      <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">심층 교정 중 (ACE)</div>
+                      <div className="text-xs font-bold text-brand-sage uppercase tracking-wider">
+                         {longFormState.step === 'GENERATING' ? 'Long Form Engine' : 'Deep Refine (ACE)'}
+                      </div>
                       <span className="text-sm font-bold text-brand-black">{loadingStep || "생각 중..."}</span>
                    </div>
                 </div>
@@ -650,6 +826,76 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
   }
 
   // --- RENDER: ZEN / INPUT MODE ---
+  
+  // IF IN LONG FORM OUTLINE MODE:
+  if (viewState === 'ZEN' && longFormState.step === 'OUTLINE') {
+     return (
+        <div className="h-full flex flex-col items-center justify-center p-6 bg-slate-50 animate-[fadeIn_0.5s_ease-out]">
+           <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+              <div className="flex justify-between items-center mb-6">
+                 <div>
+                    <h3 className="text-xl font-bold text-brand-black flex items-center gap-2">
+                       📝 목차 구성 (Long Form)
+                    </h3>
+                    <p className="text-sm text-slate-500">
+                       AI가 제안한 목차를 검토해주세요. 수정하거나 추가할 수 있습니다.
+                    </p>
+                 </div>
+                 <div className="flex gap-2">
+                    <button 
+                       onClick={() => setLongFormState(prev => ({ ...prev, step: 'TOPIC' }))}
+                       className="px-4 py-2 text-xs font-bold text-slate-500 bg-slate-100 rounded-lg hover:bg-slate-200"
+                    >
+                       이전
+                    </button>
+                    <button 
+                       onClick={executeLongFormGeneration}
+                       disabled={isInternalGenerating}
+                       className="px-5 py-2 text-xs font-bold text-white bg-brand-black rounded-lg hover:bg-slate-800 shadow-md flex items-center gap-2"
+                    >
+                       {isInternalGenerating ? '준비 중...' : '글쓰기 시작'}
+                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                 </div>
+              </div>
+
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto custom-scrollbar pr-2 mb-6">
+                 {longFormState.outline.map((item, index) => (
+                    <div key={item.id} className="flex gap-3 items-start bg-slate-50 p-4 rounded-xl border border-slate-200 group">
+                       <div className="w-6 h-6 bg-slate-200 rounded-full flex items-center justify-center text-xs font-bold text-slate-500 mt-1 flex-shrink-0">
+                          {index + 1}
+                       </div>
+                       <div className="flex-1 space-y-2">
+                          <input 
+                             type="text" 
+                             value={item.title} 
+                             onChange={(e) => updateOutlineItem(index, 'title', e.target.value)}
+                             className="w-full bg-transparent font-bold text-brand-black outline-none border-b border-transparent focus:border-brand-sage placeholder:text-slate-300"
+                          />
+                          <textarea 
+                             value={item.description}
+                             onChange={(e) => updateOutlineItem(index, 'description', e.target.value)}
+                             className="w-full bg-transparent text-sm text-slate-600 outline-none resize-none h-12 placeholder:text-slate-300"
+                          />
+                       </div>
+                       <button onClick={() => removeOutlineItem(index)} className="text-slate-300 hover:text-red-500 p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          ✕
+                       </button>
+                    </div>
+                 ))}
+                 <button 
+                    onClick={addOutlineItem} 
+                    className="w-full py-3 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 font-bold hover:text-brand-sage hover:border-brand-sage/50 transition-all flex items-center justify-center gap-2"
+                 >
+                    + 챕터 추가
+                 </button>
+              </div>
+           </div>
+        </div>
+     );
+  }
+
+  // STANDARD ZEN INPUT
   return (
     <div className={`h-full flex flex-col items-center justify-center p-6 relative overflow-hidden transition-all duration-500 ${viewState === 'UNFOLDING' ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}>
        
@@ -724,10 +970,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <button 
                       onClick={() => setIsAceMode(!isAceMode)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border ${isAceMode ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' : 'bg-slate-50 text-slate-400 border-transparent hover:bg-slate-100'}`}
-                      title="심층 교정 모드 (작성 -> 비평 -> 수정)"
+                      title={selectedType === ContentType.BLOG ? "ACE 모드: 목차 생성 및 긴 글 작성 (Long Form)" : "심층 교정 모드 (작성 -> 비평 -> 수정)"}
                    >
                       <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-brand-sage animate-pulse' : 'bg-slate-300'}`}></span>
-                      심층 교정
+                      {selectedType === ContentType.BLOG && isAceMode ? 'Long Form' : 'ACE Mode'}
                    </button>
 
                    <button 

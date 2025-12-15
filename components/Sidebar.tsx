@@ -280,7 +280,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
          )}
          <nav className="space-y-1">
-            {navLinks.map((link) => {
+            {navLinks.filter(link => link.id !== 'nav-longform').map((link) => {
                const isActive = link.path === '/app' 
                   ? location.pathname === '/app' 
                   : location.pathname === link.path || location.pathname.startsWith(link.path + '/');

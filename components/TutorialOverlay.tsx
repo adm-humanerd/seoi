@@ -69,8 +69,8 @@ const PAGE_STEPS: Record<string, TutorialStep[]> = {
   '/app/generate': [
     {
       targetId: 'gen-intent-selector',
-      title: '포맷 선택',
-      content: '블로그, 인스타그램, 링크드인 등 원하는 형식을 선택하세요. AI가 각 채널에 맞는 구조로 글을 작성해줍니다.',
+      title: '포맷 및 모드 선택',
+      content: '원하는 포맷을 선택하세요. 특히 "블로그"에서 "ACE 모드"를 켜면, 목차 수립부터 시작하는 전문적인 긴 글(Long-Form) 작성이 가능합니다.',
       position: 'bottom',
     },
     {
