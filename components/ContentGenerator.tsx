@@ -658,26 +658,50 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
        </div>
        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           {longFormState.step === 'GENERATING' ? (
-             <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-8 flex flex-col items-center max-w-sm w-full animate-[slideUp_0.3s_ease-out]">
-                <div className="relative w-16 h-16 mb-6">
-                   <div className="absolute inset-0 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
-                   <div className="absolute inset-0 flex items-center justify-center text-xl">✍️</div>
-                </div>
-                <h3 className="text-lg font-bold text-brand-black mb-2">긴 글을 작성하고 있어요</h3>
-                <p className="text-sm text-slate-500 mb-6 text-center">{loadingStep}</p>
+             <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/60 p-8 flex flex-col items-center max-w-md w-full animate-[slideUp_0.3s_ease-out] relative overflow-hidden pointer-events-auto">
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-brand-sage via-green-400 to-brand-sage animate-[shimmer_2s_infinite]"></div>
                 
-                {/* Progress Bar */}
-                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                   <div 
-                      className="bg-brand-sage h-full transition-all duration-500 ease-out relative"
-                      style={{ width: `${longFormState.progress}%` }}
-                   >
-                      <div className="absolute inset-0 bg-white/30 animate-[shimmer_1s_infinite] skew-x-12"></div>
+                {isAceMode && (
+                   <div className="absolute top-4 right-4 flex items-center gap-1.5 px-2 py-1 bg-brand-sage/10 rounded text-[10px] font-bold text-brand-sage">
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand-sage animate-pulse"></span>
+                      ACE Active
+                   </div>
+                )}
+
+                <div className="relative w-20 h-20 mb-6 mt-2">
+                   <div className="absolute inset-0 border-4 border-slate-100 rounded-full"></div>
+                   <div className="absolute inset-0 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
+                   <div className="absolute inset-3 border-4 border-slate-100 border-b-brand-sage/30 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
+                   
+                   <div className="absolute inset-0 flex items-center justify-center text-3xl">
+                      {isAceMode ? '💎' : '✍️'}
                    </div>
                 </div>
-                <div className="flex justify-between w-full mt-2 text-[10px] font-bold text-slate-400 uppercase">
-                   <span>Start</span>
-                   <span>{longFormState.progress}%</span>
+
+                <h3 className="text-xl font-extrabold text-brand-black mb-2 tracking-tight">
+                   {isAceMode ? '고품질 본문을 작성하고 있어요' : '긴 글을 작성하고 있어요'}
+                </h3>
+                
+                <div className="w-full bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6 text-center shadow-inner">
+                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Current Task</p>
+                   <p className="text-sm font-medium text-slate-700 animate-pulse break-keep leading-snug">
+                      {loadingStep || "작성 준비 중..."}
+                   </p>
+                </div>
+                
+                <div className="w-full relative">
+                   <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1.5">
+                      <span>진행률</span>
+                      <span>{longFormState.progress}%</span>
+                   </div>
+                   <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden shadow-inner">
+                      <div 
+                         className="bg-gradient-to-r from-brand-sage to-emerald-500 h-full transition-all duration-500 ease-out relative"
+                         style={{ width: `${longFormState.progress}%` }}
+                      >
+                         <div className="absolute inset-0 bg-white/30 animate-[shimmer_1s_infinite] skew-x-12"></div>
+                      </div>
+                   </div>
                 </div>
              </div>
           ) : (
@@ -1006,10 +1030,10 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <button 
                       onClick={() => setIsAceMode(!isAceMode)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold transition-all border ${isAceMode ? 'bg-brand-sage/10 text-brand-sage border-brand-sage' : 'bg-slate-50 text-slate-400 border-transparent hover:bg-slate-100'}`}
-                      title={selectedType === ContentType.BLOG ? "ACE 모드: 목차 생성 및 긴 글 작성 (Long Form)" : "심층 교정 모드 (작성 -> 비평 -> 수정)"}
+                      title="심층 교정 모드 (작성 -> 비평 -> 수정)"
                    >
                       <span className={`w-2 h-2 rounded-full ${isAceMode ? 'bg-brand-sage animate-pulse' : 'bg-slate-300'}`}></span>
-                      {selectedType === ContentType.BLOG && isAceMode ? 'Long Form' : 'ACE Mode'}
+                      ACE Mode
                    </button>
 
                    <button 
@@ -1042,14 +1066,6 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
              </div>
 
              <div className="p-2 relative">
-                {isAceMode && (
-                   <div className="absolute top-4 right-4 z-10 pointer-events-none">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-brand-sage/10 border border-brand-sage/20 text-[10px] font-bold text-brand-sage animate-[pulse_2s_infinite]">
-                         <span className="w-1.5 h-1.5 bg-brand-sage rounded-full"></span>
-                         {selectedType === ContentType.BLOG ? 'Long-Form Active' : 'ACE Active'}
-                      </span>
-                   </div>
-                )}
                 <textarea
                    id="gen-topic-input"
                    ref={textareaRef}
