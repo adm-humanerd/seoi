@@ -675,7 +675,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <div className="absolute inset-0 border-4 border-brand-sage border-t-transparent rounded-full animate-spin"></div>
                    <div className="absolute inset-3 border-4 border-slate-100 border-b-brand-sage/30 rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
                    
-                   <div className="absolute inset-0 flex items-center justify-center text-3xl">
+                   <div className="absolute inset-0 flex items-center justify-center text-3xl animate-bounce">
                       {isAceMode ? '💎' : '✍️'}
                    </div>
                 </div>
@@ -688,6 +688,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Current Task</p>
                    <p className="text-sm font-medium text-slate-700 animate-pulse break-keep leading-snug">
                       {loadingStep || "작성 준비 중..."}
+                      <span className="inline-block w-1 h-3 bg-slate-700 ml-1 animate-pulse"></span>
                    </p>
                 </div>
                 
@@ -1078,7 +1079,7 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
                    onBlur={() => !topic && setIsFocused(false)}
                    onKeyDown={handleKeyDown}
                    placeholder="예: 퍼스널 브랜딩을 위한 글쓰기 전략 5가지"
-                   className="w-full bg-transparent border-none outline-none text-xl md:text-2xl font-bold text-brand-black placeholder:text-slate-200 resize-none overflow-hidden p-4 min-h-[120px] leading-relaxed pb-12"
+                   className="w-full bg-transparent border-none outline-none text-xl md:text-2xl font-bold text-brand-black placeholder:text-slate-200 resize-none overflow-y-auto custom-scrollbar p-4 min-h-[120px] max-h-[40vh] leading-relaxed pb-12"
                    rows={1}
                 />
              </div>
