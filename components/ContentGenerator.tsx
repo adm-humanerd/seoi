@@ -417,15 +417,9 @@ export const ContentGenerator: React.FC<ContentGeneratorProps> = ({
     }
 
     // 2. Loop Generation (Body Only)
-    // Filter out items that look like "Intro" or "Outro" to prevent double generation
-    const bodyOutline = longFormState.outline.filter(item => {
-       const t = item.title.toLowerCase();
-       // Simple heuristic to skip generic intro/outro items if they are at start/end
-       // We rely on Metadata Generation for the Hook Intro and Impact Outro
-       const isIntro = t.includes('intro') || t.includes('서론') || t.includes('들어가며') || t.includes('opening');
-       const isOutro = t.includes('outro') || t.includes('결론') || t.includes('마치며') || t.includes('conclusion');
-       return !isIntro && !isOutro;
-    });
+    // [FIX] Do NOT filter intro/outro items. Trust the outline as verified by user.
+    // If the user sees it in the list, it should be generated.
+    const bodyOutline = longFormState.outline;
 
     let completedContent = "";
     const totalChapters = bodyOutline.length;
