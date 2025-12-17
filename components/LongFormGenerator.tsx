@@ -25,7 +25,7 @@ import {
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { useSubscription } from '../contexts/SubscriptionContext.tsx';
 import { useNotification } from '../contexts/NotificationContext.tsx';
-import { apiBaseUrl } from '../services/supabaseClient.ts';
+import { apiBaseUrl, supabaseAnonKey } from '../services/supabaseClient.ts';
 import { markdownToHtml, editorStyles } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
@@ -46,7 +46,7 @@ interface LongFormGeneratorProps {
 }
 
 export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, sources, activeProfileId, onContentCreated }) => {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { subscription } = useSubscription();
   const { notify } = useNotification();
   const navigate = useNavigate();
@@ -114,13 +114,19 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
   const sendCompletionEmail = async (topic: string, resultId: string) => {
     if (!user?.email || !activeProfile) return;
     
+    // Use session token if available, otherwise fallback to Anon Key
+    const token = session?.access_token || supabaseAnonKey;
+
     try {
       const link = `${window.location.origin}/app/history`;
       const htmlBody = getLongFormCompletionEmailTemplate(topic, activeProfile.name || 'AI Editor', link);
       
       await fetch(`${apiBaseUrl}/v1/send-email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({
           to: user.email,
           subject: `[SEO-i] 📝 작가님의 글이 완성되었습니다: ${topic}`,
@@ -293,7 +299,12 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       
       const res = await fetch(`${apiBaseUrl}/v1/generate-long-form`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          // Note: generate-long-form function might also need auth header if configured to verify JWT
+          // It's safer to include it.
+          'Authorization': `Bearer ${session?.access_token || supabaseAnonKey}`
+        },
         body: JSON.stringify(payload)
       });
 
@@ -625,3 +636,4 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
     </div>
   );
 };
+    

@@ -1,8 +1,9 @@
 
 import React, { useState, useEffect } from 'react';
-import { apiBaseUrl } from '../services/supabaseClient.ts';
+import { apiBaseUrl, supabaseAnonKey } from '../services/supabaseClient.ts';
 import { getNewsletterTemplate } from '../utils/emailTemplates.ts';
 import { useNotification } from '../contexts/NotificationContext.tsx';
+import { useAuth } from '../contexts/AuthContext.tsx';
 
 interface EmailComposerModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
   initialContentHtml 
 }) => {
   const { notify } = useNotification();
+  const { session } = useAuth();
   
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
@@ -49,6 +51,9 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
 
     setIsSending(true);
 
+    // Use session token if available, otherwise fallback to Anon Key (though this feature is likely protected)
+    const token = session?.access_token || supabaseAnonKey;
+
     try {
       // Wrap the content in the standard Newsletter Template
       const fullHtml = getNewsletterTemplate(initialContentHtml);
@@ -59,7 +64,10 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
       const sendPromises = recipients.map(recipient => 
         fetch(`${apiBaseUrl}/v1/send-email`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}` 
+          },
           body: JSON.stringify({
             to: recipient,
             subject: subject,
@@ -164,3 +172,4 @@ export const EmailComposerModal: React.FC<EmailComposerModalProps> = ({
     </div>
   );
 };
+    
