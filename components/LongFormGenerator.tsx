@@ -29,6 +29,7 @@ import { apiBaseUrl } from '../services/supabaseClient.ts';
 import { markdownToHtml, editorStyles } from '../utils/editorUtils.ts';
 import { createSlashCommandExtension } from './editor/SlashCommand.tsx';
 import { uploadBlogImage } from '../services/blogService.ts';
+import { getLongFormCompletionEmailTemplate } from '../utils/emailTemplates.ts';
 
 // Tiptap Imports
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -108,6 +109,29 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
         resultEditor.commands.setContent(state.finalContent);
     }
   }, [state.step, state.finalContent, resultEditor]);
+
+  // Helper: Send Email Notification from Client (Robustness fix)
+  const sendCompletionEmail = async (topic: string, resultId: string) => {
+    if (!user?.email || !activeProfile) return;
+    
+    try {
+      const link = `${window.location.origin}/app/history`;
+      const htmlBody = getLongFormCompletionEmailTemplate(topic, activeProfile.name || 'AI Editor', link);
+      
+      await fetch(`${apiBaseUrl}/v1/send-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: user.email,
+          subject: `[SEO-i] 📝 작가님의 글이 완성되었습니다: ${topic}`,
+          html: htmlBody
+        })
+      });
+      console.log("Completion email request sent.");
+    } catch (e) {
+      console.warn("Failed to send email notification from client:", e);
+    }
+  };
 
   // STEP 1: Generate Outline (Client Side)
   const handleGenerateOutline = async () => {
@@ -208,6 +232,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       if (user) {
         await addHistoryToDB(user.id, newItem);
         triggerContentWebhook(user.id, newItem);
+        
+        // Email Notification (Client Side Trigger)
+        sendCompletionEmail(state.topic, newId);
       }
 
       // Transition to Editor with Content
@@ -281,7 +308,6 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
       const historyItem = await fetchHistoryItem(data.id);
       
       // Generate Thumbnail client-side (Hybrid approach)
-      // Since server-side image generation is heavy/risky in edge function, we do it here
       setCurrentAction('썸네일을 생성하고 있습니다...');
       const thumbnail = await generateBlogThumbnail(state.topic, "");
       
@@ -296,6 +322,9 @@ export const LongFormGenerator: React.FC<LongFormGeneratorProps> = ({ profiles, 
              await updateHistoryInDB(user.id, { id: historyItem.id, content: finalContent } as GeneratedContent);
          }
       }
+      
+      // Email Notification (Client Side Trigger for Reliability)
+      sendCompletionEmail(state.topic, data.id);
       
       setState(prev => ({ 
           ...prev, 
