@@ -704,33 +704,7 @@ function AppContent() {
   );
 }
 
-// Auth Wrapper for Routes
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin h-8 w-8 border-4 border-brand-sage rounded-full border-t-transparent"></div></div>;
-  if (!user) return <Navigate to="/login" replace />;
-  return <>{children}</>;
-};
-
-// Main App with Router
-const App: React.FC = () => {
-  useEffect(() => {
-    const clarityId = (import.meta as any).env?.VITE_CLARITY_ID;
-    if (!clarityId) return;
-    // Dynamically import Clarity so bundlers only include it when used
-    import('@microsoft/clarity')
-      .then((mod: any) => {
-        const starter = mod.start || mod.default?.start || mod.clarity?.start;
-        if (typeof starter === 'function') {
-          try { starter(clarityId); } catch (e) { console.warn('Clarity start failed', e); }
-        } else if (typeof mod === 'function') {
-          try { mod(clarityId); } catch (e) { console.warn('Clarity start failed', e); }
-        } else {
-          console.warn('Clarity module loaded but start function not found');
-        }
-      })
-      .catch((err: any) => console.warn('Failed to load Clarity', err));
-  }, []);
+export default function App() {
   return (
     <Router>
       <AuthProvider>
@@ -745,6 +719,3 @@ const App: React.FC = () => {
     </Router>
   );
 }
-
-export default App;
-  );

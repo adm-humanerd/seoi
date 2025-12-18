@@ -14,7 +14,6 @@ SEO-i는 사용자의 문체와 지식을 학습하여 디지털 트윈(Digital 
 
 ## ✨ 핵심 기능 (Key Features)
 
-<<<<<<< HEAD
 ### 🗺️ 콘텐츠 기획소 (Content Planner)
 - **캠페인 관리**: 단발성 글쓰기가 아닌, 하나의 주제(Mother Topic)에서 파생되는 여러 콘텐츠(Baby Nodes)를 트리 구조로 관리합니다.
 - **Strategic Tree**: 블로그 글 하나를 기반으로 인스타, 링크드인, 유튜브 대본을 유기적으로 연결하여 기획합니다.
@@ -104,29 +103,3 @@ npm run dev
 ## 📜 라이선스 (License)
 
 This project is proprietary software of **Humanerd**.
->>>>>>> 641a54e (feat: add Microsoft Clarity integration (VITE_CLARITY_ID) and README instructions)
-This project is proprietary software of **Humanerd**.
-
-## 설치 및 실행 (간단 요약)
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-
-## Microsoft Clarity 행동분석 적용
-
-1. 프로젝트에 Clarity를 활성화하려면 Vite 환경변수에 `VITE_CLARITY_ID`를 설정하세요. 예: `.env.local` 파일에
-
-   VITE_CLARITY_ID=your-clarity-project-id
-
-2. 의존성 설치 후 개발 서버를 재시작하세요:
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-3. `App.tsx`에서 앱 시작 시 `VITE_CLARITY_ID`가 설정되어 있으면 Clarity를 동적으로 불러와 자동으로 초기화합니다.
-
